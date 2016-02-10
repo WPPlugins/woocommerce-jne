@@ -2,8 +2,8 @@
 Contributors: agenwebsite
 Donate link: http://www.agenwebsite.com/products/woocommerce-jne-shipping
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
-Requires at least: 3.0.1
-Tested up to: 3.4
+Requires at least: 4.0
+Tested up to: 4.3.1
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,10 @@ Dengan beragam fitur yang ditawarkan, plugin ini sungguh powerful dan menjadikan
 
 * Ongkir kirim JNE Oke, Reg dan YES
 * Data kota JNE dari basis kota pengiriman Anda ke Seluruh Indonesia
+* Checkout Provinsi, Kota, Kecamatan saling terkait
 * Fitur Asuransi
+* Fitur Volumetrik
+* Fitur Packing Kayu
 * Fitur Free Shipping (Pengiriman Gratis)
 * Fitur Biaya Tambahan untuk Packing
 * Fitur Kalkulasi Ongkir di Halaman Cart
@@ -39,6 +42,10 @@ Dengan beragam fitur yang ditawarkan, plugin ini sungguh powerful dan menjadikan
 * Fitur Kalkulasi Ongkir di Halaman Cart
 * Gratis update dan Bantuan Support
 * JNE Tracking mengirimkan no resi langsung ke email pelanggan Anda.
+* Widget Tracking
+* Shortcode JNE Tracking
+* Widget Cek Ongkir
+* Shortcode Cek Ongkir
 
 [Upgrade ke full version](http://www.agenwebsite.com/products/woocommerce-jne-shipping "Upgrade Ke Full Version dari AgenWebsite") dan dapatkan beragam fitur tambahan, update yang menarik serta [support dan bantuan](http://www.agenwebsite.com/support "Support dan Bantuan dari AgenWebsite") jika terjadi permasalahan dalam penggunaannya.
 
@@ -87,11 +94,52 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 
 1. Plugin Page
 2. Admin Page
-3. City Field
-4. Shopping Cart
-5. Checkout Page 
+3. Integrasi Provinsi, Kota dan Kecamatan
+4. Checkout Page 
 
 == Changelog ==
+
+= Version 8.1.02 =
+- NEW - Shortcode JNE Tracking ( Exclusive Version )
+- NEW - Shortcode Cek Ongkir ( Exclusive Version )
+- NEW - Add label free shipping ( Exclusive Version )
+- FIX - Handling International Country
+- FIX - Calculate JNE Weight
+- FIX - Sorting default shipping ( Full & Exclusive Version )
+- TWEAK - Support with POS Shipping
+
+= Version 8.1.01 =
+- Perbaikan Free Shipping ( Exclusive Version )
+- Perbaikan berat virtual product
+- Perbaikan bug auto fill alamat
+
+= Version 8.1.0 =
+- Penambahan validasi data kota
+- Penambahan fitur packing kayu ( Exclusive Version )
+- Penambahan tombol Jabodetabek di free shipping ( Exclusive Version )
+- Penambahan shipping JNE di edit billing address
+- Penambahan opsi untuk mengharuskan asuransi produk ( Full & Exclusive Version )
+- Penambahan estimasi hari di pilihan layanan JNE di checkout
+- Penambahan Informasi ketika meminta data JNE
+- Penambahan file asli js dan css
+- Perbaikan free shipping ( Exclusive Version )
+- Perbaikan select2 agar bisa dinonaktifkan
+- Perbaikan selector elemen select
+- Perbaikan total weight di table review order checkout
+- Perbaikan tampilan cek ongkir mendukung semua device ( Exclusive Version )
+- Perbaikan param teks required
+- Perbaikan captcha JNE tracking ( Exclusive Version )
+- Perbaikan bug unexpected function
+- Perbaikan bug funciton wc_get_price_decimals
+
+= Version 8.0.0 =
+- Penambahan checkout integrasi Provinsi, Kota, dan Kecamatan
+- Penambahan calculate shipping select2 ( Full & Exclusive Version )
+- Penambahan calculate shipping integrasi Provinsi, Kota dan Kecamatan ( Full & Exclusive Version )
+- Penambahan WooCommerce JNE Settings Status Report
+- Perbaikan data kota diload lebih cepat
+- Perbaikan bug: calculate shipping ( Full & Exclusive Version )
+- Dan banyak sekali penyempurnaan performance plugin
 
 = 7.0.2 =
 * Perbaikan bug pembelian kedua shipping tidak muncul
@@ -272,4 +320,3 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 
 = 1.0.0 =
 * Product Launching
-
