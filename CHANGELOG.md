@@ -1,6 +1,13 @@
-## Version 8.1.02
-- FIX - Compatible to WordPress 4.4.2
+## Version 8.1.05
+- FIX - Compatible to WordPress 4.7.2
+- FIX - Handle WooCommerce Delete Choosen JS file
+- FIX - slug 'wc_jne' to 'jne_shipping'
 
+## Version 8.1.04
+- FIX - Compatible to WordPress 4.5.3
+
+## Version 8.1.03
+- FIX - Compatible to WordPress 4.4.2
 
 ## Version 8.1.02
 - NEW - Shortcode JNE Tracking ( Exclusive Version )

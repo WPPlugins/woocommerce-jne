@@ -9,7 +9,7 @@
  * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
  * Plugin URI:		http://www.agenwebsite.com/products/woocommerce-jne-shipping
  * Description:		Plugin untuk WooCommerce dengan penambahan metode shipping JNE.
- * Version:			8.1.04
+ * Version:			8.1.05
  * Author:			AgenWebsite
  * Author URI:		http://agenwebsite.com
  * License:			GPL-2.0+
@@ -31,7 +31,7 @@ class WooCommerce_JNE{
 	/**
 	 * @var string
 	 */
-	public $version = '8.1.04';
+	public $version = '8.1.05';
 
 	/**
 	 * @var string
@@ -221,8 +221,8 @@ class WooCommerce_JNE{
         // chosen
         $chosen_js_path = $assets_path . 'js/chosen/chosen.jquery' . $suffix . '.js';
         $chosen_css_path = $assets_path . 'css/chosen.css';
-        if( ! wp_script_is( 'chosen', 'registered' ) ) wp_register_script( 'chosen', $chosen_js_path, array( 'jquery' ), '1.0.0', true );
-        if( ! wp_style_is( 'chosen', 'registered' ) ) wp_enqueue_style( 'woocommerce_chosen_styles', $chosen_css_path );
+        if( ! wp_script_is( 'chosen', 'registered' ) && $this->is_url_exists('http:' . $chosen_js_path) ) wp_register_script( 'chosen', $chosen_js_path, array( 'jquery' ), '1.0.0', true );
+        if( ! wp_style_is( 'chosen', 'registered' ) && $this->is_url_exists('http:' . $chosen_css_path) ) wp_enqueue_style( 'woocommerce_chosen_styles', $chosen_css_path );
 
         wp_register_script( 'woocommerce-jne-shipping',		$this->plugin_url() . '/assets/js/shipping' . $suffix . '.js', 	array( 'jquery' ),	'1.0.12', true );
 
@@ -248,7 +248,7 @@ class WooCommerce_JNE{
 
         $suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 
-        if( $pagenow == 'admin.php' && ( isset( $_GET['page'] ) && $_GET['page'] == 'wc-settings' ) && ( isset( $_GET['tab'] ) && $_GET['tab'] == 'shipping' ) && ( isset( $_GET['section'] ) && $_GET['section'] == 'wc_jne' ) ) {
+        if( $pagenow == 'admin.php' && ( isset( $_GET['page'] ) && $_GET['page'] == 'wc-settings' ) && ( isset( $_GET['tab'] ) && $_GET['tab'] == 'shipping' ) && ( isset( $_GET['section'] ) && $_GET['section'] == 'jne_shipping' ) ) {
             // Load for admin common JS & CSS
             wp_enqueue_script( 'woocommerce-jne-js-admin', WC_JNE()->plugin_url() . '/assets/js/admin' . $suffix . '.js', array( 'jquery' ), '1.0.2', true );
             wp_enqueue_style( 'woocommerce-jne-admin', WC_JNE()->plugin_url() . '/assets/css/admin.css' );
@@ -303,7 +303,7 @@ class WooCommerce_JNE{
 	public function add_settings_link( $links ){
         $plugin_links = array(
             '<a href="http://www.agenwebsite.com/products/woocommerce-jne-shipping" target="new">' . __( 'Full Version', 'agenwebsite' ) . '</a>',
-            '<a href="' . admin_url( 'admin.php?page=wc-settings&tab=shipping&section=wc_jne' ) . '">' . __( 'Settings', 'agenwebsite' ) . '</a>',
+            '<a href="' . admin_url( 'admin.php?page=wc-settings&tab=shipping&section=jne_shipping' ) . '">' . __( 'Settings', 'agenwebsite' ) . '</a>',
             '<a href="' . $this->url_dokumen . '" target="new">' . __( 'Docs', 'agenwebsite' ) . '</a>',
         );
 
@@ -402,13 +402,13 @@ class WooCommerce_JNE{
 	 */
     public function notice_to_upgrade(){
         global $pagenow;
-        if( $pagenow == 'admin.php' && isset( $_GET['section'] ) && $_GET['section'] === 'wc_jne' ){
+        if( $pagenow == 'admin.php' && isset( $_GET['section'] ) && $_GET['section'] === 'jne_shipping' ){
             printf('<div class="updated woocommerce-jne"><p><b>%s</b></p><p class="submit">%s</p></div>',
                    __( 'Saat ini kamu sedang menggunakan versi Gratis, dengan fitur yang sangat terbatas. Ingin fitur yang lebih lengkap? Lihat perbandingan fitur sekarang!', 'agenwebsite' ),
                    '<a href="http://www.agenwebsite.com/products/woocommerce-jne-shipping" target="new" class="button-primary" target="new">' . __( 'Lihat Perbandingan Versi', 'agenwebsite' ) . '</a>' );
         }
         
-        if( $pagenow == 'admin.php' && isset( $_GET['section'] ) && $_GET['section'] === 'wc_jne' && ! $this->datakota_is_uploaded() ){
+        if( $pagenow == 'admin.php' && isset( $_GET['section'] ) && $_GET['section'] === 'jne_shipping' && ! $this->datakota_is_uploaded() ){
             printf('<div class="updated woocommerce-jne"><p><b>%s</b> &#8211; %s</p><p class="submit">%s</p></div>',
                    __( 'Data kota tidak ada. Upload data kota untuk mengaktifkan WooCommerce JNE Free', 'agenwebsite' ),
                    __( 'Anda bisa mendapatkan data kota di website agenwebsite.', 'agenwebsite' ),
@@ -529,6 +529,23 @@ class WooCommerce_JNE{
 		return '<a href="' . $href . '" data-tip="' . $tip . '" target="' . $target . '" class="help_tip">' . $text . '</a>';
 	}
 	
+	/**
+	 * Check URL is exists
+	 *
+	 * @access public
+	 * @return bool of the result response code
+	 * @since 8.1.05
+	 **/
+	public function is_url_exists($url){
+        $response = wp_remote_get($url);
+        $response_code = wp_remote_retrieve_response_code($response);
+        if(!empty($response_code) && $response_code == 200){
+            return TRUE;
+        }
+        
+        return FALSE;
+	}
+
 }
 	
 endif;

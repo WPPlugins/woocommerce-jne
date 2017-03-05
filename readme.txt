@@ -3,7 +3,8 @@ Contributors: agenwebsite
 Donate link: http://www.agenwebsite.com/products/woocommerce-jne-shipping
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
 Requires at least: 4.0
-Tested up to: 4.4.2
+Tested up to: 4.7.2
+Stable tag: 8.1.05
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,9 +97,20 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 1. Plugin Page
 2. Admin Page
 3. Integrasi Provinsi, Kota dan Kecamatan
-4. Checkout Page 
+4. Checkout Page
 
 == Changelog ==
+
+= Version 8.1.05 =
+- FIX - Compatible to WordPress 4.7.2
+- FIX - Handle WooCommerce Delete Choosen JS file
+- FIX - slug 'wc_jne' to 'jne_shipping'
+
+= Version 8.1.04 =
+- FIX - Compatible to WordPress 4.5.3
+
+= Version 8.1.03 =
+- FIX - Compatible to WordPress 4.4.2
 
 = Version 8.1.02 =
 - NEW - Shortcode JNE Tracking ( Exclusive Version )
@@ -108,9 +120,6 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 - FIX - Calculate JNE Weight
 - FIX - Sorting default shipping ( Full & Exclusive Version )
 - TWEAK - Support with POS Shipping
-
-= Version 8.1.02 =
-- FIX - Compatible to WordPress 4.4.2
 
 = Version 8.1.01 =
 - Perbaikan Free Shipping ( Exclusive Version )
@@ -288,7 +297,7 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 * Perubahan format data menjadi KOTA,HARGA_OKE,HARGA_REG,HARGA_YES
 * Penambahan fitur otomatis ongkos kirim ( Limited = )
 * Penambahan fitur JNE Tracking ( Limited = )
-* Pengembalian fitur Kode Pos 
+* Pengembalian fitur Kode Pos
 
 = 3.0.1 =
 * Update harga JNE Jakarta 2013
@@ -324,5 +333,3 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 
 = 1.0.0 =
 * Product Launching
-
-**© 2012-2026 AgenWebsite - Developer Plugin WordPress Terpercaya Indonesia**
