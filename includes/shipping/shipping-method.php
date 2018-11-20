@@ -12,7 +12,7 @@
 if ( !defined( 'WOOCOMMERCE_JNE' ) ) { exit; } // Exit if accessed directly
 
 if ( !class_exists( 'WC_JNE' ) ) :
-	
+
 /**
  * Class WooCommerce JNE
  *
@@ -28,9 +28,16 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @since 8.0.0
 	 **/
 	private $option_layanan;
-	private $option_nama_datakota;
-	private $option_versi_datakota;
-	
+
+	/**
+	 * Notices
+	 *
+	 * @access private
+	 * @var array
+	 * @since 8.0.0
+	 **/
+	private $notice;
+
 	/**
 	 * Constructor
 	 *
@@ -40,13 +47,15 @@ class WC_JNE extends WC_Shipping_Method{
 	 **/
 	public function __construct(){
 		$this->id                     = 'jne_shipping';
-		$this->method_title           = __('JNE Shipping', 'agenwebsite');
-		$this->method_description     = __( 'Plugin JNE Shipping mengintegrasikan ongkos kirim dengan total belanja pelanggan Anda.', 'agenwebsite' );
-		
+		$this->method_title           = __('JNE Shipping', 'woocommerce-jne');
+		$this->method_description     = __( 'Plugin JNE Shipping mengintegrasikan ongkos kirim dengan total belanja pelanggan Anda.', 'woocommerce-jne' );
+
 		$this->option_layanan         = $this->plugin_id . $this->id . '_layanan';
-		$this->option_nama_datakota   = $this->plugin_id . $this->id . '_nama_datakota';
-		$this->option_versi_datakota  = $this->plugin_id . $this->id . '_versi_datakota';
-		
+        $this->option_license_code    = $this->plugin_id . $this->id . '_license_code';
+
+        add_filter( 'woocommerce_settings_api_sanitized_fields_' . $this->id, array( &$this, 'sanitize_fields' ) );
+        add_filter( 'woocommerce_settings_api_form_fields_' . $this->id, array( &$this, 'set_form_fields' ) );
+
 		$this->init();		
 	}
 
@@ -58,26 +67,28 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @since 8.0.0
 	 **/
 	public function init(){
+        //$this->load_default_options();
 		// Load the settings API
 		// Override the method to add JNE Shipping settings
 		$this->form_fields = WC_JNE()->shipping->form_fields();
 		// Loads settings you previously init.
 		$this->init_settings();
-		
+
 		// Load default services options
 		$this->load_default_services();
 		
-		// Define user set variables
-		$this->enabled                    = $this->settings['enabled'];
-		$this->title                      = $this->settings['title'];
-		$this->default_weight             = $this->settings['default_weight'];
-											
+        if( get_option( 'woocommerce_jne_shipping_license_code' ) ){
+            // Define user set variables
+            $this->enabled                    = ( array_key_exists( 'enabled', $this->settings ) ) ? $this->settings['enabled'] : '';
+            $this->title                      = ( array_key_exists( 'title', $this->settings ) ) ? $this->settings['title'] : '';
+            $this->default_weight             = ( array_key_exists( 'default_weight', $this->settings ) ) ? $this->settings['default_weight'] : '';
+        }
 		// Save settings in admin
 		add_action( 'woocommerce_update_options_shipping_' . $this->id, array( &$this, 'process_admin_options' ) );
 		add_action( 'woocommerce_update_options_shipping_' . $this->id, array( &$this, 'process_admin_jne' ) );
-		
+
 	}
-	
+
 	/**
 	 * Load default JNE services
 	 *
@@ -86,16 +97,16 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @since 8.0.0
 	 **/
 	private function load_default_services(){
-		
+
 		$servives_options = get_option( $this->option_layanan );
-		if( empty ( $servives_options ) ) {
-		
+		if( ! $servives_options ) {
+
 			$data_to_save = WC_JNE()->shipping->default_service();
-			
+
 			update_option( $this->option_layanan, $data_to_save );
-		}				
+		}
 	}
-	
+
 	/**
 	 * calculate_shipping function.
 	 *
@@ -104,7 +115,10 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @return void
 	 * @since 8.0.0
 	 **/
-	public function calculate_shipping( $package = array() ){						
+	public function calculate_shipping( $package = array() ){
+
+        if( ! $this->enabled ) return false;
+
         $layanan_jne = get_option( $this->option_layanan );
 
         $country= WC()->customer->get_shipping_country();
@@ -113,11 +127,11 @@ class WC_JNE extends WC_Shipping_Method{
 
         if( $country != 'ID' ) return false;
 
-        $cost = $this->_getCost( $state, $city );
-
         $total_weight = $this->calculate_weight( $package['contents'] );
         $jne_weight = WC_JNE()->shipping->calculate_jne_weight( $total_weight );
         $weight = $jne_weight;
+
+        $cost = $this->_get_costs( $state, $city, $weight );
 
         $totalamount = floatval( preg_replace( '#[^\d.]#', '', WC()->cart->get_cart_total() ) );
 
@@ -131,13 +145,18 @@ class WC_JNE extends WC_Shipping_Method{
             $service_enable = $service['enable'];
             $service_extra_cost = $service['extra_cost'];
 
-            $etd = ( array_key_exists( $service_id, $cost ) ) ? $cost[$service_id]['etd'] : '';
-            $tarif = ( array_key_exists( $service_id, $cost ) ) ? $cost[$service_id]['harga'] : 0;
-            $label = sprintf( __( '%s ( %s hari )' ), $this->set_label($this->title, $service), $etd );
+            if( array_key_exists( $service_id, $cost) ){
+                $tarif = $cost[$service_id]['harga'];
+            }else{
+                $tarif = 0;
+            }
 
             if( ! empty($tarif) && $tarif != 0 && $service_enable == 1) {
 
                 $tarif = $tarif * $weight;
+                $label = $this->title .' '. $service_name .' ';
+                $etd = '';
+                $label = $this->set_label( $label, $etd, $service_id );
 
                 if( ! empty( $service_extra_cost ) ) $tarif += $service_extra_cost;
 
@@ -154,7 +173,7 @@ class WC_JNE extends WC_Shipping_Method{
         }//end foreach layanan
 
     }
-		
+
 	/**
 	 * Calculate Total Weight
 	 * This function will calculated total weight for all product
@@ -196,8 +215,151 @@ class WC_JNE extends WC_Shipping_Method{
 
         return $weight;
     }
+
+    /**
+     * Set Label
+     *
+     * @access private
+     * @param string $label
+     * @param string $etd
+     * @param string $service_id
+     * @return string
+     * @since 8.0.0
+     */
+    private function set_label( $label, $etd, $service_id ){
+        $etd = '';
+
+        $new_label = sprintf( '%s%s', $label, $etd );
+
+        return $new_label;
+    }
+
+    /**
+     * Sanitize Fields
+     *
+     * @access public
+     * @param array $sanitize_fields
+     * @return array $new_sanitize_fields
+     * @since 8.0.0
+     */
+    public function sanitize_fields( $sanitize_fields ){
+        /*
+         * replace option settings with sanitize fields
+         */
+        $sanitize_fields = ( is_array($this->settings) ? array_replace( $this->settings, $sanitize_fields ) : $this->settings );
+
+        $new_sanitize_fields = $sanitize_fields;
+        $options = get_option( $this->plugin_id . $this->id .'_settings' );
+        $options_backup = get_option( $this->plugin_id . $this->id . '_settings_backup' );
+        $license_code = get_option( $this->option_license_code );
+
+        /*
+         * jika license code kosong maka kosongkan post sanitize
+         * dan lakukan update option ke settings backup
+         * settings backup berfungsi untuk mengembalikan option ke option utama
+         * jika license code ada dan option utama kosong maka sanitize field diisi dengan option settings backup
+         */
+        if( empty( $license_code ) ){
+            $new_sanitize_fields = '';
+            if( is_array( $options ) && ! empty( $options ) ){
+                update_option( $this->plugin_id . $this->id . '_settings_backup', $options );
+            }
+        }else{
+            if( $options_backup ){
+                if( ! $options || empty( $options ) ){
+                    $new_sanitize_fields = $options_backup;
+                }
+            }
+        }
+
+        return $new_sanitize_fields;
+    }
     
+    /**
+     * Set form fields
+     * before show fields, check license code exists or not
+     *
+     * @access public
+     * @param array $sanitize_fields
+     * @return array $new_sanitize_fields
+     * @since 8.0.0
+     */
+    public function set_form_fields( $form_fields ){
+
+        if( get_option( $this->option_license_code ) ){
+
+            $current_tab = empty( $_GET['tab_jne'] ) ? 'general' : sanitize_title( $_GET['tab_jne'] );
+
+            $form_field = WC_JNE()->shipping->get_form_fields();
+            foreach( $form_field as $name => $data ){
+                if( $name == $current_tab ){
+                    $form_fields = $data['fields'];
+                }
+            }
+        }
+        return $form_fields;
+    }
+
 	/**
+	 * Settings Tab
+	 *
+	 * @access private 
+	 * @return HTML
+	 * @since 8.0.0
+	 */
+    private function settings_tab(){
+
+        $tabs = array();
+
+        if( get_option( $this->option_license_code ) ){
+
+            foreach( WC_JNE()->shipping->get_form_fields() as $name => $data ){
+                if( is_array($data['fields']) && count($data['fields']) > 0 ){
+                    $tab[$name] = $data['label'];
+                    $tabs = array_merge( $tabs, $tab );
+                }
+            }
+
+        }
+
+        $current_tab = empty( $_GET['tab_jne'] ) ? 'general' : sanitize_title( $_GET['tab_jne'] );
+
+        $tab  = '<h2 class="nav-tab-wrapper woo-nav-tab-wrapper">';
+
+        foreach( $tabs as $name => $label ){
+            $tab .= '<a href="' . admin_url( 'admin.php?page=wc-settings&tab=shipping&section=wc_jne&tab_jne=' . $name ) . '" class="nav-tab ' . ( $current_tab == $name ? 'nav-tab-active' : '' ) . '">' . $label . '</a>';
+        }
+
+        $tab .= '</h2>';
+
+        return $tab;
+    }
+
+    /**
+     * Validate license code
+     * check license code to api
+     *
+     * @access public
+     * @param array $sanitize_fields
+     * @return array $new_sanitize_fields
+     * @since 8.0.0
+     */
+    public function validate_license_code_field( $key ){
+        $text = $this->get_option( $key );
+        $field = $this->get_field_key( $key );
+
+        if( isset( $_POST[ $field ] ) ){
+            $text = wp_kses_post( trim( stripslashes( $_POST[ $field ] ) ) );   
+
+            $valid_license = $this->validate_license_code( $text );
+
+            update_option( $this->option_license_code, $valid_license );
+        }
+
+        return $valid_license;
+    }
+
+    /**
 	 * Process admin JNE shipping
 	 *
 	 * @access public
@@ -205,26 +367,20 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @since 8.0.0
 	 **/
 	public function process_admin_jne(){
-		
-		// Upload data kota button
-		if( isset( $_POST['upload_datakota'] ) && ! empty( $_POST['upload_datakota'] ) ){
-			self::_process_datakota();
-		}
-					
+
 		// If click button reset option
 		if( isset( $_POST['reset_default'] ) && ! empty( $_POST['reset_default'] ) ){
 			$default = $this->_reset_option();
-			
+
 			$save_layanan = $default['save_layanan'];
-							
-            // Update the option setting for layanan
+            $valid_license = '';
+
             update_option( $this->option_layanan, $save_layanan );
-		
 			update_option( $this->plugin_id . $this->id . '_settings', $default['save_settings'] );
 		}
 
-	}
-	
+    }
+
 	/**
 	 * Reset option to default
 	 * Fungsi untuk tombol reset option pada halaman setting jne shipping
@@ -235,175 +391,49 @@ class WC_JNE extends WC_Shipping_Method{
 	 **/
 	private function _reset_option(){				
 		$jne_settings = array();
-		
+
 		foreach( WC_JNE()->shipping->form_fields() as $key => $value ){
 			$jne_settings[$key] = $value['default'];
 		}
-		
+
 		$data['save_layanan'] = WC_JNE()->shipping->default_service();
 		$data['save_settings'] = $jne_settings;
-		
+
 		return $data;
 	}
-			
+
 	/**
-	 * Process upload data kota
+	 * Validate license code
+	 * Fungsi untuk tombol reset option pada halaman setting jne shipping
 	 *
 	 * @access private
-	 * @return void
-	 * @since 8.0.0
-	 **/
-	private function _process_datakota(){
-		if( $_FILES['woocommerce_jne_import_city']['error'] !== UPLOAD_ERR_NO_FILE ) {
-			$datakota		= array();
-			$upload_path	= $_FILES['woocommerce_jne_import_city']['tmp_name'];
-			
-			if( ! empty( $upload_path ) ){
-				$name = explode( '.', $_FILES['woocommerce_jne_import_city']['name'] );
-				$file_type = strtolower( end( $name ) );
-				
-				switch( $file_type ):		
-					case 'csv':
-						$datakota = $this->_processCSVdatakota( $upload_path );
-					break;
-					case 'txt':
-						$aKota = unserialize( file_get_contents( $upload_path ) );
-						$datakota = $aKota;
-					break;
-				endswitch;
-				
-				$this->_update_datakota( $datakota );					
-			}
-		}
-	}
-		
-	/**
-	 * Process file CSV datakota v2.0.0
-	 *
-	 * @access private
-	 * @param string of path $upload_path
 	 * @return array
 	 * @since 8.0.0
 	 **/
-	private function _processCSVdatakota( $upload_path ){
-		$fd = fopen( $upload_path, 'r' );
-		$heading = true;
-		$data = array();
-        $datakota = array();
-		
-		while( !feof( $fd ) ){
-			$buffer = fgetcsv( $fd, filesize( $upload_path ) );
-			
-            if( ! empty( $buffer ) ) {
-            
-                if( ! $heading ){
+    private function validate_license_code( $code ){
 
-                    $provinsi	= $buffer[0];
-                    $kota		= $buffer[1];
-                    $kecamatan	= $buffer[2];
-                    $price_REG	= $buffer[3];
-                    $ETD_REG	= $buffer[4];
+        $saved_license = get_option( $this->option_license_code );
 
-                    $datakota[ $provinsi ][ $kota ][ $kecamatan ] = array(
-                        'reg'	=> array(
-                            'harga' => $price_REG,
-                            'etd'	=> $ETD_REG
-                        ),
-                    );
+        if( empty( $code ) || $saved_license == $code ) return $code;
 
-                }
-                
-                if( $heading ) {
+        WC_JNE()->api->license_code = $code;
+        $response = WC_JNE()->api->remote_get( 'license_auth' );
 
-                    $data['nama_datakota'] = $buffer[0];
-                    $data['versi_datakota'] = $buffer[1];
-                    
-                    $versi_datakota = $this->check_versi_datakota( $data['versi_datakota'] );
-                    
-                    if( ! is_numeric( $versi_datakota ) && $versi_datakota < 200 ){
-                        add_action( 'jne_admin_notices', array( &$this, 'jne_error_data_kota_notice' ) );
-                        break;
-                    }
+        $this->notice['type'] = $response['status'];
+        $this->notice['message'] = $response['message'];
 
-                    $heading = false;
-                }                
-                
-            }
-            
-		}
-		
-		fclose( $fd );
-        
-        $data['datakota'] = $datakota;
-        $versi_datakota = $this->check_versi_datakota( $data['versi_datakota'] );
+        if( $response['status'] == 'error' ){
+            $code = '';
+        }
 
-        if( ! empty( $datakota ) && is_numeric( $versi_datakota ) && $versi_datakota >= 200 ){
-			add_action( 'jne_admin_notices', array( &$this, 'jne_success_data_kota_notice' ) );
-		}
-		
-		return $data;
-	}
-    
-    /**
-     * Set Label
-     *
-     * @access private
-     * @param string $shipping_title
-     * @param string $nama_layanan
-     * @return string $label
-     * @since 8.1.02
-     */
-    private function set_label($shipping_title, $service){
-        
-        $label = $shipping_title .' '. $service['name'] .' ';
+        add_action( 'jne_admin_notices', array( &$this, 'notice' ) );
 
-        return $label;
+        return $code;
     }
-    
-    /**
-     * Check versi datakota
-     * Change number format version to numeric
-     *
-     * @access private
-     * @param integer of format version
-     * @return interger
-     * @since 8.1.0
-     */
-    private function check_versi_datakota( $versi ){
-        $versi = explode( '.', $versi );
-        $versi = implode( '', $versi );
-        
-        return $versi;
-    }
-    
-	/**
-	 * Update data kota JNE
-	 *
-	 * @access private
-	 * @param mixed $datakota
-	 * @return void
-	 * @since 8.0.0
-	 **/
-	private function _update_datakota( $datakota ){
-		
-		$data = serialize( $datakota['datakota'] );
-		$path_file = WOOCOMMERCE_JNE_DATAKOTA_DIR;
-		
-        // Write data kota serialize to file txt on wp uploads folder
-		$file = fopen( $path_file, 'w' );
-		fwrite( $file, $data );
-		fclose( $file );
-		
-        // Update option nama datakota
-		update_option( $this->option_nama_datakota, $datakota['nama_datakota'] );
-        
-        // Update option versi datakota
-        update_option( $this->option_versi_datakota, $datakota['versi_datakota'] );
-	}
-    
+
 	/**
 	 * JNE cost
-	 * Mendapatkan harga dari data kota yang sudah di save
+	 * Mendapatkan harga dari api
 	 *
 	 * @access private
 	 * @param string $state
@@ -411,17 +441,37 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @return array
 	 * @since 8.0.0
 	 **/
-	private function _getCost( $state, $city ){			
-		$JNE_data = WC_JNE()->shipping->get_datakota();
-		$provinsi = $this->_getProvinceName($state);
-		
+	private function _get_costs( $state, $city, $weight ){
+
+        $tarif = 0;
+
 		if( ! empty( $city ) ){
-			$array_data = explode(', ', $city);
-			$kecamatan = $array_data[0];
-			$kota = $array_data[1];
-			return $JNE_data[ $provinsi ][ $kota ][ $kecamatan ];
+
+            // explode field city to kecamatan and kota
+            // pattern is {kecamatan}, {kota}
+            $explode_field_city = explode(', ', $city);
+
+            $params = array(
+                'provinsi'  => $this->_get_provinsi_name( $state ),
+                'kecamatan' => trim($explode_field_city[0]),
+                'kota'      => $explode_field_city[1],
+                'berat'     => $weight
+            );
+
+            // get data from API
+            $response = WC_JNE()->api->remote_get( 'tarif', $params );
+
+            // validate response status
+            if( $response['status'] != 'error' ){
+
+                $tarif = $response['result']['tarif'];
+
+            }
+
 		}
-		
+
+        return $tarif;
+
 	}
 	
 	/**
@@ -433,43 +483,31 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @return string
 	 * @since 8.0.0
 	 **/
-	private function _getProvinceName( $id ){		
+	private function _get_provinsi_name( $id ){		
 		$provinsi = '';
 		$states = WC()->countries->get_states( 'ID' );
-		
+
 		foreach( $states as $id_provinsi => $nama_provinsi ){
 			if( $id_provinsi == $id ){
 				$provinsi = $nama_provinsi;
 			}
 		}
-					
+
 		return $provinsi;
 	}
-	
+
 	/**
-	 * Notice error upload data kota
+	 * Notice
 	 *
-	 * @access public
+	 * @access private 
 	 * @return HTML
-	 * @since 8.1.0
+	 * @since 8.0.0
 	 */
-	public function jne_error_data_kota_notice(){
-		$message = sprintf( __( 'Gagal Upload Data kota! Data kota yang Anda upload tidak sesuai dengan versi plugin saat ini. Baca artikel %s', 'agenwebsite' ), '<a href="http://www.agenwebsite.com/faq/gagal-upload-data-kota" target="new">Gagal Upload Data kota</a>' );
-		echo '<div class="error"><p><strong>' . $message . '</strong></p></div>';
-	}
-	
-	/**
-	 * Notice success upload data kota
-	 *
-	 * @access public
-	 * @return HTML
-	 * @since 8.1.0
-	 */
-	public function jne_success_data_kota_notice(){
-		$message = __( 'Data kota berhasil diupload', 'agenwebsite' );
-		echo '<div class="updated"><p><strong>' . $message . '</strong></p></div>';			
-	}
-	
+    public function notice(){
+        $type = ( $this->notice['type'] == 'error' ) ? 'error' : 'updated';
+        echo '<div class="' . $type . '"><p><strong>' . $this->notice['message'] . '</strong></p></div>';
+    }
+
 	/**
 	 * Admin Options
 	 * Setup the gateway settings screen.
@@ -479,35 +517,49 @@ class WC_JNE extends WC_Shipping_Method{
 	 * @since 8.0.0
 	 */
 	public function admin_options() {
-		$html  = '<div id="agenwebsite_woocommerce">' . "\n";
-			
+        $class = empty( $_GET['tab_jne'] ) ? 'general' : sanitize_title( $_GET['tab_jne'] );
+
+		$html  = '<div id="agenwebsite_woocommerce_jne" class="' . $class . '">' . "\n";
+
+            $html .= sprintf( '<h3>%s %s</h3>', $this->method_title, __( 'Settings', 'woocommerce-jne' ) ) . "\n";
+            $html .= '<p>' . $this->method_description . '</p>' . "\n";			
+
+            $html .= '<div class="campaign-upgrade">';
+            ob_start();
+            $this->generate_banner_html();
+            $html .= ob_get_clean();
+            $html .= '</div>';
+
+            $html .= '<div class="agenwebsite_shipping_settings">';
+
+                $html .= $this->settings_tab();
+
+                $html .= '<div id="agenwebsite_notif">';
+                ob_start();
+                do_action( 'jne_admin_notices' );
+                $html .= ob_get_clean();
+                $html .= '</div>';
+
+                $html .= '<table class="form-table hide-data">' . "\n";
+
+                    ob_start();
+                    $this->generate_settings_html();
+                    $html .= ob_get_clean();
+
+                $html .= '</table>' . "\n";
+
+            $html .= '</div>';
+
 			// AW head logo and links and table status
 			ob_start();
 			$this->aw_head();
 			$html .= ob_get_clean();
-	
-			$html .= '<h3>' . $this->method_title . '</h3>' . "\n";
-			$html .= '<p>' . $this->method_description . '</p>' . "\n";			
-			
-			$html .= '<div id="agenwebsite_notif">';
-			ob_start();
-			do_action( 'jne_admin_notices' );
-			$html .= ob_get_clean();
-			$html .= '</div>';
-			
-			$html .= '<table class="form-table hide-data">' . "\n";
-	
-				ob_start();
-				$this->generate_settings_html();
-				$html .= ob_get_clean();
-	
-			$html .= '</table>' . "\n";
-			
+
 		$html .= '</div>' . "\n";
-		
+
 		echo $html;
 	}
-	
+
 	/**
 	 * AgenWebsite Head
 	 *
@@ -521,18 +573,61 @@ class WC_JNE extends WC_Shipping_Method{
 		$html .= '<a href="' . esc_url( 'http://agenwebsite.com/' ) . '" target="_blank"><img id="logo" src="' . esc_url( apply_filters( 'aw_logo', WC_JNE()->plugin_url() . '/assets/images/logo.png' ) ) . '" /></a>' . "\n";
 		$html .= '</div>' . "\n";
 		$html .= '<ul class="useful-links">' . "\n";
-			$html .= '<li class="documentation"><a href="' . esc_url( WC_JNE()->url_dokumen ) . '" target="_blank">' . __( 'Dokumentasi', 'agenwebsite' ) . '</a></li>' . "\n";
-			$html .= '<li class="support"><a href="' . esc_url( WC_JNE()->url_support ) . '" target="_blank">' . __( 'Bantuan', 'agenwebsite' ) . '</a></li>' . "\n";
+			$html .= '<li class="documentation"><a href="' . esc_url( WC_JNE()->url_docs ) . '" target="_blank">' . __( 'Dokumentasi', 'woocommerce-jne' ) . '</a></li>' . "\n";
+			$html .= '<li class="support"><a href="' . esc_url( WC_JNE()->url_support ) . '" target="_blank">' . __( 'Bantuan', 'woocommerce-jne' ) . '</a></li>' . "\n";
 		$html .= '</ul>' . "\n";
-		
-		ob_start();
-		include_once( WC_JNE()->plugin_path() . '/views/html-admin-jne-settings-status.php' );
-		$html .= ob_get_clean();
-			
+
+        if( WC_JNE()->get_license_code() != '' ){
+            ob_start();
+            include_once( WC_JNE()->plugin_path() . '/views/html-admin-jne-settings-status.php' );
+            $html .= ob_get_clean();
+        }
+
 		$html .= '</div>';
 		echo $html;
 	}
-					
+
+    public function generate_banner_html(){
+        $img_src = WC_JNE()->plugin_url() . '/assets/images/upgrade-728x90.png';
+        ?>
+        <a href="http://agenwebsite.com/products/woocommerce-jne-shipping" title="Upgrade Plugin" target="_blank"><img src="<?php echo $img_src;?>" width="728px" height="90px" /></a>
+        <?php
+    }
+
+    /**
+	 * Field type license_code
+	 *
+	 * @access public
+	 * @return HTML
+	 * @since 8.0.0
+	 **/
+    public function generate_license_code_html(){
+        $license_code = get_option( $this->option_license_code );
+        $html = '';
+        if( ! $license_code && empty( $license_code ) ){
+            $html .= sprintf('<div class="notice_wc_jne woocommerce-jne"><p><b>%s</b> &#8211; %s</p><p class="submit">%s %s</p></div>',
+                   __( 'Masukkan kode lisensi untuk mengaktifkan WooCommerce JNE', 'woocommerce-jne' ),
+                   __( 'anda bisa mendapatkan kode lisensi dari halaman akun AgenWebsite.', 'woocommerce-jne'  ),
+                   '<a href="http://www.agenwebsite.com/?add-to-cart=44" target="new" class="button-primary">' . __( 'Dapatkan kode lisensi', 'woocommerce-jne' ) . '</a>',
+                   '<a href="' . esc_url( WC_JNE()->url_docs ) . '" class="button-primary" target="new">' . __( 'Baca dokumentasi', 'woocommerce-jne' ) . '</a>' );
+        }
+
+        $html .= '<tr valid="top">';
+            $html .= '<th scope="row" class="titledesc">';
+                $html .= '<label for="' . $this->option_license_code . '">' . __( 'Kode Lisensi', 'woocommerce-jne' ) . '</label>';
+            $html .= '</th>';
+            $html .= '<td class="forminp">';
+                $html .= '<fieldset>';
+                    $html .= '<legend class="screen-reader-text"><span>' . __( 'Kode Lisensi', 'woocommerce-jne' ) . '</span></legend>';
+                    $html .= '<input class="input-text regular-input " type="text" name="' . $this->option_license_code . '" id="' . $this->option_license_code . '" style="" value="' . esc_attr( get_option( $this->option_license_code ) ) . '" placeholder="' . __( 'Kode Lisensi', 'woocommerce-jne' ) . '">';
+                    $html .= '<p class="description">' . __( 'Masukkan kode lisensi yang kamu dapatkan dari halaman akun agenwebsite. ', 'woocommerce-jne' ) . '</p>';
+                $html .= '</fieldset>';
+            $html .= '</td>';
+        $html .= '</tr>';
+
+        return $html;
+    }
+
 	/**
 	 * Field type jne_service
 	 *
@@ -542,7 +637,7 @@ class WC_JNE extends WC_Shipping_Method{
 	 **/
 	public function generate_jne_service_html(){
 		$html = '<tr valign="top" class="premium-version">';
-			$html .= '<th scope="row" class="titledesc">' . __( 'Layanan JNE', 'agenwebsite' ) . '</th>';
+			$html .= '<th scope="row" class="titledesc">' . __( 'Layanan JNE', 'woocommerce-jne' ) . ' <span>' . __('Fitur Premium', 'woocommerce-jne') . '</span></th>';
 			$html .= '<td class="forminp">';
 				$html .= '<table class="widefat wc_input_table sortable" cellspacing="0">';
 					$html .= '<thead>';
@@ -554,55 +649,70 @@ class WC_JNE extends WC_Shipping_Method{
 						$html .= '</tr>';
 					$html .= '</thead>';
 					$html .= '<tbody>';
-						
+
 						$i = 0;
 						foreach( get_option( $this->option_layanan ) as $service ) :
-						
+
 							$html .= '<tr class="service">';
 								$html .= '<td class="sort"></td>';
-								$html .= '<td><input type="text" value="' . $service['name'] . '" name="service_name[' . $i . '][' . $service['id'] . ']" disabled /></td>';
-								$html .= '<td><input type="number" value="' . $service['extra_cost'] . '" name="service_extra_cost[' . $i . '][' . $service['id'] . ']" disabled /></td>';
-								$html .= '<td style="text-align:center;"><input type="checkbox" value="1" ' . checked( $service['enable'], 1, FALSE ) . ' name="service_enable[' . $i . '][' . $service['id'] . ']" /><input type="hidden" value="' . $service['id'] . '" name="service_id[' . $i . ']" disabled /></td>';
+								$html .= '<td><input type="text" value="' . $service['name'] . '" name="service_name[' . $i . '][' . $service['id'] . ']" /></td>';
+								$html .= '<td><input type="number" value="' . $service['extra_cost'] . '" name="service_extra_cost[' . $i . '][' . $service['id'] . ']" /></td>';
+								$html .= '<td style="text-align:center;"><input type="checkbox" value="1" ' . checked( $service['enable'], 1, FALSE ) . ' name="service_enable[' . $i . '][' . $service['id'] . ']" /><input type="hidden" value="' . $service['id'] . '" name="service_id[' . $i . ']" /></td>';
 							$html .= '</tr>';
-									
+
 							$i++;
 						endforeach;
-						
+
 					$html .= '</tbody>';
 				$html .= '</table>';
 			$html .= '</td>';
 		$html .= '</tr>';
-		
+
 		return $html;
 	}
-	
+
 	/**
-	 * Field type jne_import
+	 * Field type button
 	 *
 	 * @access public
 	 * @return HTML
 	 * @since 8.0.0
 	 **/
-	public function generate_jne_import_html() {
-		$html = '<tr valign="top">	';
-			$html .= '<th scope="row" class="titledesc">'. __('Impor Kota', 'agenwebsite') . '</th>';
-			$html .= '<td class="input-impor-kota">';
-				$html .= '<p><input type="file" name="woocommerce_jne_import_city" id="woocommerce_jne_import_city" /> <input name="upload_datakota" class="button-primary help_tip" data-tip="Klik untuk melakukan upload data kota." class="button-primary" type="submit" value="Upload Data Kota"></p>';
-				$html .= '<p class="description">' . __( 'Masukan file csv untuk menginput data kota kamu.', 'agenwebsite' ) . '</p>';
-			
-			$html .= '</td>';
-		$html .= '</tr>';
-		$html .= '<tr valign="top">';
-			$html .= '<td></td>';
-			$html .= '<td class="premium-version">';
-				$html .= '<input type="submit" name="backup_datakota" class="button-primary help_tip" data-tip="Backup data ongkos kirim agar bisa Anda digunakan kembali." value="Backup Data" onclick="return false;"> ';
-				$html .= '<input name="jne_delete_datakota" class="button-primary help_tip" type="submit" id="jne_delete_datakota" value="Hapus Semua Data" data-tip="Ketika Anda mengklik dan mengkonfirmasikannya Plugin ini akan menghapus semua data tarif." onclick="return false;">';
-			$html .= '</td>';
-		$html .= '</tr>';
-				
-		return $html;			
-	}
-	
+    public function generate_button_html( $key, $data ){
+
+        $field = $this->get_field_key( $key );
+        $defaults = array(
+            'title'             => '',
+            'disabled'          => false,
+            'class'             => '',
+            'css'               => '',
+            'placeholder'       => '',
+            'desc_tip'          => false,
+            'description'       => '',
+            'custom_attributes' => array()
+        );
+
+        $data = wp_parse_args( $data, $defaults );
+
+        ob_start();
+        ?>
+            <tr valign="top">
+                <th scope="row" class="titledesc">
+                    <label for="<?php esc_attr( $field );?>"><?php echo wp_kses_post( $data['label'] );?></label>
+                </th>
+                <td class="forminp">
+                    <fieldset>
+                        <legend class="screen-reader-text"><span><?php echo wp_kses_post( $data['title'] );?></span></legend>
+                        <button type="submit" name="<?php echo esc_attr( $key ); ?>" id="<?php echo esc_attr( $field ); ?>" class="button <?php echo esc_attr( $data['class'] );?>" style="<?php echo esc_attr( $data['css'] ); ?>" <?php echo $this->get_custom_attribute_html( $data );?>><?php echo wp_kses_post( $data['placeholder'] );?></button>
+                        <?php echo $this->get_description_html( $data ); ?>
+                    </fieldset>
+                </td>
+            </tr>
+        <?php
+        return ob_get_clean();
+
+    }
+		
 }
-	
+
 endif;

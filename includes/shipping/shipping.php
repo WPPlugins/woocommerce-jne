@@ -12,21 +12,21 @@
 if ( !defined( 'WOOCOMMERCE_JNE' ) ) { exit; } // Exit if accessed directly
 
 if ( !class_exists( 'WC_JNE_Shipping' ) ) :
-	
+
 /**
  * Class WooCommerce JNE
  *
  * @since 8.0.0
  **/
 class WC_JNE_Shipping{
-	
+
 	/**
 	 * Constructor
 	 *
 	 * @return void
 	 * @since 8.0.0
 	 **/
-	public function __construct(){			
+	public function __construct(){
         /**
          * Initialise JNE shipping method.
          *
@@ -47,11 +47,13 @@ class WC_JNE_Shipping{
         add_filter( 'woocommerce_shipping_chosen_method', array( &$this, 'get_default_method' ), 10, 2 );
 
         // Release the frontend
-        if( $this->is_enable() ) new WC_JNE_Frontend();
+        if( $this->is_enable() ){
+            new WC_JNE_Frontend();
+        }
 
     }
-	
-	/**
+
+    /**
 	 * Init Shipping method
 	 *
 	 * @access public
@@ -73,17 +75,17 @@ class WC_JNE_Shipping{
 		$methods[] = 'WC_JNE';
 		return $methods;	
 	}
-		
+
 	/**
 	 * Get the default method
 	 * @param  array  $available_methods
 	 * @param  boolean $current_chosen_method
 	 * @return string
-     * @since 8.1.02
+     * @since 8.0.02
 	 */
 	public function get_default_method( $default_method, $available_methods ) {
 		$selection_priority = get_option( 'woocommerce_shipping_method_selection_priority', array() );
-		
+
 		if ( ! empty( $available_methods ) ) {
 
 			// Is a method already chosen?
@@ -99,7 +101,7 @@ class WC_JNE_Shipping{
 			$prioritized_methods = array();
 
 			foreach ( $available_methods as $method_id => $method ) {
-				$priority                         = isset( $selection_priority[ $method_id ] ) ? absint( $selection_priority[ $method_id ] ) : 1;
+				$priority = isset( $selection_priority[ $method_id ] ) ? absint( $selection_priority[ $method_id ] ) : 1;
 				if ( empty( $prioritized_methods[ $priority ] ) ) {
 					$prioritized_methods[ $priority ] = array();
 				}
@@ -141,6 +143,7 @@ class WC_JNE_Shipping{
 
                 $weight += $_product_weight * $values['quantity'];
 
+                $output['virtual'] = 'yes';
             }
         }
 
@@ -152,20 +155,22 @@ class WC_JNE_Shipping{
             }
         }
 
-        return $weight;
+        $output['weight'] = $weight;
+
+        return $output;
     }
-    
+
 	/**
 	 * Change to kilograms
 	 *
 	 * @access public
 	 * @return string
-	 * @since 8.1.0
+	 * @since 8.0.0
 	 **/
 	public function change_to_kg(){
         return 'kg';
     }
-	
+
 	/**
 	 * Return the number of decimals after the decimal point.
 	 *
@@ -179,7 +184,7 @@ class WC_JNE_Shipping{
         else
             return absint( get_option( 'woocommerce_price_num_decimals', 2 ) );
 	}
-	
+
 	/**
 	 * Check plugin is active
 	 *
@@ -189,14 +194,18 @@ class WC_JNE_Shipping{
 	 **/
 	public function is_enable(){
 		$settings = get_option( 'woocommerce_jne_shipping_settings' );
-		return ( is_array( $settings ) && array_key_exists('enabled', $settings) && $settings['enabled'] == 'yes' ) ? TRUE : FALSE;
+        if( $settings && is_array( $settings ) ){
+            if( ! array_key_exists( 'enabled', $settings ) ) return false;
+
+            return ( $settings['enabled'] == 'yes' ) ? TRUE : FALSE;
+        }
+
+        return false;
 	}
-	
+
 	/**
 	 * Calculate JNE Weight
-	 * To calculate weight tolerance from jne.
 	 *
-	 * @link http://jne.co.id/share_article.php?id=2013020404274222
 	 * @access public
 	 * @param integer $weight
 	 * @return integer Total Weight in Kilograms
@@ -205,13 +214,13 @@ class WC_JNE_Shipping{
 	public function calculate_jne_weight( $weight ){
         if( WC_JNE_Shipping::is_decimal( $weight ) ){
             $desimal = explode( '.', $weight );
-            $jne_weight = ( $desimal[0] == 0 || substr($desimal[1], 0, 1) > 3 || substr($desimal[1], 0, 2) > 30) ? ceil($weight) : floor($weight);
+            $jne_weight = ( $desimal[0] == 0 || substr($desimal[1], 0, 1) > 0 || substr($desimal[1], 0, 2) > 9) ? ceil($weight) : floor($weight);
             $weight = ( $jne_weight == 0 ) ? 1 : $jne_weight;
         }
-        
+
         return $weight;
 	}
-    
+
 	/**
 	 * Is Decimal
 	 * For check the number is decimal.
@@ -226,25 +235,6 @@ class WC_JNE_Shipping{
 	}
 
 	/**
-	 * JNE get data kota
-	 * Mendapatkan data kota yang sudah diupload
-	 *
-	 * @access public
-	 * @return array
-	 * @since 8.0.0
-	 **/
-	public function get_datakota() {
-		$path = WOOCOMMERCE_JNE_DATAKOTA_DIR;
-		
-		if(file_exists($path)) {
-			$jne_data = unserialize(file_get_contents($path));
-		}
-	
-		if(isset($jne_data) && !empty($jne_data)) { asort($jne_data); }
-			return $jne_data;
-	}
-	
-	/**
 	 * Shipping service option default
 	 *
 	 * @access public
@@ -252,29 +242,29 @@ class WC_JNE_Shipping{
 	 * @since 8.0.0
 	 **/
 	public function default_service(){
-		return array(
-			array(
+        return array(
+            array(
+                'id'        => 'oke',
+                'enable'    => 1,
+                'name'      => 'OKE',
+                'extra_cost'=> 0
+            ),
+            array(
                 'id'        => 'reg',
                 'enable'    => 1,
                 'name'      => 'REG',
                 'extra_cost'=> 0
-			),
-			array(
-                'id'        => 'oke',
-                'enable'    => 0,
-                'name'      => 'OKE',
-                'extra_cost'=> 0
-			),
-			array(
+            ),
+            array(
                 'id'        => 'yes',
-                'enable'    => 0,
+                'enable'    => 1,
                 'name'      => 'YES',
                 'extra_cost'=> 0
-			)
-		);			
+            )
+        );	
 	}
-	
-	/**
+
+    /**
 	 * Shipping form fields settings
 	 *
 	 * @access public
@@ -282,41 +272,70 @@ class WC_JNE_Shipping{
 	 * @since 8.0.0
 	 **/
 	public function form_fields(){
-		return array(
-			'enabled' => array(
-				'title'         => __( 'Aktifkan JNE Shipping', 'agenwebsite' ), 
-				'type'          => 'checkbox', 
-				'label'         => __( 'Aktifkan WooCommerce JNE Shipping', 'agenwebsite' ), 
-				'default'       => 'no',
-			), 
-			'title' => array(
-				'title'         => __( 'Label', 'agenwebsite' ), 
-				'description' 	=> __( 'Ubah label untuk fitur pengiriman kamu.', 'agenwebsite' ),
-				'type'          => 'text',
-				'default'       => __( 'JNE Shipping', 'agenwebsite' ),
-			),
-			'default_weight' => array(
-				'title'         => __( 'Berat default ( kg )', 'agenwebsite' ), 
-				'description' 	=> __( 'Otomatis setting berat produk jika kamu tidak setting pada masing-masing produk.', 'agenwebsite' ),
-				'type'          => 'number',
-				'custom_attributes' => array(
-					'step'	=>	'any',
-					'min'	=> '0'
-				),
-				'placeholder'	=> '0.00',
-				'default'		=> '1',
-			),
-			'jne_service' => array(
-				'type'          => 'jne_service',
-				'default'		=> 'yes',
-			),
-			'jne_import' => array(
-				'type'          => 'jne_import',
-				'default'		=> 'yes',
-			),
-		);
+        $form_fields = array(
+            'license_code'  => array(
+                'type'          => 'license_code',
+                'default'       => '',
+            )
+        );
+
+        return apply_filters( 'woocommerce_jne_form_fields_settings', $form_fields );
+    }
+
+	/**
+	 * Shipping form fields settings
+	 *
+	 * @access public
+	 * @return array
+	 * @since 8.0.0
+	 **/
+	public function get_form_fields(){
+		$form_fields = array(
+            'general'   => array(
+                'label' => __( 'General', 'woocommerce-jne' ),
+                'fields'    => array(
+                    'enabled' => array(
+                        'title'         => __( 'Aktifkan JNE Shipping', 'woocommerce-jne' ), 
+                        'type'          => 'checkbox', 
+                        'label'         => __( 'Aktifkan WooCommerce JNE Shipping', 'woocommerce-jne' ), 
+                        'default'       => 'no',
+                    ), 
+                    'title' => array(
+                        'title'         => __( 'Label', 'woocommerce-jne' ), 
+                        'description' 	=> __( 'Ubah label untuk fitur pengiriman kamu.', 'woocommerce-jne' ),
+                        'type'          => 'text',
+                        'default'       => __( 'JNE Shipping', 'woocommerce-jne' ),
+                    ),
+                    'default_weight' => array(
+                        'title'         => __( 'Berat default ( kg )', 'woocommerce-jne' ), 
+                        'description' 	=> __( 'Otomatis setting berat produk jika kamu tidak setting pada masing-masing produk.', 'woocommerce-jne' ),
+                        'type'          => 'number',
+                        'custom_attributes' => array(
+                            'step'	=>	'any',
+                            'min'	=> '0'
+                        ),
+                        'placeholder'	=> '0.00',
+                        'default'		=> '1',
+                    ),
+                    'license_code'  => array(
+                        'type'          => 'license_code',
+                        'default'       => '',
+                    ),
+                    'jne_service' => array(
+                        'type'          => 'jne_service',
+                        'default'		=> 'yes',
+                    ),
+                )
+            ),
+            'shortcodes' => array(
+                'label' => __( 'Shortcodes', 'woocommerce-jne' ),
+                'fields'=> apply_filters( 'woocommerce_jne_shortcodes', array())
+            ),
+        );
+
+        return $form_fields;
 	}
-	
+
 }
 
 endif;

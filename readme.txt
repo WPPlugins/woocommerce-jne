@@ -4,7 +4,7 @@ Donate link: http://www.agenwebsite.com/products/woocommerce-jne-shipping
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
 Requires at least: 4.0
 Tested up to: 4.7.2
-Stable tag: 8.1.05
+Stable tag: 8.1.20
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 

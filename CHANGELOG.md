@@ -1,3 +1,8 @@
+## Version 8.2.0
+- FIX - Compatible to WooCommerce 3.5.x
+- FIX - Compatible to WordPress 4.9.6
+- TWEAK - Make getting cost and city faster
+
 ## Version 8.1.05
 - FIX - Compatible to WordPress 4.7.2
 - FIX - Handle WooCommerce Delete Choosen JS file
