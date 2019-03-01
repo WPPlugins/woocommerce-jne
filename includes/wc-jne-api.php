@@ -27,7 +27,7 @@ class WC_JNE_API{
     public function __construct( $product, $license_code ){
         $this->product = $product;
         $this->license_code = $license_code;
-        $this->url = 'http://api.agenwebsite.com';
+        $this->url = 'http://api.agenwebsite.com/v1';
         $this->is_get_message = TRUE;
     }
     
