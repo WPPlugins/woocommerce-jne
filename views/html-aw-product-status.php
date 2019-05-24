@@ -14,6 +14,9 @@ if( $status == 'success' ){
     $icon = 'bad.png';
     $teks = $message;
 }
+if( $teks == 'Lisensi Anda sudah terpakai pada domain lain.' ) {
+	$teks .= '<input name="reactive" class="button-primary woocommerce-save-button" type="submit" value="Aktifkan Ulang">';
+}
 ?>
         <tr>
             <td colspan="3" class="load_status"><center><img src="<?php echo WC_JNE()->plugin_url();?>/assets/images/<?php echo $icon;?>" /> <span><b><?php echo $teks;?></b></span></center></td>
@@ -33,7 +36,7 @@ if( $status == 'success' ){
             
             // convert format
             if( $title == 'expire date' )
-                $value = WC_JNE()->api->convert_date( $value, 'd M Y' );
+                $value = WC_JNE()->convert_date( $value, 'd M Y' );
             
             // loop value from api
             if( ! in_array($title, $no_print) ){
@@ -42,9 +45,9 @@ if( $status == 'success' ){
                     if($value > intval(1000)) {
                         $class = 'no';
                     }
-                     $value = $value . 'ms';
-                }
 
+                    $value = $value . 'ms';
+                }
                 echo '<tr>';
                     echo '<td>' . ucfirst($title) . '</td>';
                     echo '<td><mark class="'.$class.'">' . $value . '</mark></td>';

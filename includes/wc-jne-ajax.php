@@ -63,12 +63,12 @@ class WC_JNE_AJAX{
 		
 		$stoptime  = microtime(true);
         $response = floor( ($stoptime - $starttime) * 1000 );
-        $result['result']['response_time'] = $response;
+		$result['result']['response_time'] = $response;
 
         ob_start();
         woocommerce_get_template( 'html-aw-product-status.php', array(
             'status' => $result['status'],
-            'message' => $result['message'],
+            'message' => $result['result']['message'],
             'data' => $result['result'],
         ), 'woocommerce-pos', untrailingslashit( WC_JNE()->plugin_path() ) . '/views/' );
         $output['message'] = ob_get_clean();        

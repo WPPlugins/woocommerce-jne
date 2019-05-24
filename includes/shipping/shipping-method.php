@@ -417,7 +417,7 @@ class WC_JNE extends WC_Shipping_Method{
         if( empty( $code ) || $saved_license == $code ) return $code;
 
         WC_JNE()->api->license_code = $code;
-        $response = WC_JNE()->api->remote_get( 'license_auth' );
+        $response = WC_JNE()->api->remote_put( 'license' );
 
         $this->notice['type'] = $response['status'];
         $this->notice['message'] = $response['message'];

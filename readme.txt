@@ -3,8 +3,8 @@ Contributors: agenwebsite
 Donate link: http://www.agenwebsite.com/products/woocommerce-jne-shipping
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
 Requires at least: 4.0
-Tested up to: 5.0
-Stable tag: 8.1.21
+Tested up to: 5.2.1
+Stable tag: 8.2.4
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,11 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 4. Checkout Page
 
 == Changelog ==
+
+= Version 8.2.4 =
+- COMPATIBILITY - WordPress 5.2.1
+- COMPATIBILITY - WooCommerce 3.6.3
+- FIX - Some bugs, warning and error
 
 = Version 8.1.05 =
 - FIX - Compatible to WordPress 4.7.2

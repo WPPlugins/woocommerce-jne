@@ -9,13 +9,13 @@
  * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
  * Plugin URI:		http://www.agenwebsite.com/products/woocommerce-jne-shipping
  * Description:		Plugin untuk WooCommerce dengan penambahan metode pengiriman JNE.
- * Version:			8.2.3
+ * Version:			8.2.4
  * Author:			AgenWebsite
  * Author URI:		http://agenwebsite.com
  * License:			GPL-2.0+
  * License URI:		http://www.gnu.org/licenses/gpl-2.0.txt
  * WC requires at least: 3.0.0
- * WC tested up to: 3.5.4
+ * WC tested up to: 3.6.3
  * 
  */
 
@@ -39,7 +39,7 @@ class WooCommerce_JNE{
 	 * @var string
 	 * @since 8.0.0
 	 */
-	public $version = '8.2.3';
+	public $version = '8.2.4';
 
 	/**
 	 * @var string
@@ -50,7 +50,7 @@ class WooCommerce_JNE{
 	/**
 	 * @var string
 	 */
-	public $product_version = 'woocommerce-jne-free';
+	public $product_version = 'free';
 
 	/**
 	 * @var WC_JNE_Shipping $shipping
@@ -170,9 +170,10 @@ class WooCommerce_JNE{
 	 */
     private function includes_class(){
         require_once( 'includes/wc-jne-ajax.php' );
-        require_once( 'includes/wc-jne-api.php' );
+		require_once( 'includes/wc-jne-api.php' );
+		require_once( 'includes/vendor/browser.php' );
 
-        $this->api = new WC_JNE_API( $this->product_version, $this->get_license_code() );
+        $this->api = new WC_JNE_API( sprintf( 'woocommerce-jne-%s', $this->product_version ), $this->version, $this->get_license_code(), '' );
 
     }
 
@@ -390,7 +391,7 @@ class WooCommerce_JNE{
 	 */
 	public function get_status_weight(){
 		$weight_unit = $this->get_woocommerce_weight_unit();
-		$status = '';
+		$status = array();
 		$status['unit']	= $weight_unit;
 		if( $weight_unit == 'g' || $weight_unit == 'kg' ){
 			$status['message'] = 'yes';
@@ -462,6 +463,19 @@ class WooCommerce_JNE{
 
 		return $page;
 	}
+	
+	/**
+     * Convert date
+     *
+     * @access pubc
+     * @param string $date
+     * @param string $format
+     * @return string
+     * @since 1.0.0
+     **/
+    public function convert_date( $date, $format ){
+        return date( $format, strtotime( $date ) );
+    }
 
     /**
 	 * AJAX URL
