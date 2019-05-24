@@ -420,7 +420,7 @@ class WC_JNE extends WC_Shipping_Method{
         $response = WC_JNE()->api->remote_put( 'license' );
 
         $this->notice['type'] = $response['status'];
-        $this->notice['message'] = $response['message'];
+        $this->notice['message'] = ( $response['status'] == 'success' ) ? $response['result']['message'] : $response['message'];
 
         if( $response['status'] == 'error' ){
             $code = '';
