@@ -1,3 +1,8 @@
+## Version 8.2.6
+- FIX - Compatible to WooCommerce 5.0.0
+- FIX - Compatible to WordPress 5.7
+- TWEAK - Make getting cost and city faster
+
 ## Version 8.2.0
 - FIX - Compatible to WooCommerce 3.5.x
 - FIX - Compatible to WordPress 4.9.6

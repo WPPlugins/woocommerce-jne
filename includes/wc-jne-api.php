@@ -28,7 +28,7 @@ class WC_JNE_API{
         $this->product = $product;
         $this->product_version = $product_version;
         $this->license_code = $license_code;
-        $this->url = 'http://api.agenwebsite.com/v1';
+        $this->url = 'https://api.agenwebsite.com/v1';
         $this->timeout = apply_filters( 'woocommerce_jne_api_timeout', 20 );
         $this->option_location_api = 'agenwebsite_location_api';
 
