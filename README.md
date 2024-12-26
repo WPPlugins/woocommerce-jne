@@ -101,6 +101,10 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 
 == Changelog ==
 
+= Version 9.0.0
+- FIX - Compatible to WooCommerce 9.5.1
+- FIX - Compatible to WordPress 5.7
+
 = Version 8.2.5 =
 - FIX - Some bugs, warning and error
 

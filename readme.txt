@@ -1,10 +1,10 @@
 === WooCommerce JNE Shipping ===
 Contributors: agenwebsite
-Donate link: http://www.agenwebsite.com/products/woocommerce-jne-shipping
+Donate link: http://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
-Requires at least: 4.0
-Tested up to: 5.2.1
-Stable tag: 8.2.5
+Requires at least: 6.7
+Tested up to: 6.7.1
+Stable tag: 9.0.0
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,9 +49,7 @@ Dengan beragam fitur yang ditawarkan, plugin ini sungguh powerful dan menjadikan
 * Shortcode Cek Ongkir
 * Cek Ongkir di tab halaman produk.
 
-[Upgrade ke full version](http://www.agenwebsite.com/products/woocommerce-jne-shipping "Upgrade Ke Full Version dari AgenWebsite") dan dapatkan beragam fitur tambahan, update yang menarik serta [support dan bantuan](http://www.agenwebsite.com/support "Support dan Bantuan dari AgenWebsite") jika terjadi permasalahan dalam penggunaannya.
-
-Follow AgenWebsite on [Facebook](https://www.facebook.com/AgenWebsiteID "Facebook AgenWebsite") dan [Blog](http://blog.agenwebsite.com/) kami untuk terus mendapatkan informasi mengenai support serta update terbaru.
+[Upgrade ke full version](http://www.agenwebsite.com/products/agenwebsite-shipping/ "Upgrade Ke Full Version dari AgenWebsite") dan dapatkan beragam fitur tambahan, update yang menarik serta [support dan bantuan](http://www.agenwebsite.com/support "Support dan Bantuan dari AgenWebsite") jika terjadi permasalahan dalam penggunaannya.
 
 == Installation ==
 
@@ -61,7 +59,7 @@ Dibawah ini adalah 3 cara mudah untuk melakukan instalasi pada plugin WooCommerc
 2. Lalu siapkan file data kota dgn format CSV yang akan Anda upload ke WooCommerce JNE Anda.
 3. Anda sudah bisa menggunakan plugin ini, serta dapat mengkonfigurasi plugin sesuai dengan keinginan Anda.
 
-Kami menyediakan [dokumentasi](http://docs.agenwebsite.com/products/woocommerce-jne-shipping "Dokumentasi WooCommerce JNE Shipping") untuk Anda apabila mengalami kesulitan dalam menginstall atau mengupdate plugin WooCommerce JNE. Bila masih mengalami kesulitan kami bersedia membantu Anda melalui [Ticket Support](http://www.agenwebsite.com/ticket "Support Ticket AgenWebsite").
+Kami menyediakan [dokumentasi](http://docs.agenwebsite.com/products/agenwebsite-shipping/ "Dokumentasi WooCommerce JNE Shipping") untuk Anda apabila mengalami kesulitan dalam menginstall atau mengupdate plugin WooCommerce JNE. Bila masih mengalami kesulitan kami bersedia membantu Anda melalui [Ticket Support](http://www.agenwebsite.com/ticket "Support Ticket AgenWebsite").
 
 Jika mengupdate plugin, harap menghapus plugin lama. Kemudian menginstall yang baru.
 
@@ -71,7 +69,7 @@ Jika mengupdate plugin, harap menghapus plugin lama. Kemudian menginstall yang b
 
 Untuk bantuan pengguna dan dokumentasi silahkan melihat petunjuk kami
 
-Untuk memperluas wawasan tentang Plugin JNE Shipping, lihat [dokumentasi](http://docs.agenwebsite.com/products/woocommerce-jne-shipping)
+Untuk memperluas wawasan tentang Plugin JNE Shipping, lihat [dokumentasi](http://docs.agenwebsite.com/products/agenwebsite-shipping/)
 
 = Dimana saya bisa mendapatkan bantuan atau berbicara dengan pengguna lain? =
 
@@ -100,6 +98,10 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 4. Checkout Page
 
 == Changelog ==
+
+= Version 9.0.0 =
+- COMPATIBILITY - WordPress 6.7.1
+- COMPATIBILITY - WooCommerce 9.5.1
 
 = Version 8.2.4 =
 - COMPATIBILITY - WordPress 5.2.1

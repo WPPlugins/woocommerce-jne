@@ -1,3 +1,7 @@
+## Version 9.0.0
+- FIX - Compatible to WooCommerce 9.5.1
+- FIX - Compatible to WordPress 5.7
+
 ## Version 8.2.6
 - FIX - Compatible to WooCommerce 5.0.0
 - FIX - Compatible to WordPress 5.7

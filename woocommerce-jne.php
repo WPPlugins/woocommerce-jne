@@ -9,13 +9,13 @@
  * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
  * Plugin URI:		https://www.agenwebsite.com/products/woocommerce-jne-shipping
  * Description:		Plugin untuk WooCommerce dengan penambahan metode pengiriman JNE.
- * Version:			8.2.6
+ * Version:			9.0.0
  * Author:			AgenWebsite
  * Author URI:		https://agenwebsite.com
  * License:			GPL-2.0+
  * License URI:		https://www.gnu.org/licenses/gpl-2.0.txt
- * WC requires at least: 3.0.0
- * WC tested up to: 5.0.0
+ * WC requires at least: 9.5.0
+ * WC tested up to: 9.5.1
  * 
  */
 
@@ -39,7 +39,7 @@ class WooCommerce_JNE{
 	 * @var string
 	 * @since 8.0.0
 	 */
-	public $version = '8.2.5';
+	public $version = '9.0.0';
 
 	/**
 	 * @var string
@@ -337,11 +337,10 @@ class WooCommerce_JNE{
 	 */
     public function notice_set_license(){
         if( $this->is_page_to_notice() && ! $this->get_license_code() ){
-            printf('<div class="updated notice_wc_jne woocommerce-jne"><p><b>%s</b> &#8211; %s</p><p class="submit">%s %s</p></div>',
-                   __( 'Kode lisensi tidak ada. Masukkan kode lisensi untuk mengaktifkan WooCommerce JNE', 'woocommerce-jne' ),
-                   __( 'anda bisa mendapatkan kode lisensi dari halaman akun AgenWebsite.', 'woocommerce-jne'  ),
-                   '<a href="' . admin_url( 'admin.php?page=wc-settings&tab=shipping&section=jne_shipping' ) . '" class="button-primary">' . __( 'Masukkan kode lisensi', 'woocommerce-jne' ) . '</a>',
-                   '<a href="' . esc_url( $this->url_docs ) . '" class="button-primary" target="new">' . __( 'Baca dokumentasi', 'woocommerce-jne' ) . '</a>' );
+            printf('<div class="updated notice_wc_jne woocommerce-jne"><p><b>%s</b> &#8211; %s</p><p class="submit">%s</p></div>',
+                   __( 'WooCommerce JNE telah berubah menjadi AgenWebsite Shipping', 'woocommerce-jne' ),
+                   __( 'Silahkan melakukan download ulang plugin di website resmi agenwebsite.com dan dapatkan plugin ongkir semua ekspedisi di Indonesia secara GRATIS!.', 'woocommerce-jne'  ),
+                   '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" class="button-primary" target="_blank">' . __( 'Download Plugin AgenWebsite Shipping', 'woocommerce-jne' ) . '</a>');
         }
     }
 

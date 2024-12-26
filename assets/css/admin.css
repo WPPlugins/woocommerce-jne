@@ -1,5 +1,5 @@
 #agenwebsite_woocommerce_jne{
-	position:relative;
+    position:relative;
 }
 
 #agenwebsite_woocommerce_jne .agenwebsite_shipping_settings{
@@ -26,43 +26,43 @@
 }
 
 #agenwebsite_woocommerce_jne #logo{
-	max-height:25px;
+    max-height:25px;
 }
 
 #agenwebsite_woocommerce_jne .useful-links{
-	margin-top:3px;
-	padding-left:6px;
+    margin-top:3px;
+    padding-left:6px;
 }
 
 #agenwebsite_woocommerce_jne .useful-links a{
-	text-decoration:none;	
+    text-decoration:none;
 }
 
 #agenwebsite_woocommerce_jne .useful-links li {
-	display: inline;
+    display: inline;
 }
 
 #agenwebsite_woocommerce_jne .useful-links .documentation {
-	padding-right: 1.618em;
+    padding-right: 1.618em;
 }
 
 #agenwebsite_woocommerce_jne .useful-links li:before{
-	font-family: 'dashicons';
-	position: relative;
-	top: 2px;
-	right: 5px;	
+    font-family: 'dashicons';
+    position: relative;
+    top: 2px;
+    right: 5px;
 }
 
 #agenwebsite_woocommerce_jne .useful-links .documentation:before {
-	content: "\f123";
+    content: "\f123";
 }
 
 #agenwebsite_woocommerce_jne .useful-links .support:before {
-	content: "\f107";
+    content: "\f107";
 }
 
 #agenwebsite_woocommerce_jne .widefat.wc_input_table.sortable{
-	width:auto;
+    width:auto;
 }
 
 #agenwebsite_woocommerce_jne .premium-version{
@@ -77,12 +77,12 @@
 }
 
 #reset_default{
-	margin-left:8px;
+    margin-left:8px;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table{
-	width:100%;
-	text-align:left;
+    width:100%;
+    text-align:left;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table td.load_status img{
@@ -91,33 +91,33 @@
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table thead th a{
-	float:right;
+    float:right;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table mark,
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table th{
-	font-weight:700;	
+    font-weight:700;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table mark.no{
-	color:red;
-	background-color:transparent;
+    color:red;
+    background-color:transparent;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table mark.yes{
-	color:#7ad03a;
-	background-color:transparent;
+    color:#7ad03a;
+    background-color:transparent;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table tr td a{
-	float:right;
-	font-size:13px;
-	font-style:italic;
+    float:right;
+    font-size:13px;
+    font-style:italic;
 }
 
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table tr:nth-child(2n) td,
 #agenwebsite_woocommerce_jne .woocommerce_jne_status_table tr:nth-child(2n) th{
-	background:#fcfcfc;
+    background:#fcfcfc;
 }
 
 .notice_wc_jne{
@@ -140,6 +140,7 @@
 
 .notice_wc_jne.woocommerce-jne{
     border-left-color: #EC8642;
+    background: yellow;
 }
 
 .notice_wc_jne.woocommerce-jne .submit .button-primary{
@@ -150,7 +151,7 @@
     -webkit-transition-duration: .3s;
     transition-duration: .3s;
     text-shadow: none;
-    font-weight: 700;
+    font-weight: normal;
 }
 
 .notice_wc_jne.woocommerce-jne .submit .skip.button-primary{
