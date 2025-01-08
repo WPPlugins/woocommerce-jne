@@ -1,172 +1,144 @@
-#agenwebsite_woocommerce_jne{
-    position:relative;
-}
-
-#agenwebsite_woocommerce_jne .agenwebsite_shipping_settings{
-    /* width: 70%; */
-    /* float: left; */
-}
-
-#agenwebsite_woocommerce_jne .agenwebsite_head{
-    position: absolute;
-    top: 11px;
-    right: 0;
-    text-align: right;
-    width: 30%;
-}
-
-#agenwebsite_woocommerce_jne:after{
-    content: "";
-    display: block;
+.agenwebsite-head:after {
+    content: " ";
     clear: both;
+    display: block;
 }
 
-#agenwebsite_woocommerce_jne table.form-table{
-    width: 70%;
+.agenwebsite-head .logo {
+    float: right;
 }
 
-#agenwebsite_woocommerce_jne #logo{
-    max-height:25px;
+.agenwebsite-head .logo img {
+    max-height: 20px;
+    height: auto;
+    margin-top: 10px;
 }
 
-#agenwebsite_woocommerce_jne .useful-links{
-    margin-top:3px;
-    padding-left:6px;
+.agenwebsite-head .description {
+    float: left;
 }
 
-#agenwebsite_woocommerce_jne .useful-links a{
-    text-decoration:none;
+.tab-wrapper:after {
+    content: " ";
+    clear: both;
+    display: block;
 }
 
-#agenwebsite_woocommerce_jne .useful-links li {
-    display: inline;
+.tab-wrapper {
+    border-bottom: 1px solid #ddd;
 }
 
-#agenwebsite_woocommerce_jne .useful-links .documentation {
-    padding-right: 1.618em;
+#agenwebsite-status {
+    width: 400px;
+    position: absolute;
+    right: 20px;
+    top: 50px;
 }
 
-#agenwebsite_woocommerce_jne .useful-links li:before{
-    font-family: 'dashicons';
-    position: relative;
-    top: 2px;
-    right: 5px;
+#agenwebsite-status .load_status {
+    text-align: center;
 }
 
-#agenwebsite_woocommerce_jne .useful-links .documentation:before {
-    content: "\f123";
+#agenwebsite-status thead th {
+    font-weight: bold;
 }
 
-#agenwebsite_woocommerce_jne .useful-links .support:before {
-    content: "\f107";
+#agenwebsite-status mark.no {
+    color: red;
+    background-color: transparent;
 }
 
-#agenwebsite_woocommerce_jne .widefat.wc_input_table.sortable{
-    width:auto;
+#agenwebsite-status mark.yes {
+    color: #7ad03a;
+    background-color: transparent;
 }
 
-#agenwebsite_woocommerce_jne .premium-version{
-    opacity: 0.6;
+.color-red {
+    color: red;
 }
 
-#agenwebsite_woocommerce_jne .premium-version span{
-    color:red;
-    font-weight:900;
-    padding-left:5px;
-    font-style:italic;
+.overlay-disabled-section {
+    opacity: 0.5;
 }
 
-#reset_default{
-    margin-left:8px;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table{
-    width:100%;
-    text-align:left;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table td.load_status img{
-    vertical-align: middle;
-    margin-right: 5px;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table thead th a{
-    float:right;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table mark,
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table th{
-    font-weight:700;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table mark.no{
-    color:red;
-    background-color:transparent;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table mark.yes{
-    color:#7ad03a;
-    background-color:transparent;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table tr td a{
-    float:right;
-    font-size:13px;
-    font-style:italic;
-}
-
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table tr:nth-child(2n) td,
-#agenwebsite_woocommerce_jne .woocommerce_jne_status_table tr:nth-child(2n) th{
-    background:#fcfcfc;
-}
-
-.notice_wc_jne{
-    background: #fff;
-    border-left: 4px solid #fff;
-    -webkit-box-shadow: 0 1px 1px 0 rgba( 0, 0, 0, 0.1 );
-    box-shadow: 0 1px 1px 0 rgba( 0, 0, 0, 0.1 );
-    margin: 5px 15px 2px;
-    padding: 1px 12px;
-}
-
-.notice_wc_jne p{
-    margin: 0.5em 0;
-    padding: 2px;
-}
-
-#agenwebsite_woocommerce_jne .notice_wc_jne{
-    margin: 0;
-}
-
-.notice_wc_jne.woocommerce-jne{
-    border-left-color: #EC8642;
+.disabled-section {
     background: yellow;
+    padding: 10px;
+    display: block;
+    margin: 10px 0 0;
 }
 
-.notice_wc_jne.woocommerce-jne .submit .button-primary{
-    background:#EC8642;
-    border-color: #EB6D19;
-    -webkit-box-shadow: inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 rgba(0,0,0,.15);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 rgba(0,0,0,.15);
-    -webkit-transition-duration: .3s;
-    transition-duration: .3s;
-    text-shadow: none;
-    font-weight: normal;
+.disabled-section p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: bold;
 }
 
-.notice_wc_jne.woocommerce-jne .submit .skip.button-primary{
-    opacity: .7;
+#maps {
+    width: 100%;
+    height: 500px;
+}
+.pac-card {
+    margin: 10px 10px 0 0;
+    border-radius: 2px 0 0 2px;
+    box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    outline: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    background-color: #fff;
 }
 
-.notice_wc_jne.woocommerce-jne .submit .button-primary:hover{
-    background: #EB6D19;
-    border-color: #EB3B19;
-    -webkit-box-shadow: inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 rgba(0,0,0,.15);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.25),0 1px 0 rgba(0,0,0,.15);
+#pac-container {
+    padding-bottom: 12px;
+    margin-right: 12px;
 }
 
-@media (max-width: 1224px) {
-    .is-large-screen {
-        display: none;
-    }
+.pac-controls {
+    display: inline-block;
+    padding: 5px 11px;
+}
+
+.pac-controls label {
+    font-size: 13px;
+    font-weight: 300;
+}
+
+#pac-input {
+    background-color: #fff;
+    font-size: 12px;
+    font-weight: 300;
+    text-overflow: ellipsis;
+    padding: 5px 10px;
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 9999;
+}
+#pac-input:focus {
+    border-color: #4d90fe;
+}
+
+#title {
+    color: #fff;
+    background-color: #4d90fe;
+    font-size: 25px;
+    font-weight: 500;
+    padding: 6px 12px;
+}
+
+#target {
+    width: 345px;
+}
+
+#google_maps_api_key.alert {
+    border: 1px solid #ff0000;
+}
+
+.error-maps {
+    color: #ff0000;
+    display: block;
+}
+
+.wrap-google_maps td {
+    position: relative;
 }

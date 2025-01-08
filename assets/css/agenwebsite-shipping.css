@@ -1,0 +1,7 @@
+.agenwebsite-hide {
+    display: none !important;
+}
+
+#agenwebsite_billing_city_field .optional {
+    display: none;
+}

@@ -1,3 +1,6 @@
+## Version 9.0.1
+- COMPATIBLE - Compatible to PHP 8.1, 8.2 and 8.3
+
 ## Version 9.0.0
 - FIX - Compatible to WooCommerce 9.5.1
 - FIX - Compatible to WordPress 5.7

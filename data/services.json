@@ -1,0 +1,45 @@
+[
+  {
+    "courier_id": "jne_oke",
+    "name": "JNE OKE",
+    "description": "Ongkos Kirim Ekonomis",
+    "courier": "jne",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 0
+  },
+  {
+    "courier_id": "jne_reg",
+    "name": "JNE REG",
+    "description": "Layanan Reguler",
+    "courier": "jne",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 0
+  },
+  {
+    "courier_id": "jne_yes",
+    "name": "JNE YES",
+    "description": "Yakin Esok Sampai",
+    "courier": "jne",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 0
+  },
+  {
+    "courier_id": "jne_sps",
+    "name": "JNE SPS",
+    "courier": "jne",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 0
+  },
+  {
+    "courier_id": "jne_jtr",
+    "name": "JNE JTR",
+    "courier": "jne",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  }
+]
