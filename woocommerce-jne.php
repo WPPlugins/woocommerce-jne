@@ -9,7 +9,7 @@
  * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
  * Plugin URI:		https://www.agenwebsite.com/products/woocommerce-jne-shipping
  * Description:		Plugin untuk WooCommerce dengan penambahan metode pengiriman JNE.
- * Version:			9.0.4
+ * Version:			9.0.5
  * Author:			AgenWebsite
  * Author URI:		https://agenwebsite.com
  * License:			GPL-2.0+
@@ -61,7 +61,7 @@ add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'aw_shipping_sett
 function aw_shipping_settings_links($links)
 {
     $plugin_links = array(
-        '<a href="' . admin_url('admin.php?page=agenwebsite_shipping') . '">' . __('Settings', 'wp-safelink') . '</a>',
+        '<a href="' . admin_url('admin.php?page=agenwebsite_shipping') . '">' . __('Settings', 'agenwebsite-shipping') . '</a>',
     );
 
     return array_merge($plugin_links, $links);
@@ -74,13 +74,25 @@ function aw_shipping_enqueue_scripts()
         wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array(), '1.0.0', 'all');
         wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping.js', array('jquery', 'select2'), '1.0.0', true);
 
+        $woo_blocks_warning_message = '';
+        ob_start();
+        require aw_shipping_plugin_path() . '/views/frontend/woocommerce-blocks-warning-message.php';
+        $woo_blocks_warning_message = ob_get_clean();
+
         $localize = [
             'ajax_url' => admin_url('admin-ajax.php'),
             '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
+            'woo_blocks_warning_message' => $woo_blocks_warning_message,
         ];
         wp_localize_script('aw-shipping', 'aw_shipping', $localize);
     }
 }
+
+add_action('before_woocommerce_init', function(){
+    if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+    }
+});
 
 require_once 'includes/function-shipping.php';
 require_once 'includes/class-settings.php';

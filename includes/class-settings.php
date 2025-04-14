@@ -220,6 +220,9 @@ if (!class_exists('AWShipping_Settings')) :
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">General</a>
                         <a class="nav-tab <?php echo($tab == 'license' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=license'); ?>">License</a>
+                        <a class="nav-tab premium-version <?php echo($tab == 'international' ? 'nav-tab-active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">International
+                            Shipping</a>
                         <a class="nav-tab premium-version <?php echo($tab == 'instant' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">Instant
                             Courier</a>
@@ -240,6 +243,10 @@ if (!class_exists('AWShipping_Settings')) :
                         elseif ($tab === 'license') :
                             $options = $this->get_general_options('license');
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
+                        elseif ($tab === 'international') :
+                            $options = $this->get_general_options('international');
+                            $is_premium = true;
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
                         elseif ($tab === 'instant') :
                             $options = $this->get_general_options('instant');
                             $is_premium = true;
@@ -330,6 +337,28 @@ if (!class_exists('AWShipping_Settings')) :
                         'id' => 'courier_service',
                         'title' => 'Layanan Kurir',
                         'type' => 'courier_service',
+                    ],
+                ];
+            } elseif ($type == 'international') {
+                $options = [
+                    'instant_enable' => [
+                        'id' => 'instant_enable',
+                        'title' => 'Aktifkan International Shipping',
+                        'type' => 'checkbox',
+                        'label' => 'Aktifkan international shipping',
+                        'default' => 'no',
+                    ],
+                    'courier_international' => [
+                        'id' => 'courier_international',
+                        'title' => 'Aktifkan Kurir International',
+                        'type' => 'courier_international',
+                        'default' => '',
+                        'description' => 'Pilih Kurir berdasarkan kebutuhan Anda.'
+                    ],
+                    'courier_international_service' => [
+                        'id' => 'courier_international_service',
+                        'title' => 'Layanan Kurir',
+                        'type' => 'courier_international_service',
                     ],
                 ];
             } elseif ($type == 'instant') {

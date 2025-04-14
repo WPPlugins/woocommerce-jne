@@ -93,8 +93,8 @@ if ($disabled_section) : ?>
                                 $shipping_courier = $data['courier'];
                                 foreach ($services as $service) :
                                     $options_service = [];
-                                    foreach($saved_services as $line) {
-                                        if($line['courier_id'] == $service['courier_id']) {
+                                    foreach ($saved_services as $line) {
+                                        if ($line['courier_id'] == $service['courier_id']) {
                                             $options_service = $line;
                                             break;
                                         }
@@ -127,6 +127,144 @@ if ($disabled_section) : ?>
                                     $i++;
                                 endforeach;
                                 ?>
+
+                                <?php if (empty($shipping_courier)) : ?>
+                                    <tr>
+                                        <td colspan="4" style="padding: 20px;text-align: center;">Harap pilih layanan
+                                            kurir terlebih dahulu
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                </tbody>
+                            </table>
+                        <?php elseif ($line['type'] == 'courier_instant_service'): ?>
+                            <table class="widefat wc_input_table sortable" style="max-width: 800px;">
+                                <thead>
+                                <tr>
+                                    <th class="sort">&nbsp;</th>
+                                    <th>Nama
+                                        Pengiriman <?php echo aw_shipping_help_tip('Metode pengiriman yang digunakan.'); ?></th>
+                                    <th>Tambahan
+                                        Biaya <?php echo aw_shipping_help_tip('Biaya tambahan, bisa disetting untuk tambahan biaya packing dan lain-lain.'); ?></th>
+                                    <th style="width:14%;text-align:center;">Aktifkan</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <?php
+                                $i = 0;
+                                $services = aw_shipping_data('services-instant');
+                                $saved_services = $data['services_instant'] ?? [];
+
+                                $shipping_courier = $data['courier_instant'] ?? [];
+                                foreach ($services as $service) :
+                                    $options_service = [];
+                                    foreach ($saved_services as $line) {
+                                        if ($line['courier_id'] == $service['courier_id']) {
+                                            $options_service = $line;
+                                            break;
+                                        }
+                                    }
+
+                                    $additionalStyle = '';
+                                    $additionalAttrb = '';
+                                    $service['is_premium'] = (isset($service['is_premium']) ? $service['is_premium'] : 1);
+                                    if (!in_array($service['courier'], $shipping_courier))
+                                        $additionalStyle .= 'display: none;';
+
+                                    $service_name = isset($options_service['name']) ? $options_service['name'] : $service['name'];
+                                    $service_enable = isset($options_service['name']) ? $options_service['enable'] : $service['enable'];
+                                    $service_extra_cost = isset($options_service['extra_cost']) ? $options_service['extra_cost'] : $service['extra_cost'];
+
+                                    $html = '';
+                                    $html .= '<tr class="service" style="' . $additionalStyle . '">';
+                                    $html .= '<td class="sort" ' . $additionalAttrb . '></td>';
+                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . $service_name . '" name="agenwebsite_shipping[services_instant][' . $i . '][name]" /></td>';
+                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . ($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services_instant][' . $i . '][extra_cost]" /></td>';
+                                    $html .= '<td style="text-align:center;">
+                                            <input ' . $additionalAttrb . ' type="checkbox" value="1" ' . checked($service_enable ?? 0, 1, FALSE) . ' name="agenwebsite_shipping[services_instant][' . $i . '][enable]" />
+                                            <input type="hidden" value="' . $service['courier_id'] . '" name="agenwebsite_shipping[services_instant][' . $i . '][courier_id]" />
+                                            <input type="hidden" value="' . $service['courier'] . '" name="agenwebsite_shipping[services_instant][' . $i . '][courier]" />
+                                            <input type="hidden" value="' . $service['is_premium'] . '" name="agenwebsite_shipping[services_instant][' . $i . '][is_premium]" />
+                                        </td>';
+                                    $html .= '</tr>';
+
+                                    echo $html;
+                                    $i++;
+                                endforeach;
+                                ?>
+
+                                <?php if (empty($shipping_courier)) : ?>
+                                    <tr>
+                                        <td colspan="4" style="padding: 20px;text-align: center;">Harap pilih layanan
+                                            kurir terlebih dahulu
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                                </tbody>
+                            </table>
+                        <?php elseif ($line['type'] == 'courier_international_service'): ?>
+                            <table class="widefat wc_input_table sortable" style="max-width: 800px;">
+                                <thead>
+                                <tr>
+                                    <th class="sort">&nbsp;</th>
+                                    <th>Nama
+                                        Pengiriman <?php echo aw_shipping_help_tip('Metode pengiriman yang digunakan.'); ?></th>
+                                    <th>Tambahan
+                                        Biaya <?php echo aw_shipping_help_tip('Biaya tambahan, bisa disetting untuk tambahan biaya packing dan lain-lain.'); ?></th>
+                                    <th style="width:14%;text-align:center;">Aktifkan</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <?php
+                                $i = 0;
+                                $services = aw_shipping_data('services-international');
+                                $saved_services = $data['services_international'] ?? [];
+
+                                $shipping_courier = $data['courier_international'] ?? [];
+                                foreach ($services as $service) :
+                                    $options_service = [];
+                                    foreach ($saved_services as $line) {
+                                        if ($line['courier_id'] == $service['courier_id']) {
+                                            $options_service = $line;
+                                            break;
+                                        }
+                                    }
+
+                                    $additionalStyle = '';
+                                    $additionalAttrb = '';
+                                    $service['is_premium'] = (isset($service['is_premium']) ? $service['is_premium'] : 1);
+                                    if (!in_array($service['courier'], $shipping_courier))
+                                        $additionalStyle .= 'display: none;';
+
+                                    $service_name = isset($options_service['name']) ? $options_service['name'] : $service['name'];
+                                    $service_enable = isset($options_service['name']) ? $options_service['enable'] : $service['enable'];
+                                    $service_extra_cost = isset($options_service['extra_cost']) ? $options_service['extra_cost'] : $service['extra_cost'];
+
+                                    $html = '';
+                                    $html .= '<tr class="service" style="' . $additionalStyle . '">';
+                                    $html .= '<td class="sort" ' . $additionalAttrb . '></td>';
+                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . $service_name . '" name="agenwebsite_shipping[services_international][' . $i . '][name]" /></td>';
+                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . ($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services_international][' . $i . '][extra_cost]" /></td>';
+                                    $html .= '<td style="text-align:center;">
+                                            <input ' . $additionalAttrb . ' type="checkbox" value="1" ' . checked($service_enable ?? 0, 1, FALSE) . ' name="agenwebsite_shipping[services_international][' . $i . '][enable]" />
+                                            <input type="hidden" value="' . $service['courier_id'] . '" name="agenwebsite_shipping[services_international][' . $i . '][courier_id]" />
+                                            <input type="hidden" value="' . $service['courier'] . '" name="agenwebsite_shipping[services_international][' . $i . '][courier]" />
+                                            <input type="hidden" value="' . $service['is_premium'] . '" name="agenwebsite_shipping[services_international][' . $i . '][is_premium]" />
+                                        </td>';
+                                    $html .= '</tr>';
+
+                                    echo $html;
+                                    $i++;
+                                endforeach;
+                                ?>
+
+                                <?php if (empty($shipping_courier)) : ?>
+                                    <tr>
+                                        <td colspan="4" style="padding: 20px;text-align: center;">Harap pilih layanan
+                                            kurir terlebih dahulu
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
                                 </tbody>
                             </table>
                         <?php elseif ($line['type'] == 'courier') :
@@ -146,6 +284,16 @@ if ($disabled_section) : ?>
                                     class="wc-enhanced-select">
                                 <?php foreach ($list_courier as $value) : ?>
                                     <option value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier_instant'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php elseif ($line['type'] == 'courier_international') :
+                        $list_courier = aw_shipping_data('courier-international');
+                        ?>
+                            <select name="agenwebsite_shipping[courier_international][]"
+                                    id="agenwebsite_shipping_courier_international" multiple
+                                    class="wc-enhanced-select">
+                                <?php foreach ($list_courier as $value) : ?>
+                                    <option value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier_international'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
                                 <?php endforeach; ?>
                             </select>
                         <?php elseif ($line['type'] == 'google_maps') :
