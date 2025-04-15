@@ -1,3 +1,7 @@
+## Version 9.0.6
+- COMPATIBLE - WooCommerce v9.8.1
+- Fix some bugs and improvements
+- 
 ## Version 9.0.5
 - COMPATIBLE - WooCommerce v9.8.1
 - Fix some bugs and improvements
