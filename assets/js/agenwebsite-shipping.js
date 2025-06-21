@@ -199,13 +199,6 @@ jQuery(function ($) {
     initAWFields();
 
     if ($('body').hasClass('woocommerce-uses-block-theme')) {
-        const waitForElement = setInterval(function () {
-            if ($('.wp-block-woocommerce-checkout').length) {
-                clearInterval(waitForElement);
-
-                $('.wp-block-woocommerce-checkout').before(aw_shipping.woo_blocks_warning_message)
-            }
-        }, 100);
     } else {
         initAWFields();
     }

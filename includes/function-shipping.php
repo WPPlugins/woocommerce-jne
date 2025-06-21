@@ -127,7 +127,7 @@ function aw_shipping_calculate_weight($products = NULL)
     return ($return == 'array') ? $output : $weight;
 }
 
-function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $courier, $customer_lat = '')
+function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $courier, $customer_lat = '', $method = '')
 {
     $output = [];
 
@@ -142,6 +142,7 @@ function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $cou
         'zipcode' => $zipcode,
         'weight' => $weight,
         'courier' => $list_courier,
+        'method' => $method,
     );
 
     // get data from API

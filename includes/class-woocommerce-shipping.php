@@ -40,6 +40,15 @@ class AWShipping_Main extends WC_Shipping_Method
 
     public function calculate_shipping($package = array())
     {
+        // Detect if request comes from WooCommerce Blocks (Store API)
+        $is_blocks_checkout = false;
+        if (
+            (defined('REST_REQUEST') && REST_REQUEST && isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/wc/store/') !== false) ||
+            (isset($_SERVER['HTTP_X_WC_STORE_API_NONCE']))
+        ) {
+            $is_blocks_checkout = true;
+        }
+
         $options = aw_shipping_options();
         $enabler = $options['enable'] ?? 'yes';
         if ($enabler == 'no') {
@@ -66,7 +75,8 @@ class AWShipping_Main extends WC_Shipping_Method
         $couriers = array_unique($couriers);
 
         $total_weight = aw_shipping_calculate_weight($package['contents']);
-        $api_cost = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat);
+        $method = $is_blocks_checkout ? 'zipcode' : '';
+        $api_cost = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
 
         $totalamount = floatval(preg_replace('#[^\d]#', '', WC()->cart->get_cart_total()));
 
