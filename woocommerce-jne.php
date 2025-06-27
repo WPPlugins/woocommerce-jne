@@ -9,7 +9,7 @@
  * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
  * Plugin URI:		https://www.agenwebsite.com/products/woocommerce-jne-shipping
  * Description:		Plugin untuk WooCommerce dengan penambahan metode pengiriman JNE.
- * Version:			9.0.8
+ * Version:			9.0.9
  * Author:			AgenWebsite
  * Author URI:		https://agenwebsite.com
  * License:			GPL-2.0+
@@ -76,6 +76,7 @@ function aw_shipping_enqueue_scripts()
 
         $localize = [
             'ajax_url' => admin_url('admin-ajax.php'),
+            'public_api_url' => esc_url_raw('https://api-public.agenwebsite.com'),
             '_wpnonce' => wp_create_nonce('aw_shipping_nonce')
         ];
         wp_localize_script('aw-shipping', 'aw_shipping', $localize);

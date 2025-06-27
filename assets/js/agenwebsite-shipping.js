@@ -50,17 +50,16 @@ jQuery(function ($) {
 
             $('#agenwebsite_billing_city').select2({
                 minimumInputLength: 3,
+                placeholder: 'Ketik nama provinsi atau kota atau kecamatan',
                 ajax: {
-                    url: aw_shipping.ajax_url,
+                    url: `${aw_shipping.public_api_url}/v1/shipping/data`,
                     type: 'POST',
                     dataType: 'json',
                     delay: 500,
                     cache: true,
-                    data: function (term, page) {
+                    data: function (params) {
                         return {
-                            q: term,
-                            page: page,
-                            action: 'agenwebsite_shipping_search_data',
+                            keyword: params.term,
                             _wpnonce: aw_shipping._wpnonce
                         };
                     },
@@ -125,17 +124,16 @@ jQuery(function ($) {
 
             $('#agenwebsite_shipping_city').select2({
                 minimumInputLength: 3,
+                placeholder: 'Ketik nama provinsi atau kota atau kecamatan',
                 ajax: {
-                    url: aw_shipping.ajax_url,
+                    url: `${aw_shipping.public_api_url}/v1/shipping/data`,
                     type: 'POST',
                     dataType: 'json',
                     delay: 500,
                     cache: true,
                     data: function (term, page) {
                         return {
-                            q: term,
-                            page: page,
-                            action: 'agenwebsite_shipping_search_data',
+                            keyword: term,
                             _wpnonce: aw_shipping._wpnonce
                         };
                     },
@@ -199,6 +197,7 @@ jQuery(function ($) {
     initAWFields();
 
     if ($('body').hasClass('woocommerce-uses-block-theme')) {
+
     } else {
         initAWFields();
     }
