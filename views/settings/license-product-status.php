@@ -46,7 +46,7 @@ if ($data['success']) {
             }
             echo '<tr>';
             echo '<td>' . ucfirst($title) . '</td>';
-            echo '<td><mark class="' . $class . '">' . $value . '</mark></td>';
+            echo '<td><mark class="' . $class . '">' . ucfirst($value) . '</mark></td>';
             echo '<td></td>';
             echo '</tr>';
         }

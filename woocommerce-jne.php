@@ -1,20 +1,21 @@
 <?php
 /**
  *
- * @link 			https://agenwebsite.com
- * @since 			8.0.0
- * @package 		WooCommerce JNE Shipping
+ * @link                https://www.agenwebsite.com
+ * @since               1.0.0
+ * @package             AgenWebsite Shipping
  *
  * @wordpress-plugin
- * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
- * Plugin URI:		https://www.agenwebsite.com/products/woocommerce-jne-shipping
- * Description:		Plugin untuk WooCommerce dengan penambahan metode pengiriman JNE.
- * Version:			9.0.9
- * Author:			AgenWebsite
- * Author URI:		https://agenwebsite.com
- * License:			GPL-2.0+
- * License URI:		https://www.gnu.org/licenses/gpl-2.0.txt
- *
+ * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
+ * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
+ * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
+ * Version:             9.1.0
+ * Author:              AgenWebsite
+ * Author URI:          https://www.agenwebsite.com
+ * License:             GPL-2.0+
+ * License URI:         http://www.gnu.org/licenses/gpl-2.0.txt
+ * WC requires at least: 9.0.0
+ * WC tested up to: 9.4.3
  */
 
 if (!defined('ABSPATH')) {
@@ -71,7 +72,7 @@ add_action('wp_enqueue_scripts', 'aw_shipping_enqueue_scripts', 10);
 function aw_shipping_enqueue_scripts()
 {
     if (is_checkout()) {
-        wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array(), '1.0.0', 'all');
+        wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array('select2'), '1.0.0', 'all');
         wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping.js', array('jquery', 'select2'), '1.0.0', true);
 
         $localize = [
@@ -83,9 +84,9 @@ function aw_shipping_enqueue_scripts()
     }
 }
 
-add_action('before_woocommerce_init', function(){
-    if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
-        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+add_action('before_woocommerce_init', function () {
+    if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility('custom_order_tables', __FILE__, true);
     }
 });
 
@@ -94,3 +95,51 @@ require_once 'includes/class-settings.php';
 require_once 'includes/class-woocommerce-frontend.php';
 require_once 'includes/class-api.php';
 require_once 'includes/class-ajax.php';
+require_once 'includes/class-insurance.php';
+require_once 'includes/class-check-ongkir.php';
+require_once 'includes/class-tracking.php';
+require_once 'includes/class-instant-courier.php';
+
+// Include setup wizard
+if (is_admin()) {
+    require_once 'includes/admin/class-awshipping-setup-wizard.php';
+}
+
+// Plugin activation hook
+register_activation_hook(__FILE__, 'aw_shipping_activate');
+function aw_shipping_activate() {
+    // Set flag for first time activation
+    add_option('aw_shipping_do_activation_redirect', true);
+
+    // Clear any previous wizard completion flag on fresh install
+    $existing_options = get_option('aw_shipping_settings');
+    if (empty($existing_options)) {
+        delete_option('aw_shipping_wizard_completed');
+        delete_option('aw_shipping_wizard_hidden');
+    }
+}
+
+// Activation redirect
+add_action('admin_init', 'aw_shipping_activation_redirect');
+function aw_shipping_activation_redirect() {
+    if (get_option('aw_shipping_do_activation_redirect', false)) {
+        delete_option('aw_shipping_do_activation_redirect');
+
+        // Don't redirect on multisite or bulk activation
+        if (is_network_admin() || isset($_GET['activate-multi'])) {
+            return;
+        }
+
+        // Don't redirect if the user doesn't have proper permissions
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        // Only redirect if no license is set
+        $license = aw_shipping_license();
+        if (empty($license)) {
+            wp_safe_redirect(admin_url('index.php?page=aw-setup'));
+            exit;
+        }
+    }
+}

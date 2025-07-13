@@ -25,21 +25,47 @@ if ($disabled_section) : ?>
             ?>
             <tr class="wrap-<?php echo $key; ?>">
                 <?php if ($line['type'] == 'title') : ?>
-                    <th class="for-title" scope="row" colspan="2">
-                        <h3 for="agenwebsite_shipping[<?php echo $key; ?>]"><?php echo $line['title']; ?></h3>
-                        <p><?php echo $line['description']; ?>
+                    <th class="for-title settings-section-title" scope="row" colspan="3">
+                        <div class="section-title-wrapper">
+                            <h3 for="agenwebsite_shipping[<?php echo $key; ?>]">
+                                <span class="dashicons dashicons-admin-settings"></span>
+                                <?php echo $line['title']; ?>
+                            </h3>
+                            <?php if (!empty($line['description'])) : ?>
+                                <p class="section-description"><?php echo $line['description']; ?></p>
+                            <?php endif; ?>
+                        </div>
                     </th>
                 <?php else : ?>
                     <th scope="row">
-                        <label for="agenwebsite_shipping[<?php echo $key; ?>]"><?php echo $line['title']; ?></label>
+                        <label for="agenwebsite_shipping[<?php echo $key; ?>]">
+                            <?php if (isset($line['required']) && $line['required']) : ?>
+                                <span class="required-indicator">*</span>
+                            <?php endif; ?>
+                            <?php 
+                            $icon_map = [
+                                'checkbox' => 'yes-alt',
+                                'color' => 'art',
+                                'select' => 'list-view',
+                                'text' => 'edit',
+                                'number' => 'calculator',
+                                'textarea' => 'text',
+                                'preview' => 'visibility',
+                                'test_button' => 'admin-tools'
+                            ];
+                            if (isset($line['type']) && isset($icon_map[$line['type']])) : ?>
+                                <span class="dashicons dashicons-<?php echo $icon_map[$line['type']]; ?>"></span>
+                            <?php endif; ?>
+                            <?php echo $line['title']; ?>
+                        </label>
                     </th>
-                    <td>
+                    <td colspan="2">
                         <?php
                         if ($line['type'] == 'custom') :
                             require_once $line['path'];
                         elseif ($line['type'] == 'select') :
                             $options = $line['options'];
-                            echo '<select ' . ($disabled_section ? 'readonly' : '') . ' class="auto-confirm-select select2" name="agenwebsite_shipping[' . $key . ']" id="' . $key . '">';
+                            echo '<select ' . ($disabled_section ? 'readonly' : '') . ' class="auto-confirm-select select2 '. ($line['class'] ?? '') .'" name="agenwebsite_shipping[' . $key . ']" id="' . $key . '">';
                             foreach ($options as $opt_key => $option) :
                                 echo '<option value="' . $opt_key . '" ' . selected($value, $opt_key, false) . '>' . $option . '</option>';
                             endforeach;
@@ -56,6 +82,75 @@ if ($disabled_section) : ?>
                             <label for="<?php echo $key; ?>"><span
                                         class="description"><?php echo $line['label']; ?></span></label>
                         <?php endif; ?>
+                        <?php elseif ($line['type'] == 'color') : ?>
+                            <input <?php echo($disabled_section ? 'readonly' : ''); ?>
+                                    name="agenwebsite_shipping[<?php echo $key; ?>]" type="color"
+                                    id="<?php echo $key; ?>" value="<?php echo $value; ?>"
+                                    class="color-picker"
+                                <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
+                                    autocomplete="off">
+                        <?php elseif ($line['type'] == 'help_section') : ?>
+                            <div class="help-section-content">
+                                <?php echo $line['description']; ?>
+                            </div>
+                        <?php elseif ($line['type'] == 'preview') : ?>
+                            <?php $preview_type = $line['preview_type'] ?? 'instant'; ?>
+                            <div id="<?php echo $key; ?>_container" class="aw-frontend-preview">
+                                <div class="preview-container">
+                                    <h4><?php echo $preview_type == 'pinpoint' ? 'Pinpoint Selector Preview' : 'Instant Courier Preview'; ?></h4>
+                                    <div class="preview-content" id="<?php echo $key; ?>_content">
+                                        <?php if ($preview_type == 'pinpoint') : ?>
+                                            <div class="aw-pinpoint-preview">
+                                                <button class="aw-pinpoint-button">📍 Set Delivery Location</button>
+                                                <div class="aw-pinpoint-modal-preview">
+                                                    <div class="modal-header">
+                                                        <span>Choose Delivery Location</span>
+                                                        <button class="modal-close">×</button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="map-search-box">
+                                                            <input type="text" placeholder="Search for location..." class="location-search">
+                                                        </div>
+                                                        <div class="map-placeholder">
+                                                            <div class="map-marker">📍</div>
+                                                            <p>Interactive Google Maps will appear here</p>
+                                                        </div>
+                                                        <div class="location-info">
+                                                            <p><strong>Selected Location:</strong></p>
+                                                            <p class="address-text">Jl. Sudirman No. 123, Jakarta Pusat</p>
+                                                        </div>
+                                                        <div class="modal-actions">
+                                                            <button class="btn-cancel">Cancel</button>
+                                                            <button class="btn-confirm">Confirm Location</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <?php else : ?>
+                                            <button class="aw-instant-button">⚡ Select Instant Courier</button>
+                                            <div class="aw-instant-modal-preview">
+                                                <div class="modal-header">Choose Instant Courier</div>
+                                                <div class="modal-body">
+                                                    <div class="courier-option">
+                                                        <div class="courier-icon">🏍️</div>
+                                                        <div class="courier-info">
+                                                            <h5>GoSend - Same Day</h5>
+                                                            <p>Delivered within 4 hours</p>
+                                                            <span class="price">Rp 15,000</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <button type="button" class="button preview-refresh" onclick="refreshPreview('<?php echo $preview_type; ?>')">🔄 Refresh Preview</button>
+                                </div>
+                            </div>
+                        <?php elseif ($line['type'] == 'test_button') : ?>
+                            <button type="button" id="<?php echo $key; ?>_btn" class="button button-secondary test-api-key">
+                                <span class="dashicons dashicons-admin-generic"></span> Test API Key
+                            </button>
+                            <span id="<?php echo $key; ?>_result" class="test-result"></span>
                         <?php elseif ($line['type'] == 'textarea'): ?>
                             <textarea <?php echo($disabled_section ? 'readonly' : ''); ?> name="agenwebsite_shipping[<?php echo $key; ?>]"
                                                                                           id="<?php echo $key; ?>"
@@ -90,7 +185,7 @@ if ($disabled_section) : ?>
                                 $services = aw_shipping_data('services');
                                 $saved_services = $data['services'] ?? [];
 
-                                $shipping_courier = $data['courier'];
+                                $shipping_courier = $data['courier'] ?? [];
                                 foreach ($services as $service) :
                                     $options_service = [];
                                     foreach ($saved_services as $line) {
@@ -172,7 +267,7 @@ if ($disabled_section) : ?>
                                         $additionalStyle .= 'display: none;';
 
                                     $service_name = isset($options_service['name']) ? $options_service['name'] : $service['name'];
-                                    $service_enable = isset($options_service['name']) ? $options_service['enable'] : $service['enable'];
+                                    $service_enable = isset($options_service['enable']) ? $options_service['enable'] : $service['enable'];
                                     $service_extra_cost = isset($options_service['extra_cost']) ? $options_service['extra_cost'] : $service['extra_cost'];
 
                                     $html = '';
@@ -237,7 +332,7 @@ if ($disabled_section) : ?>
                                         $additionalStyle .= 'display: none;';
 
                                     $service_name = isset($options_service['name']) ? $options_service['name'] : $service['name'];
-                                    $service_enable = isset($options_service['name']) ? $options_service['enable'] : $service['enable'];
+                                    $service_enable = isset($options_service['enable']) ? $options_service['enable'] : $service['enable'];
                                     $service_extra_cost = isset($options_service['extra_cost']) ? $options_service['extra_cost'] : $service['extra_cost'];
 
                                     $html = '';
@@ -576,7 +671,16 @@ if ($disabled_section) : ?>
 
                             <script src="https://maps.googleapis.com/maps/api/js?key=<?php echo $api_key; ?>&amp;callback=initMap&amp;libraries=places&amp;ver=6.7.1"
                                     id="enqueue-maps-script-js"></script>
-                        <?php elseif ($line['type'] != 'title') : ?>
+                        <?php elseif ($line['type'] == 'number' && isset($line['min']) && isset($line['max'])) : ?>
+                            <input <?php echo($disabled_section ? 'readonly' : ''); ?>
+                                    name="agenwebsite_shipping[<?php echo $key; ?>]" type="number"
+                                    id="<?php echo $key; ?>" value="<?php echo $value; ?>"
+                                    class="regular-text"
+                                    min="<?php echo $line['min']; ?>" max="<?php echo $line['max']; ?>"
+                                <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
+                                <?php echo isset($line['readonly']) && $line['readonly'] == true ? 'readonly' : ''; ?>
+                                    autocomplete="off">
+                        <?php elseif ($line['type'] != 'title' && $line['type'] != 'help_section') : ?>
                         <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                 name="agenwebsite_shipping[<?php echo $key; ?>]" type="<?php echo $line['type']; ?>"
                                 id="<?php echo $key; ?>" value="<?php echo $value; ?>"
@@ -586,7 +690,20 @@ if ($disabled_section) : ?>
                                 autocomplete="off">
                         <?php endif; ?>
                         <?php if (!empty($line['description'])) : ?>
-                            <p><?php echo $line['description']; ?></p>
+                            <p class="field-description">
+                                <?php if (isset($line['required']) && $line['required']) : ?>
+                                    <strong class="required-text">Required:</strong> 
+                                <?php endif; ?>
+                                <?php echo $line['description']; ?>
+                            </p>
+                        <?php endif; ?>
+                        <?php if (isset($line['preview']) && $line['preview']) : ?>
+                            <small class="preview-indicator">🎨 This setting affects the frontend preview above</small>
+                        <?php endif; ?>
+                        <?php if (!empty($line['placeholder'])) : ?>
+                            <script>
+                                document.getElementById('<?php echo $key; ?>').placeholder = '<?php echo esc_js($line['placeholder']); ?>';
+                            </script>
                         <?php endif; ?>
                     </td>
                 <?php endif; ?>

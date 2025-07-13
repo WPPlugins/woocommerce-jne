@@ -127,12 +127,13 @@ function aw_shipping_calculate_weight($products = NULL)
     return ($return == 'array') ? $output : $weight;
 }
 
-function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $courier, $customer_lat = '', $method = '')
+function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $courier, $customer_lat = '', $method = 'origin')
 {
     $output = [];
 
     if (empty($courier)) return false;
 
+    $options = aw_shipping_options();
     $list_courier = implode("|", $courier);
     $province = strlen($state) <= 2 ? aw_shipping_get_provinsi_name($state) : $state;
     $params = array(
@@ -143,7 +144,25 @@ function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $cou
         'weight' => $weight,
         'courier' => $list_courier,
         'method' => $method,
+        'origin' => $options['origin'] ?? '',
+        'origin_zipcode' => $options['zipcode'] ?? '',
     );
+
+    $services = $options['services'] ?? [];
+    $instant_enable = $options['instant_enable'] ?? 'no';
+    if ($instant_enable == 'yes') {
+        $origin_latlng = $options['position_latitude'] . ',' . $options['position_longitude'];
+        $params['origin_latlng'] = $origin_latlng;
+        $params['latlng'] = $customer_lat;
+
+        $services_instant = $options['services_instant'] ?? [];
+        $services = array_merge($services, $services_instant);
+    }
+
+    $currency_converter_enable = $options['currency_converter_enable'] ?? 'no';
+    if($currency_converter_enable) {
+        $params['currency'] = get_woocommerce_currency();
+    }
 
     // get data from API
     $api = new AWShipping_Api();
@@ -153,9 +172,74 @@ function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $cou
     if ($response['status'] != 'error') {
         $tarif = $response['result'];
 
-        $options = aw_shipping_options();
-        $courier = $options['courier'] ?? [];
-        $services = $options['services'] ?? aw_shipping_data('services');
+        foreach ($services as $service) {
+            $service_courier = $service['courier'];
+            if (!in_array($service_courier, $courier)) continue;
+
+            $service_id = strtolower(trim($service['courier_id']));
+            $service_name = $service['name'];
+            $service_enable = $service['enable'] ?? 0;
+            $service_extra_cost = $service['extra_cost'];
+
+            if ($service_enable) {
+                $service_api = [];
+                foreach ($tarif as $line) {
+                    if ($line['service'] == $service_id) {
+                        $service_api = $line;
+                        break;
+                    }
+                }
+                if (!empty($service_api)) {
+                    $cost = $service_api['price'] + $service_extra_cost;
+                    $etd = $service_api['etd'];
+
+                    $output[] = [
+                        'courier' => $service_courier,
+                        'service_id' => $service_id,
+                        'label' => $service_name,
+                        'price' => $cost,
+                        'etd' => $etd
+                    ];
+                }
+            }
+        }
+    }
+
+    return $output;
+}
+
+function aw_shipping_get_costs_international($country, $weight, $courier)
+{
+    $output = [];
+
+    if (empty($courier)) return false;
+
+    $options = aw_shipping_options();
+    $list_courier = implode("|", $courier);
+    $params = array(
+        'country' => $country,
+        'weight' => $weight,
+        'courier' => $list_courier,
+        'origin' => $options['origin'] ?? '',
+        'origin_zipcode' => $options['zipcode'] ?? '',
+    );
+
+    $currency_converter_enable = $options['currency_converter_enable'] ?? 'no';
+    if($currency_converter_enable) {
+        $params['currency'] = get_woocommerce_currency();
+    }
+
+    // get data from API
+    $api = new AWShipping_Api();
+    $response = $api->remote_post('price-international', [], $params);
+
+    $options = aw_shipping_options();
+    $services = $options['services_international'] ?? [];
+
+    // validate response status
+    if ($response['status'] != 'error') {
+        $tarif = $response['result'];
+
         foreach ($services as $service) {
             $service_courier = $service['courier'];
             if (!in_array($service_courier, $courier)) continue;

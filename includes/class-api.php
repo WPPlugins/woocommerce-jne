@@ -26,7 +26,7 @@ if (!class_exists('AWShipping_Api')):
          */
         public function __construct()
         {
-            $this->product = 'woocommerce-jne';
+            $this->product = 'agenwebsite-shipping';
             $this->product_version = '2.0.0';
             $this->license_code = aw_shipping_license();
             $this->url = 'https://api-v2.agenwebsite.com/v2';
@@ -83,6 +83,9 @@ if (!class_exists('AWShipping_Api')):
                     break;
                 case 'price':
                     $uri .= '/shipping/price';
+                    break;
+                case 'price-international':
+                    $uri .= '/shipping/price-international';
                     break;
                 case 'tracking':
                     $uri .= '/shipping/tracking';

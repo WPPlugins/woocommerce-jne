@@ -2,5 +2,29 @@
   {
     "id": "jne",
     "title": "JNE"
+  },
+  {
+    "id": "pos",
+    "title": "POS"
+  },
+  {
+    "id": "tiki",
+    "title": "TIKI"
+  },
+  {
+    "id": "sicepat",
+    "title": "SiCepat"
+  },
+  {
+    "id": "jnt",
+    "title": "J&T Express"
+  },
+  {
+    "id": "anteraja",
+    "title": "AnterAja"
+  },
+  {
+    "id": "paxel",
+    "title": "Paxel"
   }
 ]

@@ -50,10 +50,6 @@ class AWShipping_Main extends WC_Shipping_Method
         }
 
         $options = aw_shipping_options();
-        $enabler = $options['enable'] ?? 'yes';
-        if ($enabler == 'no') {
-            return false;
-        }
 
         $country = WC()->customer->get_shipping_country();
         $state = WC()->customer->get_shipping_state();
@@ -63,26 +59,41 @@ class AWShipping_Main extends WC_Shipping_Method
         $customer_id = WC()->session->get_customer_id();
         $customer_lat = WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id) ?? "";
 
-        if ($country != 'ID') return false;
-
         $explode_field_city = explode(', ', $city);
-        if (count($explode_field_city) < 2) return false;
+        $city = $explode_field_city[0] ?? '';
+        $district = $explode_field_city[1] ?? '';
 
-        $city = $explode_field_city[0];
-        $district = $explode_field_city[1];
+        $enabler = $options['enable'] ?? 'yes';
+        $couriers = [];
+        if ($enabler == 'yes') {
+            $couriers = $options['courier'] ?? [];
+        }
 
-        $couriers = $options['courier'] ?? [];
+        $instant_enable = $options['instant_enable'] ?? 'no';
+        if ($instant_enable == 'yes') {
+            $couriers = array_merge($couriers, $options['courier_instant'] ?? []);
+        }
         $couriers = array_unique($couriers);
 
         $total_weight = aw_shipping_calculate_weight($package['contents']);
-        $method = $is_blocks_checkout ? 'zipcode' : '';
-        $api_cost = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
 
-        $totalamount = floatval(preg_replace('#[^\d]#', '', WC()->cart->get_cart_total()));
+        $method = $is_blocks_checkout ? 'zipcode' : '';
+
+        $api_cost = [];
+        if ($country == 'ID') {
+            $api_cost = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
+        }
+
+        if (($options['international_enable'] ?? 'no') == 'yes' && $country != 'ID') {
+            $couriers_international = $options['courier_international'] ?? [];
+            $api_cost_international = aw_shipping_get_costs_international($country, $total_weight, $couriers_international);
+
+            if (!empty($api_cost_international)) {
+                $api_cost = array_merge($api_cost, $api_cost_international);
+            }
+        }
 
         if (empty($api_cost)) return false;
-
-        if (sizeof($package) == 0) return false;
 
         foreach ($api_cost as $line) {
             $rate = apply_filters('woocommerce_agenwebsite_tarif', array(

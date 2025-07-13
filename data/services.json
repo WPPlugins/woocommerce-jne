@@ -41,5 +41,213 @@
     "enable": "1",
     "extra_cost": 0,
     "is_premium": 1
+  },
+  {
+    "courier_id": "pos_kilat",
+    "name": "POS Reguler",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_pdg",
+    "name": "POS Dangerous Goods",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_pjb",
+    "name": "POS Kargo",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_pvg",
+    "name": "POS Valuable Goods",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "tiki_sds",
+    "name": "TIKI Same Day",
+    "courier": "tiki",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "tiki_ons",
+    "name": "TIKI Over Night",
+    "courier": "tiki",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "tiki_reg",
+    "name": "TIKI Reguler",
+    "courier": "tiki",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "tiki_eco",
+    "name": "TIKI Economy",
+    "courier": "tiki",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "tiki_trc",
+    "name": "TIKI Trucking",
+    "courier": "tiki",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "sicepat_bbm",
+    "name": "Sicepat Berani Bayar Murah",
+    "courier": "sicepat",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "sicepat_gokil",
+    "name": "Sicepat Cargo",
+    "courier": "sicepat",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "sicepat_reg",
+    "name": "Sicepat Reguler",
+    "courier": "sicepat",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "sicepat_siunt",
+    "name": "Sicepat Siutung",
+    "courier": "sicepat",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "jnt_ez",
+    "name": "JNT Reguler",
+    "courier": "jnt",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_reg",
+    "name": "Anteraja Reguler",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_nd",
+    "name": "Anteraja Next Day",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_sd",
+    "name": "Anteraja Same Day",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_eco",
+    "name": "Anteraja Economy",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_big",
+    "name": "Anteraja Cargo",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_ice",
+    "name": "Anteraja Frozen",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_dok",
+    "name": "Anteraja Document",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "anteraja_mic",
+    "name": "Anteraja Mini Cargo",
+    "courier": "anteraja",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "paxel_sameday",
+    "name": "Paxel Same Day",
+    "courier": "paxel",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "paxel_nextday",
+    "name": "Paxel Next Day",
+    "courier": "paxel",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "paxel_instant_gosend",
+    "name": "Paxel Instant",
+    "courier": "paxel",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "paxel_big",
+    "name": "Paxel Big",
+    "courier": "paxel",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
   }
 ]

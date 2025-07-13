@@ -1,0 +1,34 @@
+[
+  {
+    "courier_id": "paxel_instant_gosend",
+    "name": "Paxel Instant Gosend",
+    "courier": "paxel",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "gosend_instant2w",
+    "name": "Gosend Instant",
+    "courier": "gosend",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "gosend_instantcarca",
+    "name": "Gosend Instant Car",
+    "courier": "gosend",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "gosend_sameday",
+    "name": "Gosend Same Day",
+    "courier": "gosend",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  }
+]

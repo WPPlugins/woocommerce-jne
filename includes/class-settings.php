@@ -55,14 +55,25 @@ if (!class_exists('AWShipping_Settings')) :
         public function admin_enqueue()
         {
             if (isset($_GET['page']) && $_GET['page'] == 'agenwebsite_shipping') {
+                // Enqueue WordPress color picker
+                wp_enqueue_style('wp-color-picker');
+                wp_enqueue_script('wp-color-picker');
+                
                 wp_enqueue_style('select2');
-                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles'), '1.0.0', 'all');
-                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select'), '1.0.0', true);
+                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.6', 'all');
+                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.6', true);
 
                 $args = array(
                     'ajax_url' => admin_url('admin-ajax.php'),
                     '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
-                    'active_license' => !empty(aw_shipping_license()) ? true : false
+                    'active_license' => !empty(aw_shipping_license()) ? true : false,
+                    'i18n' => array(
+                        'api_testing' => __('Testing API key...', 'agenwebsite-shipping'),
+                        'api_valid' => __('✓ API Key is valid', 'agenwebsite-shipping'),
+                        'api_invalid' => __('✗ API Key is invalid', 'agenwebsite-shipping'),
+                        'preview_updated' => __('Preview updated!', 'agenwebsite-shipping'),
+                        'changes_pending' => __('You have unsaved changes', 'agenwebsite-shipping')
+                    )
                 );
                 wp_localize_script('aw-shipping-admin', 'aw_shipping', $args);
             }
@@ -78,8 +89,8 @@ if (!class_exists('AWShipping_Settings')) :
         public function add_menu_page()
         {
             add_menu_page(
-                'AgenWebsite JNE Shipping',
-                'AgenWebsite JNE Shipping',
+                'AgenWebsite Shipping',
+                'AgenWebsite Shipping',
                 'manage_options',
                 'agenwebsite_shipping',
                 array($this, 'submenu_page_callback'),
@@ -105,10 +116,18 @@ if (!class_exists('AWShipping_Settings')) :
             if (isset($_POST['action'])) {
                 if ($_POST['action'] == 'save') {
                     $post_options = $_POST['agenwebsite_shipping'] ?? array();
+                    if(!empty($post_options['services'])) {
+                        foreach ($post_options['services'] as $key => $service) {
+                            if (!isset($service['enable'])) {
+                                $post_options['services'][$key]['enable'] = '0';
+                            }
+                        }
+                    }
 
                     if (isset($_POST['deaktivasi']) && $_POST['deaktivasi'] == 'yes') {
                         $post_options['license'] = '';
 
+                        update_option($this->opt_license_key, '');
                         update_option($this->opt_setting_key, $post_options);
 
                         $success_update = true;
@@ -122,19 +141,28 @@ if (!class_exists('AWShipping_Settings')) :
                             $error_update = true;
                             $error_message = $validation['message'];
                         } else {
+                            update_option($this->opt_setting_key, $post_options);
                             update_option($this->opt_license_key, $validation['result']);
                         }
                     }
+                    $validation = aw_shipping_validate_get_license();
+                    if (is_array($validation) && $validation['type'] == 'free' && count($post_options['courier']) > 1) {
+                        $error_update = true;
+                        $error_message = 'Free version hanya bisa memilih 1 kurir. Silakan upgrade ke versi PRO untuk memilih lebih dari 1 kurir.';
 
-                    if (!$error_update) {
-                        $validation = aw_shipping_validate_get_license();
-                        if ($validation['type'] == 'free' && count($post_options['courier']) > 1) {
-                            $error_update = true;
-                            $error_message = 'Kurir hanya bisa dipilih satu.';
-                        }
+                        $post_options['courier'] = array_slice($post_options['courier'], 0, 1);
+                        // Validate and sanitize the options before saving
+                        $post_options = $this->validate_and_sanitize_options($post_options);
+
+                        $current_options = aw_shipping_options();
+                        $post_options = array_merge($current_options, $post_options);
+                        update_option($this->opt_setting_key, $post_options);
                     }
 
                     if (!$error_update) {
+                        // Validate and sanitize the options before saving
+                        $post_options = $this->validate_and_sanitize_options($post_options);
+                        
                         $current_options = aw_shipping_options();
                         $post_options = array_merge($current_options, $post_options);
                         update_option($this->opt_setting_key, $post_options);
@@ -148,7 +176,7 @@ if (!class_exists('AWShipping_Settings')) :
             $tab = (!empty($_GET['tab']) ? $_GET['tab'] : 'general');
             $plugin_data = get_plugin_data(aw_shipping_plugin_file());
             $data = aw_shipping_options();
-            $license_code = $data['license'] ?? '';
+            $license_code = aw_shipping_validate_get_license();
             ?>
             <div id="agenwebsite_shipping-settings" class="wrap woocommerce">
 
@@ -170,7 +198,7 @@ if (!class_exists('AWShipping_Settings')) :
 
                 <div class="agenwebsite-head">
                     <div class="description">
-                        <h1>WooCommerce JNE
+                        <h1>AgenWebsite Shipping
                             <small><code>version <?php echo $plugin_data['Version']; ?></code></small></h1>
                         <p><?php echo $plugin_data['Description']; ?></p>
                     </div>
@@ -212,12 +240,12 @@ if (!class_exists('AWShipping_Settings')) :
 
                 <?php
                 if (empty($license_code)) :
-                    require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
+                    wp_safe_redirect(admin_url('index.php?page=aw-setup'));
                 else:
                     ?>
                     <div class="tab-wrapper">
                         <a class="nav-tab <?php echo($tab == 'general' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">General</a>
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">Domestic Courier</a>
                         <a class="nav-tab <?php echo($tab == 'license' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=license'); ?>">License</a>
                         <a class="nav-tab premium-version <?php echo($tab == 'international' ? 'nav-tab-active' : ''); ?>"
@@ -243,12 +271,12 @@ if (!class_exists('AWShipping_Settings')) :
                         elseif ($tab === 'license') :
                             $options = $this->get_general_options('license');
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
-                        elseif ($tab === 'international') :
-                            $options = $this->get_general_options('international');
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
                         elseif ($tab === 'instant') :
                             $options = $this->get_general_options('instant');
+                            $is_premium = true;
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                        elseif ($tab === 'international') :
+                            $options = $this->get_general_options('international');
                             $is_premium = true;
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
                         elseif ($tab === 'insurance') :
@@ -303,12 +331,47 @@ if (!class_exists('AWShipping_Settings')) :
             $options = [];
             if ($type == 'general') {
                 $validation = aw_shipping_validate_get_license();
+                $origin = json_decode(file_get_contents(aw_shipping_plugin_path() . '/data/origins.json'), true);
+                $origins = [];
+                foreach ($origin as $key => $value) {
+                    $origins[$value] = ucfirst($value);
+                }
+
                 $options = [
+                    'basic_title' => [
+                        'id' => 'basic_title',
+                        'title' => 'Basic Settings',
+                        'type' => 'title',
+                        'description' => 'Configure basic domestic courier functionality'
+                    ],
                     'enable' => [
                         'id' => 'enable',
                         'title' => 'Aktifkan/Nonaktifkan',
                         'type' => 'checkbox',
-                        'label' => 'Aktifkan WooCommerce JNE',
+                        'label' => 'Aktifkan domestic courier service',
+                        'default' => 'yes',
+                    ],
+                    'origin' => [
+                        'id' => 'origin',
+                        'title' => 'Kota Asal Pengiriman',
+                        'type' => 'select',
+                        'class' => 'wc-enhanced-select',
+                        'options' => $origins,
+                        'default' => 'jakarta',
+                        'description' => 'Masukkan nama kota asal pengiriman untuk kurir domestik.',
+                    ],
+                    'zipcode' => [
+                        'id' => 'zipcode',
+                        'title' => 'Kode Pos Asal Pengiriman',
+                        'type' => 'text',
+                        'default' => '10110',
+                        'description' => 'Masukkan kode pos asal pengiriman untuk kurir domestik.',
+                    ],
+                    'enable_total_weight' => [
+                        'id' => 'enable_total_weight',
+                        'title' => 'Aktifkan total berat',
+                        'type' => 'checkbox',
+                        'label' => 'Tampilkan total berat di halaman tabel checkout.',
                         'default' => 'yes',
                     ],
                     'default_weight' => [
@@ -318,20 +381,12 @@ if (!class_exists('AWShipping_Settings')) :
                         'default' => '1',
                         'description' => 'Berat default untuk produk yang tidak memiliki berat.',
                     ],
-                    'enable_total_weight' => [
-                        'id' => 'enable_total_weight',
-                        'title' => 'Aktifkan total berat',
-                        'type' => 'checkbox',
-                        'label' => 'Tampilkan total berat di halaman tabel checkout.',
-                        'default' => 'yes',
-                    ],
                     'courier' => [
                         'id' => 'courier',
                         'title' => 'Aktifkan Kurir',
                         'type' => 'courier',
                         'default' => 'jne',
-                        'description' => $validation['type'] == 'free' ? 'Pilih Kurir berdasarkan kebutuhan Anda.<br/>
-                    <span style="background-color: yellow; font-weight: bold;">Dapatkan kurir yang lengkap dengan mendownload <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank">AgenWebsite Shipping</a> secara GRATIS!</span>' : 'Pilih Kurir berdasarkan kebutuhan Anda.'
+                        'description' => $validation['type'] == 'free' ? '<strong class="color-red">Free Version hanya bisa memilih 1 kurir</strong>' : 'Pilih Kurir berdasarkan kebutuhan Anda.'
                     ],
                     'courier_service' => [
                         'id' => 'courier_service',
@@ -339,13 +394,268 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'courier_service',
                     ],
                 ];
-            } elseif ($type == 'international') {
+            } elseif ($type == 'instant') {
                 $options = [
+                    // Basic Settings Section
+                    'instant_basic_title' => [
+                        'id' => 'instant_basic_title',
+                        'title' => 'Basic Settings',
+                        'type' => 'title',
+                        'description' => 'Configure basic instant courier functionality'
+                    ],
                     'instant_enable' => [
                         'id' => 'instant_enable',
+                        'title' => 'Enable Instant Courier',
+                        'type' => 'checkbox',
+                        'label' => 'Enable instant courier service',
+                        'default' => 'no',
+                        'description' => 'Turn on instant courier functionality for your store',
+                    ],
+                    'courier_instant' => [
+                        'id' => 'courier_instant',
+                        'title' => 'Select Instant Couriers',
+                        'type' => 'courier_instant',
+                        'default' => '',
+                        'description' => 'Choose the instant courier services you want to offer to customers',
+                    ],
+                    'courier_instant_service' => [
+                        'id' => 'courier_instant_service',
+                        'title' => 'Courier Services',
+                        'type' => 'courier_instant_service',
+                        'description' => 'Configure pricing and availability for each courier service'
+                    ],
+
+                    // Google Maps Configuration Section
+                    'instant_maps_title' => [
+                        'id' => 'instant_maps_title',
+                        'title' => 'Google Maps Configuration',
+                        'type' => 'title',
+                        'description' => 'Configure Google Maps integration for distance calculation, location services, and pinpoint selector'
+                    ],
+                    'google_maps_language' => [
+                        'id' => 'google_maps_language',
+                        'title' => 'Maps Language',
+                        'type' => 'select',
+                        'default' => 'id',
+                        'options' => [
+                            'id' => 'Indonesian',
+                            'en' => 'English',
+                            'ms' => 'Malay',
+                            'th' => 'Thai',
+                            'vi' => 'Vietnamese'
+                        ],
+                        'description' => 'Choose the language for Google Maps interface and place names'
+                    ],
+                    'google_maps_region' => [
+                        'id' => 'google_maps_region',
+                        'title' => 'Maps Region',
+                        'type' => 'select',
+                        'default' => 'ID',
+                        'options' => [
+                            'ID' => 'Indonesia',
+                            'MY' => 'Malaysia',
+                            'SG' => 'Singapore',
+                            'TH' => 'Thailand',
+                            'VN' => 'Vietnam'
+                        ],
+                        'description' => 'Set the region for Google Maps to prioritize local results'
+                    ],
+                    'google_maps_zoom_level' => [
+                        'id' => 'google_maps_zoom_level',
+                        'title' => 'Default Zoom Level',
+                        'type' => 'number',
+                        'default' => '15',
+                        'description' => 'Set the default zoom level for Google Maps (1-20, where 20 is closest)',
+                        'min' => 1,
+                        'max' => 20
+                    ],
+                    'google_maps_restrict_country' => [
+                        'id' => 'google_maps_restrict_country',
+                        'title' => 'Restrict to Country',
+                        'type' => 'checkbox',
+                        'label' => 'Restrict autocomplete results to selected region only',
+                        'default' => 'yes',
+                        'description' => 'When enabled, location search will only show results from the selected region'
+                    ],
+                    'google_maps_api_key' => [
+                        'id' => 'google_maps_api_key',
+                        'title' => 'Google Maps API Key',
+                        'type' => 'text',
+                        'default' => '',
+                        'description' => 'Enter your Google Maps API key for distance and duration calculation. <a href="https://developers.google.com/maps/documentation/javascript/get-api-key" target="_blank">Get API Key</a> <span class="error-maps"></span>',
+                        'placeholder' => 'AIzaSyD4iE_8e4J3K3K3K3K3K3K3K3K3K3K',
+                        'required' => true
+                    ],
+                    'google_maps_test' => [
+                        'id' => 'google_maps_test',
+                        'title' => 'Test API Key',
+                        'type' => 'test_button',
+                        'description' => 'Click to validate your Google Maps API key'
+                    ],
+                    'position_latitude' => [
+                        'id' => 'position_latitude',
+                        'title' => 'Store Latitude',
+                        'type' => 'text',
+                        'default' => '',
+                        'description' => 'Your store latitude coordinate (automatically filled when using map below)',
+                        'readonly' => true
+                    ],
+                    'position_longitude' => [
+                        'id' => 'position_longitude',
+                        'title' => 'Store Longitude',
+                        'type' => 'text',
+                        'default' => '',
+                        'description' => 'Your store longitude coordinate (automatically filled when using map below)',
+                        'readonly' => true
+                    ],
+                    'position_address' => [
+                        'id' => 'position_address',
+                        'title' => 'Store Address',
+                        'type' => 'text',
+                        'default' => '',
+                        'description' => 'Your store address (automatically filled when using map below)',
+                        'readonly' => true
+                    ],
+                    'google_maps' => [
+                        'id' => 'google_maps',
+                        'title' => 'Interactive Map',
+                        'type' => 'google_maps',
+                        'description' => 'Click on the map or use the search box to set your store location. This will automatically update the coordinates above.'
+                    ],
+                    'google_maps_help' => [
+                        'id' => 'google_maps_help',
+                        'title' => 'Google Maps Help',
+                        'type' => 'help_section',
+                        'description' => '<div class="maps-help-section">
+                            <h4>🗺️ Setting up Google Maps</h4>
+                            <ol>
+                                <li><strong>Get API Key:</strong> Visit <a href="https://developers.google.com/maps/documentation/javascript/get-api-key" target="_blank">Google Cloud Console</a> to create an API key</li>
+                                <li><strong>Enable APIs:</strong> Make sure to enable Maps JavaScript API, Places API, and Geocoding API</li>
+                                <li><strong>Set Restrictions:</strong> Add domain restrictions for security (optional but recommended)</li>
+                                <li><strong>Test Configuration:</strong> Use the "Test API Key" button above to verify your setup</li>
+                            </ol>
+                            <p><strong>📍 Tips for better accuracy:</strong></p>
+                            <ul>
+                                <li>Use the search box to find your exact location</li>
+                                <li>Click "Your Location" button to use GPS coordinates</li>
+                                <li>Drag the map to fine-tune the marker position</li>
+                                <li>The address field will auto-update based on marker position</li>
+                            </ul>
+                        </div>'
+                    ],
+
+                    // UI Customization Section
+                    'instant_ui_title' => [
+                        'id' => 'instant_ui_title',
+                        'title' => 'UI Customization',
+                        'type' => 'title',
+                        'description' => 'Customize the appearance of instant courier interface and pinpoint selector on the frontend'
+                    ],
+                    'pinpoint_primary_color' => [
+                        'id' => 'pinpoint_primary_color',
+                        'title' => 'Pinpoint Selector Primary Color',
+                        'type' => 'color',
+                        'default' => '#2271b1',
+                        'description' => 'Choose the primary color for pinpoint location selector interface',
+                        'preview' => true
+                    ],
+                    'pinpoint_button_style' => [
+                        'id' => 'pinpoint_button_style',
+                        'title' => 'Pinpoint Button Style',
+                        'type' => 'select',
+                        'default' => 'rounded',
+                        'options' => [
+                            'rounded' => 'Rounded (Default)',
+                            'square' => 'Square',
+                            'pill' => 'Pill (Fully Rounded)',
+                            'modern' => 'Modern (Soft Shadow)',
+                            'minimal' => 'Minimal (No Border)'
+                        ],
+                        'description' => 'Select the button style for pinpoint location selector',
+                        'preview' => true
+                    ],
+                    'pinpoint_modal_size' => [
+                        'id' => 'pinpoint_modal_size',
+                        'title' => 'Pinpoint Modal Size',
+                        'type' => 'select',
+                        'default' => 'medium',
+                        'options' => [
+                            'small' => 'Small (400px)',
+                            'medium' => 'Medium (600px)',
+                            'large' => 'Large (800px)',
+                            'fullscreen' => 'Fullscreen (90% viewport)'
+                        ],
+                        'description' => 'Choose the size of pinpoint location selector modal',
+                        'preview' => true
+                    ],
+                    'pinpoint_enable_animations' => [
+                        'id' => 'pinpoint_enable_animations',
+                        'title' => 'Enable Animations',
+                        'type' => 'checkbox',
+                        'label' => 'Enable smooth animations for pinpoint selector interface',
+                        'default' => 'yes',
+                        'description' => 'Turn on CSS animations for better user experience when opening/closing modals'
+                    ],
+                    'instant_primary_color' => [
+                        'id' => 'instant_primary_color',
+                        'title' => 'Primary Color',
+                        'type' => 'color',
+                        'default' => '#2271b1',
+                        'description' => 'Choose the primary color for instant courier modals and buttons',
+                        'preview' => true
+                    ],
+                    'instant_button_style' => [
+                        'id' => 'instant_button_style',
+                        'title' => 'Button Style',
+                        'type' => 'select',
+                        'default' => 'rounded',
+                        'options' => [
+                            'rounded' => 'Rounded (Default)',
+                            'square' => 'Square',
+                            'pill' => 'Pill (Fully Rounded)'
+                        ],
+                        'description' => 'Select the button style for instant courier interface',
+                        'preview' => true
+                    ],
+                    'instant_enable_animations' => [
+                        'id' => 'instant_enable_animations',
+                        'title' => 'Enable Animations',
+                        'type' => 'checkbox',
+                        'label' => 'Enable smooth animations for instant courier interface',
+                        'default' => 'yes',
+                        'description' => 'Turn on CSS animations for better user experience'
+                    ],
+                    'instant_custom_css' => [
+                        'id' => 'instant_custom_css',
+                        'title' => 'Custom CSS',
+                        'type' => 'textarea',
+                        'default' => '',
+                        'description' => 'Add custom CSS for advanced styling of instant courier interface. Use <code>.aw-instant-courier</code> as base selector.',
+                        'placeholder' => '.aw-instant-courier .button {\n    /* Your custom styles here */\n}'
+                    ],
+                    'pinpoint_custom_css' => [
+                        'id' => 'pinpoint_custom_css',
+                        'title' => 'Pinpoint Custom CSS',
+                        'type' => 'textarea',
+                        'default' => '',
+                        'description' => 'Add custom CSS for advanced styling of pinpoint selector interface. Use <code>.aw-pinpoint-selector</code> as base selector.',
+                        'placeholder' => '.aw-pinpoint-selector .modal {\n    /* Your custom styles here */\n}'
+                    ],
+                ];
+            } elseif ($type == 'international') {
+                $options = [
+                    // Basic Settings Section
+                    'international_basic_title' => [
+                        'id' => 'international_basic_title',
+                        'title' => 'Basic Settings',
+                        'type' => 'title',
+                        'description' => 'Configure basic international courier functionality'
+                    ],
+                    'international_enable' => [
+                        'id' => 'international_enable',
                         'title' => 'Aktifkan International Shipping',
                         'type' => 'checkbox',
-                        'label' => 'Aktifkan international shipping',
+                        'label' => 'Aktifkan international shipping service',
                         'default' => 'no',
                     ],
                     'courier_international' => [
@@ -360,56 +670,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Layanan Kurir',
                         'type' => 'courier_international_service',
                     ],
-                ];
-            } elseif ($type == 'instant') {
-                $options = [
-                    'instant_enable' => [
-                        'id' => 'instant_enable',
-                        'title' => 'Aktifkan Instant Courier',
-                        'type' => 'checkbox',
-                        'label' => 'Aktifkan instant courier',
-                        'default' => 'no',
-                    ],
-                    'courier_instant' => [
-                        'id' => 'courier_instant',
-                        'title' => 'Aktifkan Kurir Instant',
-                        'type' => 'courier_instant',
-                        'default' => '',
-                        'description' => 'Pilih Kurir berdasarkan kebutuhan Anda.'
-                    ],
-                    'google_maps_api_key' => [
-                        'id' => 'google_maps_api_key',
-                        'title' => 'Google Maps API Key',
-                        'type' => 'text',
-                        'default' => '',
-                        'description' => 'Masukkan Google Maps API Key untuk mendapatkan jarak dan durasi pengiriman. <span class="error-maps"></span>'
-                    ],
-                    'position_latitude' => [
-                        'id' => 'position_latitude',
-                        'title' => 'Latitude',
-                        'type' => 'text',
-                        'default' => '',
-                        'description' => 'Drag and drop maps dibawah untuk mendapatkan latitude.'
-                    ],
-                    'position_longitude' => [
-                        'id' => 'position_longitude',
-                        'title' => 'Longitude',
-                        'type' => 'text',
-                        'default' => '',
-                        'description' => 'Drag and drop maps dibawah untuk mendapatkan longitude.'
-                    ],
-                    'position_address' => [
-                        'id' => 'position_address',
-                        'title' => 'Alamat',
-                        'type' => 'text',
-                        'default' => '',
-                        'description' => 'Alamat yang akan ditampilkan di maps.'
-                    ],
-                    'google_maps' => [
-                        'id' => 'google_maps',
-                        'title' => 'Google Maps',
-                        'type' => 'google_maps'
-                    ]
                 ];
             } elseif ($type == 'insurance') {
                 $options = [
@@ -457,7 +717,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Aktifkan Cek Ongkir',
                         'type' => 'checkbox',
                         'label' => 'Aktifkan cek ongkir di halaman produk.',
-                        'default' => 'no',
+                        'default' => 'yes',
                     ],
                     'check_ongkir_label' => [
                         'id' => 'check_ongkir_label',
@@ -485,6 +745,96 @@ if (!class_exists('AWShipping_Settings')) :
                     ]
                 ];
             }
+            return $options;
+        }
+
+        /**
+         * Validate and sanitize options before saving
+         *
+         * @access  private
+         * @param   array $options The options to validate
+         * @return  array Validated and sanitized options
+         * @since   2.1.6
+         */
+        private function validate_and_sanitize_options($options)
+        {
+            // Sanitize text fields
+            if (isset($options['google_maps_api_key'])) {
+                $options['google_maps_api_key'] = sanitize_text_field($options['google_maps_api_key']);
+            }
+            
+            if (isset($options['position_latitude'])) {
+                $options['position_latitude'] = sanitize_text_field($options['position_latitude']);
+            }
+            
+            if (isset($options['position_longitude'])) {
+                $options['position_longitude'] = sanitize_text_field($options['position_longitude']);
+            }
+            
+            if (isset($options['position_address'])) {
+                $options['position_address'] = sanitize_textarea_field($options['position_address']);
+            }
+            
+            // Sanitize color pickers
+            $color_fields = ['instant_primary_color', 'pinpoint_primary_color'];
+            foreach ($color_fields as $color_field) {
+                if (isset($options[$color_field])) {
+                    $options[$color_field] = sanitize_hex_color($options[$color_field]);
+                    if (!$options[$color_field]) {
+                        $options[$color_field] = '#2271b1'; // Default color
+                    }
+                }
+            }
+            
+            // Validate select options
+            $select_validations = [
+                'instant_button_style' => ['rounded', 'square', 'pill'],
+                'pinpoint_button_style' => ['rounded', 'square', 'pill', 'modern', 'minimal'],
+                'pinpoint_modal_size' => ['small', 'medium', 'large', 'fullscreen'],
+                'google_maps_language' => ['id', 'en', 'ms', 'th', 'vi'],
+                'google_maps_region' => ['ID', 'MY', 'SG', 'TH', 'VN']
+            ];
+            
+            foreach ($select_validations as $field => $valid_values) {
+                if (isset($options[$field]) && !in_array($options[$field], $valid_values)) {
+                    $options[$field] = $valid_values[0]; // Set to first valid value
+                }
+            }
+            
+            // Validate numeric fields
+            if (isset($options['pinpoint_map_height'])) {
+                $options['pinpoint_map_height'] = max(250, intval($options['pinpoint_map_height']));
+            }
+            
+            if (isset($options['google_maps_zoom_level'])) {
+                $options['google_maps_zoom_level'] = max(1, min(20, intval($options['google_maps_zoom_level'])));
+            }
+            
+            // Sanitize custom CSS (allow CSS but strip dangerous content)
+            $css_fields = ['instant_custom_css', 'pinpoint_custom_css'];
+            foreach ($css_fields as $css_field) {
+                if (isset($options[$css_field])) {
+                    // Allow CSS but remove script tags and javascript: protocols
+                    $options[$css_field] = preg_replace('/<script[^>]*>.*?<\/script>/is', '', $options[$css_field]);
+                    $options[$css_field] = preg_replace('/javascript:/i', '', $options[$css_field]);
+                    $options[$css_field] = preg_replace('/vbscript:/i', '', $options[$css_field]);
+                    $options[$css_field] = preg_replace('/onload=/i', '', $options[$css_field]);
+                }
+            }
+            
+            // Validate checkboxes
+            $checkbox_fields = [
+                'instant_enable', 
+                'instant_enable_animations',
+                'pinpoint_enable_animations',
+                'google_maps_restrict_country'
+            ];
+            foreach ($checkbox_fields as $field) {
+                if (isset($options[$field])) {
+                    $options[$field] = in_array($options[$field], ['yes', 'no']) ? $options[$field] : 'no';
+                }
+            }
+            
             return $options;
         }
     }

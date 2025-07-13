@@ -1,6 +1,7 @@
 <?php
 $domain = str_replace(['https://', 'http://'], '', home_url());
 
+$license_code = $data['license'] ?? '';
 $mock_license = '';
 if (!empty($license_code)) {
     $len = strlen($license_code);
@@ -51,11 +52,10 @@ $data['origin'] = $data['origin'] ?? 'jakarta';
                 <select name="agenwebsite_shipping[courier][]" id="agenwebsite_shipping_courier" multiple
                         class="wc-enhanced-select">
                     <?php foreach ($list_courier as $value) : ?>
-                        <option selected value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
+                        <option value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
                     <?php endforeach; ?>
                 </select>
-                <p>Pilih Kurir berdasarkan kebutuhan Anda.<br/>
-                    <span style="background-color: yellow; font-weight: bold;">Dapatkan kurir yang lengkap dengan mendownload <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank">AgenWebsite Shipping</a> secara GRATIS!</span></p>
+                <p>Pilih Kurir berdasarkan kebutuhan Anda.</p>
             </td>
         </tr>
         <tr>

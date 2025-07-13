@@ -1,0 +1,34 @@
+[
+  {
+    "courier_id": "pos_010",
+    "name": "POS R LN",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_312",
+    "name": "POS EMS Barang",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_331",
+    "name": "POS Cepat",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_332",
+    "name": "POS Biasa",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  }
+]
