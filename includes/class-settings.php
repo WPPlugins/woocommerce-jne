@@ -58,7 +58,7 @@ if (!class_exists('AWShipping_Settings')) :
                 // Enqueue WordPress color picker
                 wp_enqueue_style('wp-color-picker');
                 wp_enqueue_script('wp-color-picker');
-                
+
                 wp_enqueue_style('select2');
                 wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.6', 'all');
                 wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.6', true);
@@ -116,7 +116,7 @@ if (!class_exists('AWShipping_Settings')) :
             if (isset($_POST['action'])) {
                 if ($_POST['action'] == 'save') {
                     $post_options = $_POST['agenwebsite_shipping'] ?? array();
-                    if(!empty($post_options['services'])) {
+                    if (!empty($post_options['services'])) {
                         foreach ($post_options['services'] as $key => $service) {
                             if (!isset($service['enable'])) {
                                 $post_options['services'][$key]['enable'] = '0';
@@ -162,7 +162,7 @@ if (!class_exists('AWShipping_Settings')) :
                     if (!$error_update) {
                         // Validate and sanitize the options before saving
                         $post_options = $this->validate_and_sanitize_options($post_options);
-                        
+
                         $current_options = aw_shipping_options();
                         $post_options = array_merge($current_options, $post_options);
                         update_option($this->opt_setting_key, $post_options);
@@ -245,7 +245,8 @@ if (!class_exists('AWShipping_Settings')) :
                     ?>
                     <div class="tab-wrapper">
                         <a class="nav-tab <?php echo($tab == 'general' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">Domestic Courier</a>
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">Domestic
+                            Courier</a>
                         <a class="nav-tab <?php echo($tab == 'license' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=license'); ?>">License</a>
                         <a class="nav-tab premium-version <?php echo($tab == 'international' ? 'nav-tab-active' : ''); ?>"
@@ -351,6 +352,13 @@ if (!class_exists('AWShipping_Settings')) :
                         'label' => 'Aktifkan domestic courier service',
                         'default' => 'yes',
                     ],
+                    'currency_converter_enable' => [
+                        'id' => 'currency_converter_enable',
+                        'title' => 'Aktifkan Konverter Mata Uang',
+                        'type' => 'checkbox',
+                        'label' => 'Aktifkan konverter mata uang untuk harga ongkir.',
+                        'default' => 'no',
+                    ],
                     'origin' => [
                         'id' => 'origin',
                         'title' => 'Kota Asal Pengiriman',
@@ -394,6 +402,9 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'courier_service',
                     ],
                 ];
+                if($validation['type'] == 'free') {
+                    unset($options['currency_converter_enable']);
+                }
             } elseif ($type == 'instant') {
                 $options = [
                     // Basic Settings Section
@@ -752,7 +763,7 @@ if (!class_exists('AWShipping_Settings')) :
          * Validate and sanitize options before saving
          *
          * @access  private
-         * @param   array $options The options to validate
+         * @param array $options The options to validate
          * @return  array Validated and sanitized options
          * @since   2.1.6
          */
@@ -762,19 +773,19 @@ if (!class_exists('AWShipping_Settings')) :
             if (isset($options['google_maps_api_key'])) {
                 $options['google_maps_api_key'] = sanitize_text_field($options['google_maps_api_key']);
             }
-            
+
             if (isset($options['position_latitude'])) {
                 $options['position_latitude'] = sanitize_text_field($options['position_latitude']);
             }
-            
+
             if (isset($options['position_longitude'])) {
                 $options['position_longitude'] = sanitize_text_field($options['position_longitude']);
             }
-            
+
             if (isset($options['position_address'])) {
                 $options['position_address'] = sanitize_textarea_field($options['position_address']);
             }
-            
+
             // Sanitize color pickers
             $color_fields = ['instant_primary_color', 'pinpoint_primary_color'];
             foreach ($color_fields as $color_field) {
@@ -785,7 +796,7 @@ if (!class_exists('AWShipping_Settings')) :
                     }
                 }
             }
-            
+
             // Validate select options
             $select_validations = [
                 'instant_button_style' => ['rounded', 'square', 'pill'],
@@ -794,22 +805,22 @@ if (!class_exists('AWShipping_Settings')) :
                 'google_maps_language' => ['id', 'en', 'ms', 'th', 'vi'],
                 'google_maps_region' => ['ID', 'MY', 'SG', 'TH', 'VN']
             ];
-            
+
             foreach ($select_validations as $field => $valid_values) {
                 if (isset($options[$field]) && !in_array($options[$field], $valid_values)) {
                     $options[$field] = $valid_values[0]; // Set to first valid value
                 }
             }
-            
+
             // Validate numeric fields
             if (isset($options['pinpoint_map_height'])) {
                 $options['pinpoint_map_height'] = max(250, intval($options['pinpoint_map_height']));
             }
-            
+
             if (isset($options['google_maps_zoom_level'])) {
                 $options['google_maps_zoom_level'] = max(1, min(20, intval($options['google_maps_zoom_level'])));
             }
-            
+
             // Sanitize custom CSS (allow CSS but strip dangerous content)
             $css_fields = ['instant_custom_css', 'pinpoint_custom_css'];
             foreach ($css_fields as $css_field) {
@@ -821,10 +832,10 @@ if (!class_exists('AWShipping_Settings')) :
                     $options[$css_field] = preg_replace('/onload=/i', '', $options[$css_field]);
                 }
             }
-            
+
             // Validate checkboxes
             $checkbox_fields = [
-                'instant_enable', 
+                'instant_enable',
                 'instant_enable_animations',
                 'pinpoint_enable_animations',
                 'google_maps_restrict_country'
@@ -834,7 +845,7 @@ if (!class_exists('AWShipping_Settings')) :
                     $options[$field] = in_array($options[$field], ['yes', 'no']) ? $options[$field] : 'no';
                 }
             }
-            
+
             return $options;
         }
     }

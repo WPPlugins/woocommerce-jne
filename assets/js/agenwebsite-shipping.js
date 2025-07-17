@@ -11,10 +11,12 @@ jQuery(function ($) {
             $('#agenwebsite_billing_city_field').addClass('agenwebsite-hide');
             $('#billing_city_field').removeClass('agenwebsite-hide');
             $('#billing_state_field').removeClass('agenwebsite-hide');
+            $('#billing_postcode_field').removeClass('agenwebsite-hide');
         } else {
             $('#agenwebsite_billing_city_field').removeClass('agenwebsite-hide');
             $('#billing_city_field').addClass('agenwebsite-hide');
             $('#billing_state_field').addClass('agenwebsite-hide');
+            $('#billing_postcode_field').addClass('agenwebsite-hide');
         }
     });
 
@@ -24,10 +26,12 @@ jQuery(function ($) {
             $('#agenwebsite_shipping_city_field').addClass('agenwebsite-hide');
             $('#shipping_city_field').removeClass('agenwebsite-hide');
             $('#shipping_state_field').removeClass('agenwebsite-hide');
+            $('#shipping_postcode_field').removeClass('agenwebsite-hide');
         } else {
             $('#agenwebsite_shipping_city_field').removeClass('agenwebsite-hide');
             $('#shipping_city_field').addClass('agenwebsite-hide');
             $('#shipping_state_field').addClass('agenwebsite-hide');
+            $('#shipping_postcode_field').addClass('agenwebsite-hide');
         }
     });
 
@@ -36,7 +40,8 @@ jQuery(function ($) {
             var countries = JSON.parse(aw_country_select_params['countries'])["ID"],
                 provinceValue = $('#billing_state').val(),
                 cityValue = $('#billing_city').val().split(","),
-                currentValue = countries[provinceValue] + ", " + cityValue[0] + ", " + cityValue[1];
+                postcode = $('#billing_postcode').val(),
+                currentValue = countries[provinceValue] + ", " + cityValue[0] + ", " + cityValue[1] + (cityValue[2] ? ", " + cityValue[2] : "") + (postcode ? ", " + postcode : "");
 
             $('#agenwebsite_billing_city').replaceWith($('<select />').attr({
                 'name': $('#agenwebsite_billing_city').attr("id"),
@@ -52,7 +57,7 @@ jQuery(function ($) {
                 minimumInputLength: 3,
                 placeholder: 'Ketik nama provinsi atau kota atau kecamatan',
                 ajax: {
-                    url: `${aw_shipping.public_api_url}/v1/shipping/data`,
+                    url: `${aw_shipping.public_api_url}/v1/shipping/search`,
                     type: 'POST',
                     dataType: 'json',
                     delay: 500,
@@ -68,7 +73,7 @@ jQuery(function ($) {
                         const data = response.data;
                         if (data) {
                             for (let line of data) {
-                                const text = `${line.province}, ${line.city}, ${line.district}`;
+                                const text = `${line.province}, ${line.city}, ${line.district}, ${line.subdistrict}, ${line.zipcode}`;
                                 terms.push({
                                     id: text,
                                     text: text
@@ -82,13 +87,15 @@ jQuery(function ($) {
                 }
             });
 
-            $('#billing_city_field, #billing_state_field').addClass('agenwebsite-hide');
+            $('#billing_city_field, #billing_state_field, #billing_postcode_field').addClass('agenwebsite-hide');
 
             $('#agenwebsite_billing_city').change(function () {
                 var val = $(this).val().split(','),
                     provinsi = val[0].trim(),
                     kota = val[1].trim(),
-                    kecamatan = val[2].trim();
+                    kabupaten = val[2].trim(),
+                    kecamatan = val[3].trim()
+                    kodepos = val[4].trim();
 
                 var provinsiKode = "";
                 var countries = JSON.parse(aw_country_select_params['countries'])["ID"];
@@ -98,7 +105,8 @@ jQuery(function ($) {
                     }
                 }
                 $('#billing_state').val(provinsiKode).trigger('change');
-                $('#billing_city').val(`${kota}, ${kecamatan}`).trigger('change');
+                $('#billing_city').val(`${kota}, ${kabupaten}, ${kecamatan}`).trigger('change');
+                $('#billing_postcode').val(kodepos).trigger('change');
 
                 $('#billing_city').removeAttr('readonly');
             });
@@ -109,7 +117,8 @@ jQuery(function ($) {
             var countries = JSON.parse(aw_country_select_params['countries'])["ID"],
                 provinceValue = $('#shipping_state').val(),
                 cityValue = city.split(","),
-                currentValue = countries[provinceValue] + ", " + cityValue[0] + ", " + cityValue[1];
+                zipcode = $('#shipping_postcode').val(),
+                currentValue = countries[provinceValue] + ", " + cityValue[0] + ", " + cityValue[1] + (cityValue[2] ? ", " + cityValue[2] : "") + (postcode ? ", " + postcode : "");
 
             $('#agenwebsite_shipping_city').replaceWith($('<select />').attr({
                 'name': $('#agenwebsite_shipping_city').attr("id"),
@@ -126,14 +135,14 @@ jQuery(function ($) {
                 minimumInputLength: 3,
                 placeholder: 'Ketik nama provinsi atau kota atau kecamatan',
                 ajax: {
-                    url: `${aw_shipping.public_api_url}/v1/shipping/data`,
+                    url: `${aw_shipping.public_api_url}/v1/shipping/search`,
                     type: 'POST',
                     dataType: 'json',
                     delay: 500,
                     cache: true,
-                    data: function (term, page) {
+                    data: function (params) {
                         return {
-                            keyword: term,
+                            keyword: params.term,
                             _wpnonce: aw_shipping._wpnonce
                         };
                     },
@@ -142,7 +151,7 @@ jQuery(function ($) {
                         const data = response.data;
                         if (data) {
                             for (let line of data) {
-                                const text = `${line.province}, ${line.city}, ${line.district}`;
+                                const text = `${line.province}, ${line.city}, ${line.district}, ${line.subdistrict}, ${line.zipcode}`;
                                 terms.push({
                                     id: text,
                                     text: text
@@ -156,13 +165,15 @@ jQuery(function ($) {
                 }
             });
 
-            $('#shipping_city_field, #shipping_state_field').addClass('agenwebsite-hide');
+            $('#shipping_city_field, #shipping_state_field, #shipping_postcode_field').addClass('agenwebsite-hide');
 
             $('#agenwebsite_shipping_city').change(function () {
                 var val = $(this).val().split(','),
                     provinsi = val[0].trim(),
                     kota = val[1].trim(),
-                    kecamatan = val[2].trim();
+                    kabupaten = val[2].trim(),
+                    kecamatan = val[3].trim()
+                    kodepos = val[4].trim();
 
                 var provinsiKode = "";
                 var countries = JSON.parse(aw_country_select_params['countries'])["ID"];
@@ -172,7 +183,8 @@ jQuery(function ($) {
                     }
                 }
                 $('#shipping_state').val(provinsiKode).trigger('change');
-                $('#shipping_city').val(`${kota}, ${kecamatan}`).trigger('change');
+                $('#shipping_city').val(`${kota}, ${kabupaten}, ${kecamatan}`).trigger('change');
+                $('#shipping_postcode').val(kodepos).trigger('change');
 
                 $('#shipping_city').removeAttr('readonly');
             });
