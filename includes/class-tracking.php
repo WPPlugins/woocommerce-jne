@@ -82,13 +82,35 @@ if (!class_exists('AWShipping_Tracking')) :
             return true;
         }
 
-        public function render_meta_box($post_id)
+        public function render_meta_box()
         {
+            $post_id = isset($_GET['id']) ? absint($_GET['id']) : 0;
             $order = wc_get_order($post_id);
+
+            if (!$order) {
+                echo '<p>Order not found.</p>';
+                return;
+            }
+
+            // Check license validation
+            $validation = aw_shipping_validate_get_license();
+            $is_free = (is_array($validation) && $validation['type'] == 'free');
+
+            if ($is_free) {
+                echo '<div class="aw-premium-feature-notice">';
+                echo '<div class="aw-premium-icon">🔒</div>';
+                echo '<div class="aw-premium-content">';
+                echo '<h4>Premium Feature</h4>';
+                echo '<p>Package tracking is available in the <strong>PRO version</strong>. Upgrade to unlock advanced tracking capabilities and provide better customer experience.</p>';
+                echo '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank" class="button button-primary button-small">Upgrade to PRO</a>';
+                echo '</div>';
+                echo '</div>';
+                return;
+            }
 
             $order_shipping_methods = $order->get_shipping_methods();
             $shipping_method = @array_shift($order_shipping_methods);
-            $courier = $shipping_method->get_meta('courier');
+            $courier = $shipping_method ? $shipping_method->get_meta('courier') : '';
 
             $selected_courier = get_post_meta($post_id, $this->tracking_courier_meta, true);
             $selected_courier = !empty($selected_courier) ? $selected_courier : $courier;
@@ -180,6 +202,14 @@ if (!class_exists('AWShipping_Tracking')) :
 
             // check if tracking number is empty
             if (!$tracking_number) return;
+
+            // Check license validation
+            $validation = aw_shipping_validate_get_license();
+            $is_free = (is_array($validation) && $validation['type'] == 'free');
+
+            if ($is_free) {
+                return;
+            }
 
             $tracking_option = aw_shipping_options();
 

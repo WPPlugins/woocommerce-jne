@@ -97,13 +97,6 @@ if (!class_exists('AWShippingInstantCourier')) :
                 $default_latitude = !empty($data[0]) ? $data[0] : '-6.1753917';
                 $default_longitude = !empty($data[1]) ? $data[1] : '106.8271533';
 
-                $localize = [
-                    'ajax_url' => admin_url('admin-ajax.php'),
-                    'public_api_url' => esc_url_raw('https://api-public.agenwebsite.com'),
-                    '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
-                ];
-                wp_localize_script('aw-shipping-instant', 'aw_shipping', $localize);
-
                 $instant_localize = [
                     'default_latitude' => $default_latitude,
                     'default_longitude' => $default_longitude,

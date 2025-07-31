@@ -277,8 +277,6 @@ if (!class_exists('AWShipping_Settings')) :
                                 <tbody>
                                 <tr>
                                     <td colspan="3" class="load_status">
-                                        <img
-                                                src="https://demo.agenwebsite.com/wp-content/plugins/agenwebsite-shipping-old/assets/images/progress.gif"/>
                                         <span>Connecting to AgenWebsite ...</span>
                                     </td>
                                 </tr>
@@ -433,10 +431,18 @@ if (!class_exists('AWShipping_Settings')) :
                     ],
                     'enable_total_weight' => [
                         'id' => 'enable_total_weight',
-                        'title' => 'Aktifkan total berat',
+                        'title' => 'Aktifkan Total Berat',
                         'type' => 'checkbox',
                         'label' => 'Tampilkan total berat di halaman tabel checkout.',
                         'default' => 'yes',
+                    ],
+                    'enable_province_filter' => [
+                        'id' => 'enable_province_filter',
+                        'title' => 'Aktifkan Filter Provinsi',
+                        'type' => 'checkbox',
+                        'label' => 'Tampilkan field provinsi dan filter hasil berdasarkan provinsi (kecuali kota).',
+                        'default' => 'no',
+                        'description' => 'Ketika diaktifkan, field provinsi akan ditampilkan dan hasil pencarian akan difilter berdasarkan provinsi yang dipilih.',
                     ],
                     'default_weight' => [
                         'id' => 'default_weight',

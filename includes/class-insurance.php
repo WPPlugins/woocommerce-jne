@@ -37,7 +37,7 @@ if (!class_exists('AWShipping_Insurance')) :
             $formula = $options['insurance_formula'] ?? 0;
             $formula_plus = $options['insurance_formula_plus'] ?? 0;
 
-            return ($product_price / 100 * $formula) + $formula_plus;
+            return ($product_price * $formula) + $formula_plus;
         }
 
         public function asuransi_html()

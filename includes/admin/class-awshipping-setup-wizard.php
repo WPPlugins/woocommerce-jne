@@ -96,6 +96,42 @@ class AWShipping_Setup_Wizard {
      * Enqueue scripts and styles
      */
     public function enqueue_scripts($hook) {
+        // Only enqueue on the wizard page
+        if (empty($_GET['page']) || 'aw-setup' !== $_GET['page']) {
+            return;
+        }
+        
+        // Initialize steps if not already done
+        if (empty($this->steps)) {
+            $this->steps = array(
+                'welcome' => array(
+                    'name' => __('Selamat Datang', 'agenwebsite-shipping'),
+                    'view' => array($this, 'welcome_step'),
+                    'handler' => '',
+                ),
+                'license-selection' => array(
+                    'name' => __('Pilih Paket', 'agenwebsite-shipping'),
+                    'view' => array($this, 'license_selection_step'),
+                    'handler' => array($this, 'license_selection_save'),
+                ),
+                'setup' => array(
+                    'name' => __('Setup & Aktivasi', 'agenwebsite-shipping'),
+                    'view' => array($this, 'setup_step'),
+                    'handler' => array($this, 'setup_save'),
+                ),
+                'services' => array(
+                    'name' => __('Pilih Layanan', 'agenwebsite-shipping'),
+                    'view' => array($this, 'services_step'),
+                    'handler' => array($this, 'services_save'),
+                ),
+            );
+        }
+        
+        // Set current step if not already set
+        if (empty($this->step)) {
+            $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : 'welcome';
+        }
+        
         wp_enqueue_style('aw-wizard', aw_shipping_plugin_url() . '/assets/css/wizard.css', array(), '1.0.0');
         wp_enqueue_script('aw-wizard', aw_shipping_plugin_url() . '/assets/js/wizard.js', array('jquery'), '1.0.0', true);
         

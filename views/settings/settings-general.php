@@ -8,12 +8,30 @@ $disabled_section = ($type_license == 'free' && $is_premium);
 
 <?php
 if ($disabled_section) : ?>
-    <div class="disabled-section">
-        <p>
-            Anda menggunakan lisensi gratis, dapatkan fitur ini dengan upgrade ke plugin premium.
-            <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank"
-               class="button button-primary">UPGRADE TO PREMIUM</a>
-        </p>
+    <div class="aw-upgrade-banner">
+        <div class="aw-upgrade-content">
+            <div class="aw-upgrade-icon">
+                <span class="dashicons dashicons-star-filled"></span>
+            </div>
+            <div class="aw-upgrade-text">
+                <h3>🚀 Unlock Premium Features</h3>
+                <p>You're currently using the <strong>Free version</strong>. Upgrade to <strong>PRO</strong> to access advanced shipping features and boost your store's performance!</p>
+                <div class="aw-premium-features">
+                    <span class="feature-item">🌍 International Shipping</span>
+                    <span class="feature-item">⚡ Instant Courier</span>
+                    <span class="feature-item">🛡️ Insurance Protection</span>
+                    <span class="feature-item">📦 Package Tracking</span>
+                    <span class="feature-item">💰 Shipping Calculator</span>
+                </div>
+            </div>
+            <div class="aw-upgrade-action">
+                <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank" class="aw-upgrade-btn">
+                    <span class="dashicons dashicons-arrow-up-alt"></span>
+                    UPGRADE TO PRO
+                </a>
+                <p class="aw-upgrade-note">Free trial 14 days</p>
+            </div>
+        </div>
     </div>
 <?php endif; ?>
 <form action="" method="POST" <?php echo $disabled_section ? 'class="overlay-disabled-section"' : ''; ?>>

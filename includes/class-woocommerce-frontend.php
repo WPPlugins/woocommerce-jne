@@ -41,22 +41,35 @@ if (!class_exists('AWShipping_WooFrontend')) :
             $options = aw_shipping_options();
 
             $enable = $options['enable'] ?? 'no';
+            $enable_province_filter = $options['enable_province_filter'] ?? 'no';
+            
             if ($enable) {
+                // Adjust field labels based on province filter setting
+                if ($enable_province_filter === 'yes') {
+                    // When province filter is enabled, update the city field label
+                    $city_label = __('Kota / Kecamatan', 'agenwebsite-shipping');
+                    $city_placeholder = 'Tulis nama kota atau kecamatan';
+                } else {
+                    // Default label when province filter is disabled
+                    $city_label = __('Provinsi / Kota / Kecamatan', 'agenwebsite-shipping');
+                    $city_placeholder = 'Tulis Nama Alamat / Kota / Kecamatan tujuan pengiriman';
+                }
+                
                 $fields['billing']['agenwebsite_billing_city'] = array(
-                    'label' => __('Provinsi / Kota / Kecamatan', 'woocommerce'),
+                    'label' => $city_label,
                     'required' => false,
                     'class' => array('form-row-wide', 'address-field'),
                     'autocomplete' => 'address-level1',
-                    'priority' => 65,
-                    'placeholder' => 'Tulis Nama Alamat / Kota / Kecamatan tujuan pengiriman'
+                    'priority' => 85,
+                    'placeholder' => $city_placeholder
                 );
                 $fields['shipping']['agenwebsite_shipping_city'] = array(
-                    'label' => __('Provinsi / Kota / Kecamatan', 'woocommerce'),
+                    'label' => $city_label,
                     'required' => false,
                     'class' => array('form-row-wide', 'address-field'),
                     'autocomplete' => 'address-level1',
-                    'priority' => 65,
-                    'placeholder' => 'Tulis Nama Alamat / Kota / Kecamatan tujuan pengiriman'
+                    'priority' => 85,
+                    'placeholder' => $city_placeholder
                 );
             }
             return $fields;
