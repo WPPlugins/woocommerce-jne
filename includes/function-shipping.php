@@ -160,7 +160,7 @@ function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $cou
     }
 
     $currency_converter_enable = $options['currency_converter_enable'] ?? 'no';
-    if($currency_converter_enable) {
+    if($currency_converter_enable == 'yes') {
         $params['currency'] = get_woocommerce_currency();
     }
 
@@ -225,7 +225,7 @@ function aw_shipping_get_costs_international($country, $weight, $courier)
     );
 
     $currency_converter_enable = $options['currency_converter_enable'] ?? 'no';
-    if($currency_converter_enable) {
+    if($currency_converter_enable == 'yes') {
         $params['currency'] = get_woocommerce_currency();
     }
 

@@ -208,6 +208,13 @@ if (!class_exists('AWShipping_Tracking')) :
             $is_free = (is_array($validation) && $validation['type'] == 'free');
 
             if ($is_free) {
+                echo '<div class="aw-frontend-premium-notice">';
+                echo '<div class="aw-premium-icon">🔒</div>';
+                echo '<div class="aw-premium-text">';
+                echo '<h4>Tracking Available in PRO</h4>';
+                echo '<p>Package tracking is a premium feature. <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank">Upgrade to PRO</a> to unlock advanced tracking capabilities.</p>';
+                echo '</div>';
+                echo '</div>';
                 return;
             }
 

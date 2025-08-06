@@ -43,7 +43,7 @@
     "is_premium": 1
   },
   {
-    "courier_id": "pos_kilat",
+    "courier_id": "pos_reguler",
     "name": "POS Reguler",
     "courier": "pos",
     "enable": "1",
@@ -51,7 +51,15 @@
     "is_premium": 1
   },
   {
-    "courier_id": "pos_pdg",
+    "courier_id": "pos_nextday",
+    "name": "POS Next Day",
+    "courier": "pos",
+    "enable": "1",
+    "extra_cost": 0,
+    "is_premium": 1
+  },
+  {
+    "courier_id": "pos_dangerous_goods",
     "name": "POS Dangerous Goods",
     "courier": "pos",
     "enable": "1",
@@ -59,7 +67,7 @@
     "is_premium": 1
   },
   {
-    "courier_id": "pos_pjb",
+    "courier_id": "pos_kargo_barang",
     "name": "POS Kargo",
     "courier": "pos",
     "enable": "1",
@@ -67,7 +75,7 @@
     "is_premium": 1
   },
   {
-    "courier_id": "pos_pvg",
+    "courier_id": "pos_valuable_goods",
     "name": "POS Valuable Goods",
     "courier": "pos",
     "enable": "1",

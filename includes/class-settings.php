@@ -281,6 +281,18 @@ if (!class_exists('AWShipping_Settings')) :
                                     </td>
                                 </tr>
                                 </tbody>
+                                <tfoot>
+                                <tr class="aw-modification-compact">
+                                    <td colspan="3">
+                                        <div class="modification-inline">
+                                            <span class="mod-icon">🚀</span>
+                                            <span class="mod-text">Butuh modifikasi plugin, integrasi payment gateway, atau custom shipping? Tim developer kami siap membantu wujudkan kebutuhan toko online Anda!</span>
+                                            <span class="mod-price">Mulai Rp 100rb</span>
+                                            <a href="https://support.agenwebsite.com" target="_blank" class="mod-link">Konsultasi Gratis →</a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tfoot>
                             </table>
                         </div>
 
@@ -369,8 +381,283 @@ if (!class_exists('AWShipping_Settings')) :
                         border-radius: 0 3px 0 0;
                         z-index: 99;
                     }
+                    
+                    /* Compact Modification Services Style */
+                    .aw-modification-compact td {
+                        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+                        border-top: 2px solid #0ea5e9;
+                        padding: 16px !important;
+                        position: relative;
+                        overflow: hidden;
+                    }
+                    
+                    .aw-modification-compact td::before {
+                        content: '';
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        height: 3px;
+                        background: linear-gradient(90deg, #0ea5e9, #0284c7, #0369a1);
+                        animation: slideGradient 3s ease-in-out infinite;
+                    }
+                    
+                    @keyframes slideGradient {
+                        0%, 100% { transform: translateX(-100%); }
+                        50% { transform: translateX(100%); }
+                    }
+                    
+                    .modification-inline {
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                        justify-content: center;
+                        flex-wrap: wrap;
+                        padding: 5px 0;
+                    }
+                    
+                    .modification-inline .mod-icon {
+                        font-size: 24px;
+                        animation: float 3s ease-in-out infinite;
+                    }
+                    
+                    @keyframes float {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-5px); }
+                    }
+                    
+                    .modification-inline .mod-text {
+                        font-size: 14px;
+                        color: #0369a1;
+                        font-weight: 500;
+                        max-width: 600px;
+                        line-height: 1.5;
+                    }
+                    
+                    .modification-inline .mod-price {
+                        background: #0ea5e9;
+                        color: #fff;
+                        padding: 5px 15px;
+                        border-radius: 20px;
+                        font-size: 13px;
+                        font-weight: 700;
+                        box-shadow: 0 2px 6px rgba(14, 165, 233, 0.3);
+                        animation: pulse 2s ease-in-out infinite;
+                    }
+                    
+                    @keyframes pulse {
+                        0%, 100% { transform: scale(1); }
+                        50% { transform: scale(1.05); }
+                    }
+                    
+                    .modification-inline .mod-link {
+                        background: #0ea5e9;
+                        color: #fff;
+                        padding: 8px 20px;
+                        border-radius: 20px;
+                        text-decoration: none;
+                        font-weight: 600;
+                        font-size: 14px;
+                        transition: all 0.3s ease;
+                        box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+                    }
+                    
+                    .modification-inline .mod-link:hover {
+                        background: #0284c7;
+                        transform: translateY(-2px);
+                        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4);
+                        text-decoration: none;
+                    }
+                    
+                    @media screen and (max-width: 600px) {
+                        .modification-inline {
+                            flex-direction: column;
+                            gap: 8px;
+                            text-align: center;
+                        }
+                    }
+                </style>
+                
+                <!-- Modification Services Promotion Box -->
+                <style>
+                    .aw-modification-services {
+                        background: #2271b1;
+                        border-radius: 10px;
+                        padding: 25px;
+                        margin: 20px 0;
+                        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+                        position: relative;
+                        overflow: hidden;
+                    }
+                    
+                    .aw-modification-services::before {
+                        content: '';
+                        position: absolute;
+                        top: -50%;
+                        right: -50%;
+                        width: 200%;
+                        height: 200%;
+                        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+                        animation: pulse 3s ease-in-out infinite;
+                    }
+                    
+                    @keyframes pulse {
+                        0%, 100% { transform: scale(1); opacity: 0.5; }
+                        50% { transform: scale(1.1); opacity: 0.8; }
+                    }
+                    
+                    .aw-modification-content {
+                        position: relative;
+                        z-index: 1;
+                        color: #fff;
+                    }
+                    
+                    .aw-modification-services h3 {
+                        color: #fff;
+                        margin: 0 0 15px 0;
+                        font-size: 22px;
+                        font-weight: 600;
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                    }
+                    
+                    .aw-modification-services h3 .emoji {
+                        font-size: 28px;
+                        animation: bounce 2s ease-in-out infinite;
+                    }
+                    
+                    @keyframes bounce {
+                        0%, 100% { transform: translateY(0); }
+                        50% { transform: translateY(-5px); }
+                    }
+                    
+                    .aw-modification-services p {
+                        color: #fff;
+                        margin: 0 0 20px 0;
+                        font-size: 16px;
+                        line-height: 1.6;
+                        opacity: 0.95;
+                    }
+                    
+                    .aw-modification-services .price-tag {
+                        display: inline-block;
+                        background: rgba(255,255,255,0.2);
+                        padding: 5px 15px;
+                        border-radius: 25px;
+                        font-weight: 600;
+                        margin: 0 5px;
+                        backdrop-filter: blur(10px);
+                    }
+                    
+                    .aw-modification-services .cta-button {
+                        display: inline-block;
+                        background: #fff;
+                        color: #2271b1;
+                        padding: 12px 30px;
+                        border-radius: 25px;
+                        text-decoration: none;
+                        font-weight: 600;
+                        font-size: 16px;
+                        transition: all 0.3s ease;
+                        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+                    }
+                    
+                    .aw-modification-services .cta-button:hover {
+                        transform: translateY(-2px);
+                        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+                        background: #f8f9fa;
+                    }
+                    
+                    .aw-modification-services .features {
+                        display: flex;
+                        gap: 20px;
+                        margin: 20px 0;
+                        flex-wrap: wrap;
+                    }
+                    
+                    .aw-modification-services .feature-item {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        font-size: 14px;
+                        opacity: 0.9;
+                    }
+                    
+                    .aw-modification-services .feature-item::before {
+                        content: '✓';
+                        display: inline-block;
+                        width: 20px;
+                        height: 20px;
+                        background: rgba(255,255,255,0.2);
+                        border-radius: 50%;
+                        text-align: center;
+                        line-height: 20px;
+                        font-weight: bold;
+                    }
+                    
+                    /* Responsive Design */
+                    @media screen and (max-width: 768px) {
+                        .aw-modification-services {
+                            padding: 20px;
+                        }
+                        
+                        .aw-modification-services h3 {
+                            font-size: 18px;
+                        }
+                        
+                        .aw-modification-services p {
+                            font-size: 14px;
+                        }
+                        
+                        .aw-modification-services .features {
+                            gap: 10px;
+                        }
+                        
+                        .aw-modification-services .feature-item {
+                            width: 100%;
+                            font-size: 13px;
+                        }
+                        
+                        .aw-modification-services .cta-button {
+                            width: 100%;
+                            text-align: center;
+                        }
+                    }
+                    
+                    /* Alternative minimalist style (uncomment to use) */
+                    /*
+                    .aw-modification-services {
+                        background: #f0f0f1;
+                        border-left: 4px solid #2271b1;
+                        border-radius: 0;
+                        box-shadow: none;
+                    }
+                    
+                    .aw-modification-services h3,
+                    .aw-modification-services p,
+                    .aw-modification-services .feature-item {
+                        color: #1d2327;
+                    }
+                    
+                    .aw-modification-services .price-tag {
+                        background: #2271b1;
+                        color: #fff;
+                    }
+                    
+                    .aw-modification-services .cta-button {
+                        background: #2271b1;
+                        color: #fff;
+                    }
+                    
+                    .aw-modification-services .cta-button:hover {
+                        background: #135e96;
+                    }
+                    */
                 </style>
             </div>
+            
+            
             <?php
         }
 
@@ -406,13 +693,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'label' => 'Aktifkan domestic courier service',
                         'default' => 'yes',
                     ],
-                    'currency_converter_enable' => [
-                        'id' => 'currency_converter_enable',
-                        'title' => 'Aktifkan Konverter Mata Uang',
-                        'type' => 'checkbox',
-                        'label' => 'Aktifkan konverter mata uang untuk harga ongkir.',
-                        'default' => 'no',
-                    ],
                     'origin' => [
                         'id' => 'origin',
                         'title' => 'Kota Asal Pengiriman',
@@ -443,6 +723,22 @@ if (!class_exists('AWShipping_Settings')) :
                         'label' => 'Tampilkan field provinsi dan filter hasil berdasarkan provinsi (kecuali kota).',
                         'default' => 'no',
                         'description' => 'Ketika diaktifkan, field provinsi akan ditampilkan dan hasil pencarian akan difilter berdasarkan provinsi yang dipilih.',
+                    ],
+                    'enable_city_popup' => [
+                        'id' => 'enable_city_popup',
+                        'title' => 'Aktifkan Popup Pemilihan Kota',
+                        'type' => 'checkbox',
+                        'label' => 'Gunakan popup untuk pemilihan kota/kecamatan alih-alih dropdown select2.',
+                        'default' => 'yes',
+                        'description' => 'Ketika diaktifkan, pemilihan kota akan menggunakan popup dengan pencarian yang lebih user-friendly, terutama untuk mobile.',
+                    ],
+                    'currency_converter_enable' => [
+                        'id' => 'currency_converter_enable',
+                        'title' => 'Aktifkan Konverter Mata Uang',
+                        'type' => 'checkbox',
+                        'label' => 'Aktifkan konverter mata uang untuk harga ongkir.',
+                        'default' => 'no',
+                        'description' => 'Aktifkan fitur ini untuk mengonversi harga ongkir ke mata uang yang Anda pilih.',
                     ],
                     'default_weight' => [
                         'id' => 'default_weight',
