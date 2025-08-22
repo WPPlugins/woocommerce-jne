@@ -25,7 +25,7 @@ if ($disabled_section) : ?>
                 </div>
             </div>
             <div class="aw-upgrade-action">
-                <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank" class="aw-upgrade-btn">
+                <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=upgrade-banner" target="_blank" class="aw-upgrade-btn">
                     <span class="dashicons dashicons-arrow-up-alt"></span>
                     UPGRADE TO PRO
                 </a>
@@ -131,7 +131,7 @@ if ($disabled_section) : ?>
                                                         </div>
                                                         <div class="map-placeholder">
                                                             <div class="map-marker">📍</div>
-                                                            <p>Interactive Google Maps will appear here</p>
+                                                            <p>Interactive Map Preview</p>
                                                         </div>
                                                         <div class="location-info">
                                                             <p><strong>Selected Location:</strong></p>
@@ -165,10 +165,7 @@ if ($disabled_section) : ?>
                                 </div>
                             </div>
                         <?php elseif ($line['type'] == 'test_button') : ?>
-                            <button type="button" id="<?php echo $key; ?>_btn" class="button button-secondary test-api-key">
-                                <span class="dashicons dashicons-admin-generic"></span> Test API Key
-                            </button>
-                            <span id="<?php echo $key; ?>_result" class="test-result"></span>
+                            <span class="description"><?php esc_html_e('No API key is required. Maps features use OpenStreetMap.', 'agenwebsite-shipping'); ?></span>
                         <?php elseif ($line['type'] == 'textarea'): ?>
                             <textarea <?php echo($disabled_section ? 'readonly' : ''); ?> name="agenwebsite_shipping[<?php echo $key; ?>]"
                                                                                           id="<?php echo $key; ?>"
@@ -410,285 +407,636 @@ if ($disabled_section) : ?>
                                 <?php endforeach; ?>
                             </select>
                         <?php elseif ($line['type'] == 'google_maps') :
-                        $api_key = $data['google_maps_api_key'] ?? '';
                         $default_latitude = !empty($data['position_latitude']) ? $data['position_latitude'] : '-6.1753917';
                         $default_longitude = !empty($data['position_longitude']) ? $data['position_longitude'] : '106.8271533';
+                        $tile_provider = $data['maps_tile_provider'] ?? 'openstreetmap';
+                        $has_coordinates = !empty($data['position_latitude']) && !empty($data['position_longitude']);
                         ?>
 
-                        <?php if (empty($api_key)) : ?>
-                            <p>Maps akan tampil disini, harap melakukan setup Google Maps API Key terlebih dahulu</p>
-                        <?php continue; ?>
-                        <?php endif; ?>
+                        <!-- Map Display Container -->
+                        <div id="aw-admin-map-container" class="aw-admin-map-container <?php echo $has_coordinates ? 'has-coordinates' : 'empty-state'; ?>">
+                            <?php if ($has_coordinates) : ?>
+                                <!-- Mini Map Display -->
+                                <div class="aw-admin-mini-map" data-lat="<?php echo esc_attr($default_latitude); ?>" data-lng="<?php echo esc_attr($default_longitude); ?>">
+                                    <div class="aw-map-canvas" id="admin_mini_map"></div>
+                                    <div class="aw-map-overlay">
+                                        <div class="aw-map-info">
+                                            <span class="dashicons dashicons-location"></span>
+                                            <span class="aw-map-coords">Lat: <?php echo number_format((float)$default_latitude, 6); ?>, Lng: <?php echo number_format((float)$default_longitude, 6); ?></span>
+                                        </div>
+                                        <button type="button" class="button aw-map-button" id="aw-change-location-btn">
+                                            <span class="dashicons dashicons-location-alt"></span> Ubah Lokasi
+                                        </button>
+                                    </div>
+                                </div>
+                            <?php else : ?>
+                                <!-- Empty State -->
+                                <div class="aw-map-empty">
+                                    <div class="aw-map-icon">
+                                        <span class="dashicons dashicons-location-alt"></span>
+                                    </div>
+                                    <div class="aw-map-text">
+                                        <h4>Tentukan Lokasi Toko</h4>
+                                        <p>Klik tombol di bawah untuk menandai lokasi toko Anda di peta</p>
+                                    </div>
+                                    <button type="button" class="button button-primary aw-map-button" id="aw-select-location-btn">
+                                        <span class="dashicons dashicons-location"></span> Pilih Lokasi di Peta
+                                    </button>
+                                </div>
+                            <?php endif; ?>
+                        </div>
 
-                        <input id="pac-input" class="controls" type="text" placeholder="Search Box"/>
+                        <!-- Modal Popup for Map Selection -->
+                        <div id="aw-map-modal" class="aw-map-modal" style="display: none;">
+                            <div class="aw-map-modal-overlay"></div>
+                            <div class="aw-map-modal-content">
+                                <div class="aw-map-modal-header">
+                                    <h3>Pilih Lokasi Toko</h3>
+                                    <button type="button" class="aw-map-modal-close">&times;</button>
+                                </div>
+                                <div class="aw-map-modal-body">
+                                    <input id="pac-input" class="controls" type="text" placeholder="Cari lokasi..." autocomplete="false" data-1p-ignore/>
+                                    <div id="aw-search-results" class="aw-search-results"></div>
+                                    <div id="maps" style="width: 100%; height: 400px; position: relative;"></div>
+                                </div>
+                                <div class="aw-map-modal-footer">
+                                    <button type="button" class="button aw-map-cancel-btn">Batal</button>
+                                    <button type="button" class="button button-primary aw-map-confirm-btn">
+                                        Pilih Titik
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
 
-                            <div id="maps" style="width: 100%; height: 400px"></div>
+                        <style>
+                            /* Admin Map Container Styles */
+                            .aw-admin-map-container {
+                                margin-top: 10px;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                            }
+                            
+                            .aw-admin-map-container:hover {
+                                opacity: 0.9;
+                            }
+                            
+                            .aw-admin-map-container.empty-state .aw-map-empty {
+                                background: #f8f9fa;
+                                border: 2px dashed #ddd;
+                                border-radius: 8px;
+                                padding: 40px;
+                                text-align: center;
+                                transition: all 0.3s ease;
+                            }
+                            
+                            .aw-admin-map-container.empty-state:hover .aw-map-empty {
+                                border-color: #007cba;
+                                background: #f0f8ff;
+                            }
+                            
+                            .aw-map-empty .aw-map-icon {
+                                font-size: 48px;
+                                color: #999;
+                                margin-bottom: 20px;
+                            }
+                            
+                            .aw-map-empty h4 {
+                                margin: 0 0 10px;
+                                color: #23282d;
+                                font-size: 18px;
+                            }
+                            
+                            .aw-map-empty p {
+                                color: #666;
+                                margin: 0 0 20px;
+                            }
+                            
+                            /* Mini Map Styles */
+                            .aw-admin-mini-map {
+                                position: relative;
+                                border: 1px solid #ddd;
+                                border-radius: 8px;
+                                overflow: hidden;
+                                background: #f5f5f5;
+                                transition: all 0.3s ease;
+                            }
+                            
+                            .aw-admin-map-container.has-coordinates:hover .aw-admin-mini-map {
+                                border-color: #007cba;
+                                box-shadow: 0 2px 8px rgba(0, 123, 186, 0.2);
+                            }
+                            
+                            .aw-admin-mini-map .aw-map-canvas {
+                                height: 200px;
+                                width: 100%;
+                            }
+                            
+                            .aw-admin-mini-map .aw-map-overlay {
+                                position: absolute;
+                                bottom: 0;
+                                left: 0;
+                                right: 0;
+                                background: rgba(255, 255, 255, 0.95);
+                                padding: 10px 15px;
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                border-top: 1px solid #ddd;
+                            }
+                            
+                            .aw-map-info {
+                                display: flex;
+                                align-items: center;
+                                gap: 8px;
+                                color: #555;
+                                font-size: 13px;
+                            }
+                            
+                            /* Modal Styles */
+                            .aw-map-modal {
+                                position: fixed;
+                                top: 0;
+                                left: 0;
+                                right: 0;
+                                bottom: 0;
+                                z-index: 100000;
+                            }
+                            
+                            .aw-map-modal-overlay {
+                                position: absolute;
+                                top: 0;
+                                left: 0;
+                                right: 0;
+                                bottom: 0;
+                                background: rgba(0, 0, 0, 0.7);
+                            }
+                            
+                            .aw-map-modal-content {
+                                position: absolute;
+                                top: 50%;
+                                left: 50%;
+                                transform: translate(-50%, -50%);
+                                background: #fff;
+                                border-radius: 8px;
+                                width: 90%;
+                                max-width: 800px;
+                                max-height: 90vh;
+                                display: flex;
+                                flex-direction: column;
+                                box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+                            }
+                            
+                            .aw-map-modal-header {
+                                padding: 20px;
+                                border-bottom: 1px solid #ddd;
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                            }
+                            
+                            .aw-map-modal-header h3 {
+                                margin: 0;
+                                font-size: 20px;
+                                color: #23282d;
+                            }
+                            
+                            .aw-map-modal-close {
+                                background: none;
+                                border: none;
+                                font-size: 30px;
+                                color: #999;
+                                cursor: pointer;
+                                padding: 0;
+                                width: 30px;
+                                height: 30px;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                            }
+                            
+                            .aw-map-modal-close:hover {
+                                color: #666;
+                            }
+                            
+                            .aw-map-modal-body {
+                                padding: 20px;
+                                flex: 1;
+                                overflow: auto;
+                                position: relative;
+                            }
+                            
+                            .aw-map-modal-footer {
+                                padding: 15px 20px;
+                                border-top: 1px solid #ddd;
+                                display: flex;
+                                justify-content: flex-end;
+                                gap: 10px;
+                            }
+                            
+                            /* Search Input Styles */
+                            #pac-input {
+                                background-color: #fff;
+                                font-size: 14px;
+                                font-weight: 300;
+                                padding: 10px 12px;
+                                text-overflow: ellipsis;
+                                width: 100%;
+                                max-width: 100%;
+                                border: 1px solid #ddd;
+                                border-radius: 4px;
+                                margin-bottom: 15px;
+                                box-sizing: border-box;
+                            }
+                            
+                            #pac-input:focus {
+                                outline: none;
+                                border-color: #007cba;
+                                box-shadow: 0 0 0 1px #007cba;
+                            }
+                            
+                            .aw-search-results {
+                                background: #fff;
+                                border: 1px solid #ddd;
+                                border-radius: 4px;
+                                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                                max-height: 200px;
+                                overflow-y: auto;
+                                position: absolute;
+                                margin-bottom: 10px;
+                                display: none;
+                                width: 400px;
+                                z-index: 10000;
+                                top: 50px;
+                                left: 20px;
+                            }
+                            
+                            .aw-search-result {
+                                padding: 10px;
+                                cursor: pointer;
+                                border-bottom: 1px solid #eee;
+                            }
+                            
+                            .aw-search-result:hover {
+                                background-color: #f5f5f5;
+                            }
+                            
+                            .aw-search-result:last-child {
+                                border-bottom: none;
+                            }
+                            
+                            .aw-search-result-title {
+                                font-weight: bold;
+                                margin-bottom: 4px;
+                            }
+                            
+                            .aw-search-result-address {
+                                font-size: 13px;
+                                color: #666;
+                            }
+                            
+                            .aw-search-loading {
+                                padding: 20px;
+                                text-align: center;
+                                color: #666;
+                            }
+                            </style>
 
                             <script type="text/javascript">
-                                var map;
-                                var marker;
-                                var geocoder;
-
-                                function initMap() {
-                                    var myLatLng = {
-                                        lat: <?php echo $default_latitude; ?>,
-                                        lng: <?php echo $default_longitude; ?>};
-
-                                    map = new google.maps.Map(document.getElementById("maps"), {
-                                        center: myLatLng,
-                                        zoom: 15,
-                                        mapTypeControl: false,
-                                        fullscreenControl: false,
-                                        streetViewControl: false
-                                    });
-
-                                    var input = document.getElementById("pac-input");
-                                    var autocomplete = new google.maps.places.Autocomplete(input);
-                                    autocomplete.setComponentRestrictions(
-                                        {"country": ["id"]});
-
-                                    google.maps.event.trigger(input, "focus");
-                                    google.maps.event.trigger(input, "keydown", {keyCode: 13});
-
-                                    geocoder = new google.maps.Geocoder;
-                                    addMarker(map, myLatLng);
-                                    geocodeLatLng(geocoder, map, myLatLng);
-
-                                    // Create the search box and link it to the UI element.
-
-                                    if (navigator.geolocation && myLatLng.lat == <?php echo $default_latitude; ?> && myLatLng.lng == <?php echo $default_longitude; ?>) {
-                                        navigator.geolocation.getCurrentPosition(function (position) {
-                                            myLatLng = {
-                                                lat: position.coords.latitude,
-                                                lng: position.coords.longitude
-                                            };
-                                            map.setCenter(myLatLng);
-
-                                            marker.setPosition(myLatLng);
-                                            setLatLng(myLatLng);
-                                            geocodeLatLng(geocoder, map, myLatLng);
-                                        }, function () {
-                                            marker.setPosition(myLatLng);
-                                            setLatLng(myLatLng);
-                                            geocodeLatLng(geocoder, map, myLatLng);
+                                var AWAdminMap = {
+                                    map: null,
+                                    marker: null,
+                                    miniMap: null,
+                                    searchTimeout: null,
+                                    modalOpen: false,
+                                    
+                                    init: function() {
+                                        var self = this;
+                                        
+                                        // Initialize mini map if coordinates exist
+                                        <?php if ($has_coordinates) : ?>
+                                        self.initMiniMap(<?php echo $default_latitude; ?>, <?php echo $default_longitude; ?>);
+                                        <?php endif; ?>
+                                        
+                                        // Bind events
+                                        self.bindEvents();
+                                    },
+                                    
+                                    initMiniMap: function(lat, lng) {
+                                        if (this.miniMap) return;
+                                        
+                                        // Create mini map
+                                        this.miniMap = L.map('admin_mini_map', {
+                                            center: [lat, lng],
+                                            zoom: 15,
+                                            zoomControl: false,
+                                            attributionControl: false,
+                                            dragging: false,
+                                            touchZoom: false,
+                                            doubleClickZoom: false,
+                                            scrollWheelZoom: false,
+                                            boxZoom: false,
+                                            keyboard: false
                                         });
-                                    } else {
-                                        marker.setPosition(myLatLng);
-                                        setLatLng(myLatLng);
-                                        geocodeLatLng(geocoder, map, myLatLng);
-                                    }
-
-                                    window.google.maps.event.addListener(map, "drag", function (event) {
-                                        var position = marker.getPosition();
-                                        myLatLng = {
-                                            lat: position.lat(),
-                                            lng: position.lng()
-                                        };
-                                        setLatLng(myLatLng);
-                                        marker.setPosition(map.getCenter());
-                                        geocodeLatLng(geocoder, map, myLatLng);
-                                    });
-
-                                    autocomplete.addListener("place_changed", function () {
-                                        var place = autocomplete.getPlace();
-
-                                        if (!place.geometry) {
-                                            // User entered the name of a Place that was not suggested and
-                                            // pressed the Enter key, or the Place Details request failed.
-                                            return;
+                                        
+                                        // Add tile layer
+                                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                            maxZoom: 19
+                                        }).addTo(this.miniMap);
+                                        
+                                        // Add marker
+                                        L.marker([lat, lng]).addTo(this.miniMap);
+                                    },
+                                    
+                                    bindEvents: function() {
+                                        var self = this;
+                                        
+                                        // Make entire container clickable (like frontend)
+                                        jQuery(document).on('click', '#aw-admin-map-container', function(e) {
+                                            // Don't trigger if clicking on buttons inside (they have their own handlers)
+                                            if (!jQuery(e.target).closest('button').length) {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                self.openModal();
+                                            }
+                                        });
+                                        
+                                        // Open modal buttons (specific button handlers)
+                                        jQuery(document).on('click', '#aw-select-location-btn, #aw-change-location-btn', function(e) {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            self.openModal();
+                                        });
+                                        
+                                        // Close modal buttons
+                                        jQuery(document).on('click', '.aw-map-modal-close, .aw-map-cancel-btn', function() {
+                                            self.closeModal();
+                                        });
+                                        
+                                        // Close on overlay click
+                                        jQuery(document).on('click', '.aw-map-modal-overlay', function() {
+                                            self.closeModal();
+                                        });
+                                        
+                                        // Confirm selection
+                                        jQuery(document).on('click', '.aw-map-confirm-btn', function() {
+                                            self.confirmSelection();
+                                        });
+                                        
+                                        // Make latitude/longitude fields readonly
+                                        jQuery("#position_latitude, #position_longitude").attr("readonly", true);
+                                    },
+                                    
+                                    openModal: function() {
+                                        var self = this;
+                                        jQuery('#aw-map-modal').fadeIn(300);
+                                        this.modalOpen = true;
+                                        
+                                        // Initialize map if not already done
+                                        if (!this.map) {
+                                            setTimeout(function() {
+                                                self.initModalMap();
+                                            }, 100);
+                                        } else {
+                                            // Refresh map size
+                                            setTimeout(function() {
+                                                self.map.invalidateSize();
+                                            }, 100);
                                         }
-
-                                        // If the place has a geometry, then present it on a map.
-                                        map.setCenter(place.geometry.location);
-                                        marker.setPosition(place.geometry.location);
-
-                                        var position = marker.getPosition();
-                                        myLatLng = {
-                                            lat: place.geometry.location.lat(),
-                                            lng: place.geometry.location.lng()
-                                        };
-                                        setLatLng(myLatLng);
-                                        geocodeLatLng(geocoder, map, myLatLng);
-                                    });
-
-                                    addYourLocationButton(map, marker);
-
-                                    // Add default value address from
-                                    if (myLatLng.lat != <?php echo $default_latitude; ?> && myLatLng.lng != <?php echo $default_longitude; ?>) {
-                                        var position = marker.getPosition();
-                                        myLatLng = {
-                                            lat: position.lat(),
-                                            lng: position.lng()
-                                        };
-                                        setgeocodeLatLng(geocoder, map, myLatLng);
-                                    }
-                                }
-
-                                function gm_authFailure() {
-                                    document.getElementsByClassName("error-maps")[0].innerHTML = "API Key Anda invalid. <a href=\"https://www.agenwebsite.com/api-key-google-maps\" target=\"_blank\">Tutorial integrasi Google Maps</a>";
-                                }
-
-                                function addYourLocationButton(map, marker) {
-                                    var controlDiv = document.createElement("div");
-
-                                    var firstChild = document.createElement("button");
-                                    firstChild.style.backgroundColor = "#fff";
-                                    firstChild.style.border = "none";
-                                    firstChild.style.outline = "none";
-                                    firstChild.style.width = "28px";
-                                    firstChild.style.height = "28px";
-                                    firstChild.style.borderRadius = "2px";
-                                    firstChild.style.boxShadow = "0 1px 4px rgba(0,0,0,0.3)";
-                                    firstChild.style.cursor = "pointer";
-                                    firstChild.style.marginRight = "10px";
-                                    firstChild.style.padding = "0px";
-                                    firstChild.type = "button";
-                                    firstChild.title = "Your Location";
-                                    controlDiv.appendChild(firstChild);
-
-                                    var secondChild = document.createElement("div");
-                                    secondChild.style.margin = "5px";
-                                    secondChild.style.width = "18px";
-                                    secondChild.style.height = "18px";
-                                    secondChild.style.backgroundImage = "url(https://maps.gstatic.com/tactile/mylocation/mylocation-sprite-1x.png)";
-                                    secondChild.style.backgroundSize = "180px 18px";
-                                    secondChild.style.backgroundPosition = "0px 0px";
-                                    secondChild.style.backgroundRepeat = "no-repeat";
-                                    secondChild.id = "you_location_img";
-                                    firstChild.appendChild(secondChild);
-
-                                    google.maps.event.addListener(map, "dragend", function () {
-                                        jQuery("#you_location_img").css("background-position", "0px 0px");
-                                    });
-
-                                    firstChild.addEventListener("click", function () {
-                                        var imgX = "0";
-                                        var animationInterval = setInterval(function () {
-                                            if (imgX == "-18") imgX = "0";
-                                            else imgX = "-18";
-                                            jQuery("#you_location_img").css("background-position", imgX + "px 0px");
-                                        }, 500);
-                                        if (navigator.geolocation) {
-                                            navigator.geolocation.getCurrentPosition(function (position) {
-                                                var myLatLng = {
-                                                    lat: position.coords.latitude,
-                                                    lng: position.coords.longitude
+                                    },
+                                    
+                                    closeModal: function() {
+                                        jQuery('#aw-map-modal').fadeOut(300);
+                                        this.modalOpen = false;
+                                        jQuery('#aw-search-results').hide().empty();
+                                    },
+                                    
+                                    initModalMap: function() {
+                                        var self = this;
+                                        var currentLat = jQuery('#position_latitude').val() || <?php echo $default_latitude; ?>;
+                                        var currentLng = jQuery('#position_longitude').val() || <?php echo $default_longitude; ?>;
+                                        var myLatLng = [parseFloat(currentLat), parseFloat(currentLng)];
+                                        
+                                        // Create map
+                                        this.map = L.map('maps').setView(myLatLng, 15);
+                                        
+                                        // Add tile layer based on provider
+                                        <?php if ($tile_provider == 'cartodb') : ?>
+                                        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+                                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                                            maxZoom: 19
+                                        }).addTo(this.map);
+                                        <?php elseif ($tile_provider == 'stamen') : ?>
+                                        L.tileLayer('https://stamen-tiles-{s}.a.ssl.fastly.net/toner/{z}/{x}/{y}.png', {
+                                            attribution: 'Map tiles by <a href="http://stamen.com">Stamen Design</a>, under <a href="http://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>. Data by <a href="http://openstreetmap.org">OpenStreetMap</a>, under <a href="http://www.openstreetmap.org/copyright">ODbL</a>.',
+                                            maxZoom: 19
+                                        }).addTo(this.map);
+                                        <?php else : ?>
+                                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                                            maxZoom: 19
+                                        }).addTo(this.map);
+                                        <?php endif; ?>
+                                        
+                                        // Add draggable marker
+                                        this.marker = L.marker(myLatLng, {draggable: true}).addTo(this.map);
+                                        
+                                        // Get initial address
+                                        this.getAddressFromAPI(myLatLng[0], myLatLng[1]);
+                                        
+                                        // Handle search input
+                                        jQuery('#pac-input').on('input', function() {
+                                            var query = jQuery(this).val();
+                                            if (query.length >= 3) {
+                                                clearTimeout(self.searchTimeout);
+                                                self.searchTimeout = setTimeout(function() {
+                                                    self.searchLocation(query);
+                                                }, 300);
+                                            } else {
+                                                jQuery('#aw-search-results').hide().empty();
+                                            }
+                                        });
+                                        
+                                        // Handle search result selection
+                                        jQuery(document).on('click', '.aw-search-result', function() {
+                                            var lat = parseFloat(jQuery(this).data('lat'));
+                                            var lng = parseFloat(jQuery(this).data('lng'));
+                                            var description = jQuery(this).data('description');
+                                            
+                                            self.map.setView([lat, lng], 17);
+                                            self.marker.setLatLng([lat, lng]);
+                                            jQuery('#pac-input').val(description);
+                                            jQuery('#aw-search-results').hide();
+                                        });
+                                        
+                                        // Map drag event
+                                        this.map.on('drag', function(e) {
+                                            var center = self.map.getCenter();
+                                            self.marker.setLatLng(center);
+                                        });
+                                        
+                                        // Marker drag event
+                                        this.marker.on('dragend', function(e) {
+                                            var position = e.target.getLatLng();
+                                            self.map.setView(position);
+                                        });
+                                        
+                                        // Add location button
+                                        this.addLocationButton();
+                                    },
+                                    
+                                    searchLocation: function(keyword) {
+                                        jQuery('#aw-search-results').html('<div class="aw-search-loading">Searching...</div>').show();
+                                        
+                                        jQuery.ajax({
+                                            url: 'https://api-public.agenwebsite.com/v1/shipping/location-search',
+                                            method: 'POST',
+                                            contentType: 'application/json',
+                                            data: JSON.stringify({ keyword: keyword }),
+                                            success: function(response) {
+                                                if (response.data && response.data.length > 0) {
+                                                    var resultsHtml = '';
+                                                    response.data.forEach(function(location) {
+                                                        resultsHtml += '<div class="aw-search-result" data-lat="' + location.lat + '" data-lng="' + location.lng + '" data-description="' + location.description + '">' +
+                                                            '<div class="aw-search-result-title">' + location.description + '</div>' +
+                                                            '<div class="aw-search-result-address">' + location.formatted_address + '</div>' +
+                                                            '</div>';
+                                                    });
+                                                    jQuery('#aw-search-results').html(resultsHtml);
+                                                } else {
+                                                    jQuery('#aw-search-results').html('<div class="aw-search-loading">No results found</div>');
+                                                }
+                                            },
+                                            error: function() {
+                                                jQuery('#aw-search-results').html('<div class="aw-search-loading">Error searching location</div>');
+                                            }
+                                        });
+                                    },
+                                    
+                                    addLocationButton: function() {
+                                        var self = this;
+                                        
+                                        // Create custom control
+                                        var LocationControl = L.Control.extend({
+                                            options: {
+                                                position: 'bottomright'
+                                            },
+                                            
+                                            onAdd: function(map) {
+                                                var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
+                                                
+                                                container.style.backgroundColor = 'white';
+                                                container.style.width = '40px';
+                                                container.style.height = '40px';
+                                                container.style.cursor = 'pointer';
+                                                container.style.display = 'flex';
+                                                container.style.alignItems = 'center';
+                                                container.style.justifyContent = 'center';
+                                                container.style.borderRadius = '2px';
+                                                container.style.boxShadow = '0 1px 4px rgba(0,0,0,0.3)';
+                                                
+                                                container.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m11-11h-6m-6 0H1"></path></svg>';
+                                                
+                                                container.onclick = function() {
+                                                    if (navigator.geolocation) {
+                                                        navigator.geolocation.getCurrentPosition(function(position) {
+                                                            var latLng = [position.coords.latitude, position.coords.longitude];
+                                                            self.map.setView(latLng, 17);
+                                                            self.marker.setLatLng(latLng);
+                                                        });
+                                                    }
                                                 };
-                                                map.setCenter(myLatLng);
-
-                                                marker.setPosition(myLatLng);
-                                                setLatLng(myLatLng);
-                                                geocodeLatLng(geocoder, map, myLatLng);
-
-                                                clearInterval(animationInterval);
-                                                jQuery("#you_location_img").css("background-position", "-144px 0px");
+                                                
+                                                return container;
+                                            }
+                                        });
+                                        
+                                        this.map.addControl(new LocationControl());
+                                    },
+                                    
+                                    confirmSelection: function() {
+                                        if (!this.marker) return;
+                                        
+                                        var position = this.marker.getLatLng();
+                                        var lat = position.lat;
+                                        var lng = position.lng;
+                                        
+                                        // Update hidden fields
+                                        jQuery('#position_latitude').val(lat);
+                                        jQuery('#position_longitude').val(lng);
+                                        
+                                        // Update display
+                                        this.updateMapDisplay(lat, lng);
+                                        
+                                        // Close modal
+                                        this.closeModal();
+                                        
+                                        // Show success message
+                                        this.showSuccess('Lokasi toko berhasil diperbarui!');
+                                    },
+                                    
+                                    updateMapDisplay: function(lat, lng) {
+                                        var self = this;
+                                        var container = jQuery('#aw-admin-map-container');
+                                        
+                                        // Update container class
+                                        container.removeClass('empty-state').addClass('has-coordinates');
+                                        
+                                        // Create mini map HTML
+                                        var miniMapHtml = '<div class="aw-admin-mini-map" data-lat="' + lat + '" data-lng="' + lng + '">' +
+                                            '<div class="aw-map-canvas" id="admin_mini_map"></div>' +
+                                            '<div class="aw-map-overlay">' +
+                                            '<div class="aw-map-info">' +
+                                            '<span class="dashicons dashicons-location"></span>' +
+                                            '<span class="aw-map-coords">Lat: ' + lat.toFixed(6) + ', Lng: ' + lng.toFixed(6) + '</span>' +
+                                            '</div>' +
+                                            '<button type="button" class="button aw-map-button" id="aw-change-location-btn">' +
+                                            '<span class="dashicons dashicons-location-alt"></span> Ubah Lokasi' +
+                                            '</button>' +
+                                            '</div>' +
+                                            '</div>';
+                                        
+                                        // Replace content
+                                        container.html(miniMapHtml);
+                                        
+                                        // Reinitialize mini map
+                                        setTimeout(function() {
+                                            self.miniMap = null;
+                                            self.initMiniMap(lat, lng);
+                                            
+                                            // Rebind change location button
+                                            jQuery('#aw-change-location-btn').on('click', function() {
+                                                self.openModal();
                                             });
-                                        } else {
-                                            clearInterval(animationInterval);
-                                            jQuery("#you_location_img").css("background-position", "0px 0px");
-                                        }
-                                    });
-
-                                    controlDiv.index = 1;
-                                    map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(controlDiv);
-                                }
-
-                                function addMarker(map, latLng) {
-                                    marker = new google.maps.Marker({
-                                        position: latLng,
-                                        map: map,
-                                        title: "Your Location"
-                                    });
-                                }
-
-                                function setLatLng(latlng) {
-                                    document.getElementById("position_latitude").value = latlng.lat;
-                                    document.getElementById("position_longitude").value = latlng.lng;
-                                }
-
-                                function geocodeLatLng(geocoder, map, latlng) {
-                                    geocoder.geocode({"location": latlng}, function (results, status) {
-                                        if (status === "OK") {
-                                            if (results[0]) {
-                                                var address = results[0].formatted_address;
-                                                document.getElementById("position_address").value = address;
-                                            } else {
-                                                // Map Not Found
-                                            }
-                                        } else {
-                                            // Geocoder error
-                                        }
-                                    });
-                                }
-
-                                // Set geocode name from latitude longitude into element
-                                function setgeocodeLatLng(geocoder, map, latlng) {
-                                    geocoder.geocode({"location": latlng}, function (results, status) {
-                                        if (status === "OK") {
-                                            if (results[0]) {
-                                                var address = results[0].formatted_address;
-
-                                                document.getElementById("position_address").value = address;
-                                            } else {
-                                                // Map Not Found
-                                            }
-                                        } else {
-                                            // Geocoder error
-                                        }
-                                    });
-                                }
-
-                                function selectFirstResult() {
-                                    var firstResult = jQuery(".pac-container .pac-item:first").text();
-
-                                    var geocoder = new google.maps.Geocoder();
-                                    geocoder.geocode({"address": firstResult}, function (results, status) {
-                                        if (status == google.maps.GeocoderStatus.OK) {
-                                            var lat = results[0].geometry.location.lat(),
-                                                lng = results[0].geometry.location.lng(),
-                                                placeName = results[0].address_components[0].long_name,
-                                                latlng = new google.maps.LatLng(lat, lng);
-
-                                            myLatLng = {
-                                                lat: lat,
-                                                lng: lng
-                                            };
-
-                                            map.setCenter(myLatLng);
-                                            marker.setPosition(myLatLng);
-                                            setLatLng(myLatLng);
-                                            geocodeLatLng(geocoder, map, myLatLng);
-                                        }
-                                    });
-                                }
-
-                                function changeMaps(latlng) {
-                                    myLatLng = {
-                                        lat: latlng.lat,
-                                        lng: latlng.lng
-                                    };
-                                    map.setCenter(myLatLng);
-                                    marker.setPosition(map.getCenter());
-                                    geocodeLatLng(geocoder, map, myLatLng);
-                                }
-
-                                jQuery(document).ready(function ($) {
-                                    $("#position_latitude, #position_longitude").change(function () {
-                                        var latlng = {
-                                            lat: parseFloat($("#position_latitude").val()),
-                                            lng: parseFloat($("#position_longitude").val())
-                                        };
-                                        changeMaps(latlng);
-                                    });
-
-                                    $("#position_address").attr("readonly", true);
-                                    $("#position_latitude").attr("readonly", true);
-                                    $("#position_longitude").attr("readonly", true);
+                                        }, 100);
+                                    },
+                                    
+                                    getAddressFromAPI: function(lat, lng) {
+                                        // Optional: Get address from API and update search input
+                                    },
+                                    
+                                    showSuccess: function(message) {
+                                        var successHtml = '<div class="notice notice-success is-dismissible aw-map-notice" style="margin: 10px 0;">' +
+                                            '<p><strong>' + message + '</strong></p>' +
+                                            '</div>';
+                                        
+                                        jQuery('#aw-admin-map-container').before(successHtml);
+                                        
+                                        setTimeout(function() {
+                                            jQuery('.aw-map-notice').fadeOut(300, function() {
+                                                jQuery(this).remove();
+                                            });
+                                        }, 3000);
+                                    }
+                                };
+                                
+                                // Initialize on document ready
+                                jQuery(document).ready(function() {
+                                    AWAdminMap.init();
                                 });
                             </script>
 
-                            <script src="https://maps.googleapis.com/maps/api/js?key=<?php echo $api_key; ?>&amp;callback=initMap&amp;libraries=places&amp;ver=6.7.1"
-                                    id="enqueue-maps-script-js"></script>
+                            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
                         <?php elseif ($line['type'] == 'number' && isset($line['min']) && isset($line['max'])) : ?>
                             <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                     name="agenwebsite_shipping[<?php echo $key; ?>]" type="number"

@@ -32,6 +32,8 @@ if (!class_exists('AWShipping_Settings')) :
             add_action('admin_enqueue_scripts', array($this, 'admin_enqueue'));
             add_action('admin_menu', array($this, 'add_menu_page'));
             add_action('init', array($this, 'default_setting'));
+            // Redirect WC shipping method section to plugin settings page
+            add_action('admin_init', array($this, 'maybe_redirect_wc_settings'));
         }
 
         /**
@@ -68,14 +70,27 @@ if (!class_exists('AWShipping_Settings')) :
                     '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
                     'active_license' => !empty(aw_shipping_license()) ? true : false,
                     'i18n' => array(
-                        'api_testing' => __('Testing API key...', 'agenwebsite-shipping'),
-                        'api_valid' => __('✓ API Key is valid', 'agenwebsite-shipping'),
-                        'api_invalid' => __('✗ API Key is invalid', 'agenwebsite-shipping'),
+                        // Removed old Google Maps API key test strings
                         'preview_updated' => __('Preview updated!', 'agenwebsite-shipping'),
                         'changes_pending' => __('You have unsaved changes', 'agenwebsite-shipping')
                     )
                 );
                 wp_localize_script('aw-shipping-admin', 'aw_shipping', $args);
+            }
+        }
+
+        /**
+         * Redirect WooCommerce shipping section (method) to our main settings page
+         */
+        public function maybe_redirect_wc_settings()
+        {
+            if (!is_admin()) return;
+            $page = $_GET['page'] ?? '';
+            $tab = $_GET['tab'] ?? '';
+            $section = $_GET['section'] ?? '';
+            if ($page === 'wc-settings' && $tab === 'shipping' && $section === 'agenwebsite_shipping') {
+                wp_safe_redirect(admin_url('admin.php?page=agenwebsite_shipping'));
+                exit;
             }
         }
 
@@ -230,7 +245,7 @@ if (!class_exists('AWShipping_Settings')) :
                                 <?php _e('Your checkout page is using WooCommerce Blocks. To ensure compatibility, please install the AgenWebsite Shipping - WooCommerce Blocks Integration plugin.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
-                                <a href="https://www.agenwebsite.com/account/download/" target="_blank" class="button button-primary">
+                                <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="button button-primary">
                                     <?php _e('Download Integration Plugin', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
@@ -260,11 +275,10 @@ if (!class_exists('AWShipping_Settings')) :
                     </div>
 
                     <div class="logo">
-                        <a href="https://www.agenwebsite.com/" target="_blank">
+                        <a href="https://www.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" target="_blank">
                             <img alt="AgenWebsite" id="logo"
                                  src="<?php echo aw_shipping_plugin_url(); ?>/assets/images/logo.png"></a>
                     </div>
-
                     <?php if (!empty($license_code)) : ?>
                         <div id="agenwebsite-status" style="display:block;">
                             <table class="woocommerce_agenwebsite_status_table widefat is-large-screen"
@@ -286,9 +300,8 @@ if (!class_exists('AWShipping_Settings')) :
                                     <td colspan="3">
                                         <div class="modification-inline">
                                             <span class="mod-icon">🚀</span>
-                                            <span class="mod-text">Butuh modifikasi plugin, integrasi payment gateway, atau custom shipping? Tim developer kami siap membantu wujudkan kebutuhan toko online Anda!</span>
-                                            <span class="mod-price">Mulai Rp 100rb</span>
-                                            <a href="https://support.agenwebsite.com" target="_blank" class="mod-link">Konsultasi Gratis →</a>
+                                            <span class="mod-text">Butuh modifikasi ecommerce, pembuatan fitur baru, atau custom shipping? Tim developer kami siap membantu wujudkan kebutuhan toko online Anda!</span>
+                                            <a href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=settings-consult" target="_blank" class="mod-link">Konsultasi Sekarang →</a>
                                         </div>
                                     </td>
                                 </tr>
@@ -328,6 +341,9 @@ if (!class_exists('AWShipping_Settings')) :
                             Ongkir</a>
                         <a class="nav-tab premium-version <?php echo($tab == 'tracking' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">Tracking</a>
+                        <a class="nav-tab <?php echo($tab == 'integration' ? 'nav-tab-active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=integration'); ?>">Integration</a>
+                        <a class="nav-tab" href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" target="_blank">Support</a>
                     </div>
 
                     <div class="agenwebsite-shipping-settings">
@@ -358,6 +374,8 @@ if (!class_exists('AWShipping_Settings')) :
                             $options = $this->get_general_options('tracking');
                             $is_premium = true;
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                        elseif ($tab === 'integration') :
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-integration.php';
                         endif;
                         ?>
                     </div>
@@ -794,72 +812,22 @@ if (!class_exists('AWShipping_Settings')) :
                         'description' => 'Configure pricing and availability for each courier service'
                     ],
 
-                    // Google Maps Configuration Section
+                    // Maps Configuration Section
                     'instant_maps_title' => [
                         'id' => 'instant_maps_title',
-                        'title' => 'Google Maps Configuration',
+                        'title' => 'Maps Configuration',
                         'type' => 'title',
-                        'description' => 'Configure Google Maps integration for distance calculation, location services, and pinpoint selector'
+                        'description' => 'Configure open source maps integration for location services and pinpoint selector'
                     ],
-                    'google_maps_language' => [
-                        'id' => 'google_maps_language',
-                        'title' => 'Maps Language',
+                    'maps_tile_provider' => [
+                        'id' => 'maps_tile_provider',
+                        'title' => 'Map Tile Provider',
                         'type' => 'select',
-                        'default' => 'id',
+                        'default' => 'openstreetmap',
                         'options' => [
-                            'id' => 'Indonesian',
-                            'en' => 'English',
-                            'ms' => 'Malay',
-                            'th' => 'Thai',
-                            'vi' => 'Vietnamese'
+                            'openstreetmap' => 'OpenStreetMap (Default)',
                         ],
-                        'description' => 'Choose the language for Google Maps interface and place names'
-                    ],
-                    'google_maps_region' => [
-                        'id' => 'google_maps_region',
-                        'title' => 'Maps Region',
-                        'type' => 'select',
-                        'default' => 'ID',
-                        'options' => [
-                            'ID' => 'Indonesia',
-                            'MY' => 'Malaysia',
-                            'SG' => 'Singapore',
-                            'TH' => 'Thailand',
-                            'VN' => 'Vietnam'
-                        ],
-                        'description' => 'Set the region for Google Maps to prioritize local results'
-                    ],
-                    'google_maps_zoom_level' => [
-                        'id' => 'google_maps_zoom_level',
-                        'title' => 'Default Zoom Level',
-                        'type' => 'number',
-                        'default' => '15',
-                        'description' => 'Set the default zoom level for Google Maps (1-20, where 20 is closest)',
-                        'min' => 1,
-                        'max' => 20
-                    ],
-                    'google_maps_restrict_country' => [
-                        'id' => 'google_maps_restrict_country',
-                        'title' => 'Restrict to Country',
-                        'type' => 'checkbox',
-                        'label' => 'Restrict autocomplete results to selected region only',
-                        'default' => 'yes',
-                        'description' => 'When enabled, location search will only show results from the selected region'
-                    ],
-                    'google_maps_api_key' => [
-                        'id' => 'google_maps_api_key',
-                        'title' => 'Google Maps API Key',
-                        'type' => 'text',
-                        'default' => '',
-                        'description' => 'Enter your Google Maps API key for distance and duration calculation. <a href="https://developers.google.com/maps/documentation/javascript/get-api-key" target="_blank">Get API Key</a> <span class="error-maps"></span>',
-                        'placeholder' => 'AIzaSyD4iE_8e4J3K3K3K3K3K3K3K3K3K3K',
-                        'required' => true
-                    ],
-                    'google_maps_test' => [
-                        'id' => 'google_maps_test',
-                        'title' => 'Test API Key',
-                        'type' => 'test_button',
-                        'description' => 'Click to validate your Google Maps API key'
+                        'description' => 'Choose the map tile provider for visual appearance'
                     ],
                     'position_latitude' => [
                         'id' => 'position_latitude',
@@ -877,139 +845,13 @@ if (!class_exists('AWShipping_Settings')) :
                         'description' => 'Your store longitude coordinate (automatically filled when using map below)',
                         'readonly' => true
                     ],
-                    'position_address' => [
-                        'id' => 'position_address',
-                        'title' => 'Store Address',
-                        'type' => 'text',
-                        'default' => '',
-                        'description' => 'Your store address (automatically filled when using map below)',
-                        'readonly' => true
-                    ],
                     'google_maps' => [
                         'id' => 'google_maps',
                         'title' => 'Interactive Map',
                         'type' => 'google_maps',
-                        'description' => 'Click on the map or use the search box to set your store location. This will automatically update the coordinates above.'
-                    ],
-                    'google_maps_help' => [
-                        'id' => 'google_maps_help',
-                        'title' => 'Google Maps Help',
-                        'type' => 'help_section',
-                        'description' => '<div class="maps-help-section">
-                            <h4>🗺️ Setting up Google Maps</h4>
-                            <ol>
-                                <li><strong>Get API Key:</strong> Visit <a href="https://developers.google.com/maps/documentation/javascript/get-api-key" target="_blank">Google Cloud Console</a> to create an API key</li>
-                                <li><strong>Enable APIs:</strong> Make sure to enable Maps JavaScript API, Places API, and Geocoding API</li>
-                                <li><strong>Set Restrictions:</strong> Add domain restrictions for security (optional but recommended)</li>
-                                <li><strong>Test Configuration:</strong> Use the "Test API Key" button above to verify your setup</li>
-                            </ol>
-                            <p><strong>📍 Tips for better accuracy:</strong></p>
-                            <ul>
-                                <li>Use the search box to find your exact location</li>
-                                <li>Click "Your Location" button to use GPS coordinates</li>
-                                <li>Drag the map to fine-tune the marker position</li>
-                                <li>The address field will auto-update based on marker position</li>
-                            </ul>
-                        </div>'
+                        'description' => 'Click on the map or use the search box to set your store location. This will automatically update the coordinates above. <br><small>📍 Powered by OpenStreetMap - no API key required!</small>'
                     ],
 
-                    // UI Customization Section
-                    'instant_ui_title' => [
-                        'id' => 'instant_ui_title',
-                        'title' => 'UI Customization',
-                        'type' => 'title',
-                        'description' => 'Customize the appearance of instant courier interface and pinpoint selector on the frontend'
-                    ],
-                    'pinpoint_primary_color' => [
-                        'id' => 'pinpoint_primary_color',
-                        'title' => 'Pinpoint Selector Primary Color',
-                        'type' => 'color',
-                        'default' => '#2271b1',
-                        'description' => 'Choose the primary color for pinpoint location selector interface',
-                        'preview' => true
-                    ],
-                    'pinpoint_button_style' => [
-                        'id' => 'pinpoint_button_style',
-                        'title' => 'Pinpoint Button Style',
-                        'type' => 'select',
-                        'default' => 'rounded',
-                        'options' => [
-                            'rounded' => 'Rounded (Default)',
-                            'square' => 'Square',
-                            'pill' => 'Pill (Fully Rounded)',
-                            'modern' => 'Modern (Soft Shadow)',
-                            'minimal' => 'Minimal (No Border)'
-                        ],
-                        'description' => 'Select the button style for pinpoint location selector',
-                        'preview' => true
-                    ],
-                    'pinpoint_modal_size' => [
-                        'id' => 'pinpoint_modal_size',
-                        'title' => 'Pinpoint Modal Size',
-                        'type' => 'select',
-                        'default' => 'medium',
-                        'options' => [
-                            'small' => 'Small (400px)',
-                            'medium' => 'Medium (600px)',
-                            'large' => 'Large (800px)',
-                            'fullscreen' => 'Fullscreen (90% viewport)'
-                        ],
-                        'description' => 'Choose the size of pinpoint location selector modal',
-                        'preview' => true
-                    ],
-                    'pinpoint_enable_animations' => [
-                        'id' => 'pinpoint_enable_animations',
-                        'title' => 'Enable Animations',
-                        'type' => 'checkbox',
-                        'label' => 'Enable smooth animations for pinpoint selector interface',
-                        'default' => 'yes',
-                        'description' => 'Turn on CSS animations for better user experience when opening/closing modals'
-                    ],
-                    'instant_primary_color' => [
-                        'id' => 'instant_primary_color',
-                        'title' => 'Primary Color',
-                        'type' => 'color',
-                        'default' => '#2271b1',
-                        'description' => 'Choose the primary color for instant courier modals and buttons',
-                        'preview' => true
-                    ],
-                    'instant_button_style' => [
-                        'id' => 'instant_button_style',
-                        'title' => 'Button Style',
-                        'type' => 'select',
-                        'default' => 'rounded',
-                        'options' => [
-                            'rounded' => 'Rounded (Default)',
-                            'square' => 'Square',
-                            'pill' => 'Pill (Fully Rounded)'
-                        ],
-                        'description' => 'Select the button style for instant courier interface',
-                        'preview' => true
-                    ],
-                    'instant_enable_animations' => [
-                        'id' => 'instant_enable_animations',
-                        'title' => 'Enable Animations',
-                        'type' => 'checkbox',
-                        'label' => 'Enable smooth animations for instant courier interface',
-                        'default' => 'yes',
-                        'description' => 'Turn on CSS animations for better user experience'
-                    ],
-                    'instant_custom_css' => [
-                        'id' => 'instant_custom_css',
-                        'title' => 'Custom CSS',
-                        'type' => 'textarea',
-                        'default' => '',
-                        'description' => 'Add custom CSS for advanced styling of instant courier interface. Use <code>.aw-instant-courier</code> as base selector.',
-                        'placeholder' => '.aw-instant-courier .button {\n    /* Your custom styles here */\n}'
-                    ],
-                    'pinpoint_custom_css' => [
-                        'id' => 'pinpoint_custom_css',
-                        'title' => 'Pinpoint Custom CSS',
-                        'type' => 'textarea',
-                        'default' => '',
-                        'description' => 'Add custom CSS for advanced styling of pinpoint selector interface. Use <code>.aw-pinpoint-selector</code> as base selector.',
-                        'placeholder' => '.aw-pinpoint-selector .modal {\n    /* Your custom styles here */\n}'
-                    ],
                 ];
             } elseif ($type == 'international') {
                 $options = [
@@ -1128,10 +970,6 @@ if (!class_exists('AWShipping_Settings')) :
         private function validate_and_sanitize_options($options)
         {
             // Sanitize text fields
-            if (isset($options['google_maps_api_key'])) {
-                $options['google_maps_api_key'] = sanitize_text_field($options['google_maps_api_key']);
-            }
-
             if (isset($options['position_latitude'])) {
                 $options['position_latitude'] = sanitize_text_field($options['position_latitude']);
             }
@@ -1140,28 +978,9 @@ if (!class_exists('AWShipping_Settings')) :
                 $options['position_longitude'] = sanitize_text_field($options['position_longitude']);
             }
 
-            if (isset($options['position_address'])) {
-                $options['position_address'] = sanitize_textarea_field($options['position_address']);
-            }
-
-            // Sanitize color pickers
-            $color_fields = ['instant_primary_color', 'pinpoint_primary_color'];
-            foreach ($color_fields as $color_field) {
-                if (isset($options[$color_field])) {
-                    $options[$color_field] = sanitize_hex_color($options[$color_field]);
-                    if (!$options[$color_field]) {
-                        $options[$color_field] = '#2271b1'; // Default color
-                    }
-                }
-            }
-
             // Validate select options
             $select_validations = [
-                'instant_button_style' => ['rounded', 'square', 'pill'],
-                'pinpoint_button_style' => ['rounded', 'square', 'pill', 'modern', 'minimal'],
-                'pinpoint_modal_size' => ['small', 'medium', 'large', 'fullscreen'],
-                'google_maps_language' => ['id', 'en', 'ms', 'th', 'vi'],
-                'google_maps_region' => ['ID', 'MY', 'SG', 'TH', 'VN']
+                'maps_tile_provider' => ['openstreetmap', 'cartodb', 'stamen']
             ];
 
             foreach ($select_validations as $field => $valid_values) {
@@ -1170,33 +989,9 @@ if (!class_exists('AWShipping_Settings')) :
                 }
             }
 
-            // Validate numeric fields
-            if (isset($options['pinpoint_map_height'])) {
-                $options['pinpoint_map_height'] = max(250, intval($options['pinpoint_map_height']));
-            }
-
-            if (isset($options['google_maps_zoom_level'])) {
-                $options['google_maps_zoom_level'] = max(1, min(20, intval($options['google_maps_zoom_level'])));
-            }
-
-            // Sanitize custom CSS (allow CSS but strip dangerous content)
-            $css_fields = ['instant_custom_css', 'pinpoint_custom_css'];
-            foreach ($css_fields as $css_field) {
-                if (isset($options[$css_field])) {
-                    // Allow CSS but remove script tags and javascript: protocols
-                    $options[$css_field] = preg_replace('/<script[^>]*>.*?<\/script>/is', '', $options[$css_field]);
-                    $options[$css_field] = preg_replace('/javascript:/i', '', $options[$css_field]);
-                    $options[$css_field] = preg_replace('/vbscript:/i', '', $options[$css_field]);
-                    $options[$css_field] = preg_replace('/onload=/i', '', $options[$css_field]);
-                }
-            }
-
             // Validate checkboxes
             $checkbox_fields = [
-                'instant_enable',
-                'instant_enable_animations',
-                'pinpoint_enable_animations',
-                'google_maps_restrict_country'
+                'instant_enable'
             ];
             foreach ($checkbox_fields as $field) {
                 if (isset($options[$field])) {

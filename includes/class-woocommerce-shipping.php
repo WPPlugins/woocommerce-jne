@@ -80,7 +80,7 @@ class AWShipping_Main extends WC_Shipping_Method
         $method = $is_blocks_checkout ? 'zipcode' : '';
 
         $api_cost = [];
-        if ($country == 'ID') {
+        if ($country == 'ID' && (( !empty($city) && !empty($district) ) || !empty($zipcode))) {
             $api_cost = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
         }
 

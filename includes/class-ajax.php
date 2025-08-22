@@ -57,8 +57,15 @@ if (!class_exists('AWShipping_Ajax')):
 
                 $api = new AWShipping_Api();
 
+                // Capture context params to inform API about most accessed section
+                $context_page = sanitize_text_field($_POST['page'] ?? '');
+                $context_tab  = sanitize_text_field($_POST['tab'] ?? '');
+
                 $body = [
-                    'license' => $license
+                    'license' => $license,
+                    // Context for analytics
+                    'ref_page' => $context_page,
+                    'ref_tab'  => $context_tab,
                 ];
 
                 $response = $api->remote_post('license', [], $body);

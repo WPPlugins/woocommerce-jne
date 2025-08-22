@@ -31,7 +31,7 @@ if (!class_exists('AWShipping_Tracking')) :
             add_filter('wc_order_statuses', array(&$this, 'add_shipped_status'));
 
             add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts'], 10);
-            add_action('woocommerce_view_order', array(&$this, 'view_order'));
+            add_action('woocommerce_order_details_after_order_table', array(&$this, 'view_order'));
         }
 
         public function add_meta_box($post_type)
@@ -102,7 +102,7 @@ if (!class_exists('AWShipping_Tracking')) :
                 echo '<div class="aw-premium-content">';
                 echo '<h4>Premium Feature</h4>';
                 echo '<p>Package tracking is available in the <strong>PRO version</strong>. Upgrade to unlock advanced tracking capabilities and provide better customer experience.</p>';
-                echo '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank" class="button button-primary button-small">Upgrade to PRO</a>';
+                echo '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=tracking-upgrade-button" target="_blank" class="button button-primary button-small">Upgrade to PRO</a>';
                 echo '</div>';
                 echo '</div>';
                 return;
@@ -191,14 +191,15 @@ if (!class_exists('AWShipping_Tracking')) :
             }
         }
 
-        public function view_order($order_id)
+        public function view_order($order)
         {
-            $this->display_tracking_info($order_id, true);
+            $this->display_tracking_info($order, true);
         }
 
-        public function display_tracking_info($orderid, $show_tracking = false, $to_email = false)
+        public function display_tracking_info($order, $show_tracking = false, $to_email = false)
         {
-            $tracking_number = get_post_meta($orderid, $this->tracking_meta, TRUE);
+            $orderid = is_object($order) ? $order->get_id() : $order;
+            $tracking_number = get_post_meta($order->id, $this->tracking_meta, TRUE);
 
             // check if tracking number is empty
             if (!$tracking_number) return;
@@ -212,7 +213,7 @@ if (!class_exists('AWShipping_Tracking')) :
                 echo '<div class="aw-premium-icon">🔒</div>';
                 echo '<div class="aw-premium-text">';
                 echo '<h4>Tracking Available in PRO</h4>';
-                echo '<p>Package tracking is a premium feature. <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank">Upgrade to PRO</a> to unlock advanced tracking capabilities.</p>';
+                echo '<p>Package tracking is a premium feature. <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=tracking-inline-upgrade" target="_blank">Upgrade to PRO</a> to unlock advanced tracking capabilities.</p>';
                 echo '</div>';
                 echo '</div>';
                 return;
@@ -222,7 +223,6 @@ if (!class_exists('AWShipping_Tracking')) :
 
             $message = $tracking_option['tracking_message'];
 
-            $order = wc_get_order($orderid);
             $tracking_name = $order->get_shipping_method();
             $order_shipping_methods = $order->get_shipping_methods();
             $shipping_method = @array_shift($order_shipping_methods);

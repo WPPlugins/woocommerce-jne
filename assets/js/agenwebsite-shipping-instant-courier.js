@@ -3,24 +3,28 @@
  *
  * @package AgenWebsite Shipping
  * @since 1.0.0
+ * @updated 2.1.13 - Combined with Leaflet implementation
  */
 
-(function($) {
+(function ($) {
     'use strict';
 
     /**
-     * AgenWebsite Instant Courier Module
+     * AgenWebsite Instant Courier Module - Open Source Maps Version
      */
     const AWInstantCourier = {
         // Module properties
         map: null,
         marker: null,
-        geocoder: null,
         defaultLat: -6.1753917,
         defaultLng: 106.8271533,
         currentLatLng: null,
-        autocomplete: null,
         isInitialized: false,
+        searchTimeout: null,
+        customIcon: null,
+        previousSearchValue: '',
+        searchActionPerformed: false,
+        currentFieldId: null,
 
         // Loading states
         loadingStates: {
@@ -35,9 +39,9 @@
         /**
          * Initialize the module
          */
-        init: function() {
+        init: function () {
             if (typeof aw_shipping === 'undefined' || typeof aw_shipping_instant === 'undefined') {
-                console.error('AgenWebsite Shipping: Required localized data not found');
+                /* debug log removed */
                 return false;
             }
 
@@ -51,12 +55,13 @@
             this.applyConfiguration();
             this.bindEvents();
             this.setupBillingField();
+            this.initializeMiniMaps();
         },
 
         /**
          * Apply configuration settings from PHP
          */
-        applyConfiguration: function() {
+        applyConfiguration: function () {
             if (typeof aw_shipping_instant === 'undefined') return;
 
             // Get settings with defaults
@@ -95,7 +100,7 @@
         /**
          * Darken a hex color by a percentage
          */
-        darkenColor: function(hex, percent) {
+        darkenColor: function (hex, percent) {
             // Remove # if present
             hex = hex.replace('#', '');
 
@@ -119,7 +124,7 @@
         /**
          * Loading State Management
          */
-        showLoading: function(container, type = 'spinner', text = '') {
+        showLoading: function (container, type = 'spinner', text = '') {
             const $container = $(container);
             if ($container.length === 0) return;
 
@@ -164,7 +169,7 @@
             $container.css('position', 'relative').append(loadingHtml);
         },
 
-        hideLoading: function(container) {
+        hideLoading: function (container) {
             const $container = $(container);
             const $overlay = $container.find('.aw-loading-overlay');
 
@@ -176,14 +181,14 @@
             }
         },
 
-        showButtonLoading: function(button, originalText) {
+        showButtonLoading: function (button, originalText) {
             const $button = $(button);
             $button.addClass('aw-btn-loading')
                 .attr('disabled', true)
                 .data('original-text', originalText || $button.text());
         },
 
-        hideButtonLoading: function(button) {
+        hideButtonLoading: function (button) {
             const $button = $(button);
             const originalText = $button.data('original-text');
 
@@ -195,7 +200,7 @@
             }
         },
 
-        showError: function(message, container = null, autoHide = true) {
+        showError: function (message, container = null, autoHide = true) {
             const errorColor = '#c33';
             const errorHtml = `
                 <div class="aw-error-message aw-error-shake" style="
@@ -226,14 +231,14 @@
 
             if (autoHide) {
                 setTimeout(() => {
-                    $('.aw-error-message').fadeOut(300, function() {
+                    $('.aw-error-message').fadeOut(300, function () {
                         $(this).remove();
                     });
                 }, 5000);
             }
         },
 
-        showSuccess: function(message, container = null) {
+        showSuccess: function (message, container = null) {
             const successHtml = `
                 <div class="aw-success-message aw-success-checkmark" style="
                     background: #efe;
@@ -257,7 +262,7 @@
             }
 
             setTimeout(() => {
-                $('.aw-success-message').fadeOut(300, function() {
+                $('.aw-success-message').fadeOut(300, function () {
                     $(this).remove();
                 });
             }, 3000);
@@ -266,13 +271,12 @@
         /**
          * Setup billing pinpoint field
          */
-        setupBillingField: function() {
-            $('#agenwebsite_billing_pinpoint').attr('readonly', 'readonly');
+        setupBillingField: function () {
+            // Setup for the new map display
+            this.setupMapFields();
 
-            // Add label address span if not exists
-            if ($('#label_address').length === 0) {
-                $('#agenwebsite_billing_pinpoint_field').append('<span id="label_address"></span>');
-            }
+            // Fix WooCommerce form reordering issue
+            this.fixMapDisplayPosition();
 
             // Set initial address if coordinates exist
             const fieldValue = $('#agenwebsite_billing_pinpoint').val();
@@ -282,32 +286,188 @@
                     lat: parseFloat(lat),
                     lng: parseFloat(lng)
                 };
-                $('#label_address').text('Loading address...');
-                this.setAddressFromCoordinates(this.currentLatLng);
+
+                // Initialize mini maps for fields with coordinates
+                this.initializeMiniMaps();
+            }
+        },
+
+        /**
+         * Fix map display position after WooCommerce reorders form
+         */
+        fixMapDisplayPosition: function () {
+            const self = this;
+
+            // Function to move map displays to bottom of their fields
+            const moveMapDisplays = function () {
+                $('.aw-map-field').each(function () {
+                    const $field = $(this);
+                    const fieldId = $field.attr('id');
+                    const $display = $('#' + fieldId.replace('_field', '_display'));
+
+                    // Check if display exists and is not already inside the field
+                    if ($display.length && !$field.find($display).length) {
+                        // Move display to bottom of field
+                        $field.append($display);
+                    }
+                });
+            };
+
+            // Execute immediately
+            moveMapDisplays();
+
+            // Also execute after WooCommerce updates
+            $(document.body).on('updated_checkout', function () {
+                setTimeout(moveMapDisplays, 100);
+            });
+
+            // Execute on checkout init
+            $(document.body).on('init_checkout', function () {
+                setTimeout(moveMapDisplays, 100);
+            });
+
+            // Execute after any AJAX completion that might reorder fields
+            $(document).ajaxComplete(function (event, xhr, settings) {
+                if (settings.url && settings.url.includes('wc-ajax')) {
+                    setTimeout(moveMapDisplays, 100);
+                }
+            });
+        },
+
+        /**
+         * Setup map field interactions
+         */
+        setupMapFields: function () {
+            const self = this;
+
+            // Initialize all map fields
+            $('.aw-map-display').each(function () {
+                const fieldId = $(this).attr('id');
+                const $display = $('#' + fieldId.replace('_field', '_display'));
+
+                // Add click handler to the entire map display area
+                $display.on('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    // Set which field is being edited
+                    self.currentFieldId = fieldId.replace('_field', '');
+                    self.openModal();
+                });
+            });
+        },
+
+        /**
+         * Initialize mini maps for fields with coordinates
+         */
+        initializeMiniMaps: function () {
+            const self = this;
+
+            $('.aw-mini-map').each(function () {
+                const $miniMap = $(this);
+                const lat = parseFloat($miniMap.data('lat'));
+                const lng = parseFloat($miniMap.data('lng'));
+                const mapId = $miniMap.find('.aw-map-canvas').attr('id');
+
+                if (!isNaN(lat) && !isNaN(lng) && mapId) {
+                    // Check if map already exists
+                    if ($miniMap.data('leaflet-map')) {
+                        return; // Skip if already initialized
+                    }
+
+                    // Create mini map
+                    const miniMap = L.map(mapId, {
+                        center: [lat, lng],
+                        zoom: 15,
+                        zoomControl: false,
+                        attributionControl: false,
+                        dragging: false,
+                        touchZoom: false,
+                        doubleClickZoom: false,
+                        scrollWheelZoom: false,
+                        boxZoom: false,
+                        keyboard: false
+                    });
+
+                    // Add tile layer
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19
+                    }).addTo(miniMap);
+
+                    // Add marker
+                    const customIcon = L.icon({
+                        iconUrl: aw_shipping_instant.marker_image_url,
+                        iconSize: [25, 35],
+                        iconAnchor: [12, 35]
+                    });
+
+                    L.marker([lat, lng], {
+                        icon: customIcon
+                    }).addTo(miniMap);
+
+                    // Store map reference
+                    $miniMap.data('leaflet-map', miniMap);
+                }
+            });
+
+            // move the .aw-map-display element to the bottom of the field closest .aw-map-field
+            $('.aw-map-display').each(function () {
+                const $display = $(this);
+                const fieldId = $display.attr('id');
+                const $field = $('#' + fieldId.replace('_display', ''));
+                if ($field.length && !$field.find($display).length) {
+                    $field.append($display);
+                }
+            });
+        },
+
+        /**
+         * Update field address display
+         */
+        updateFieldAddress: function (fieldId, latLng) {
+            const self = this;
+            const $addressDisplay = $('#' + fieldId + '_address');
+
+            if ($addressDisplay.length) {
+                $addressDisplay.html('<span class="aw-loading-text">Memuat alamat...</span>');
+
+                $.ajax({
+                    url: 'https://api-public.agenwebsite.com/v1/shipping/data',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        latlng: latLng.lat + ',' + latLng.lng
+                    }),
+                    success: function (response) {
+                        if (response.data && response.data.length > 0) {
+                            const address = response.data[0].formatted_address;
+                            $addressDisplay.html('<i class="dashicons dashicons-location-alt"></i> ' + address);
+                        } else {
+                            $addressDisplay.html('<i class="dashicons dashicons-warning"></i> Alamat tidak ditemukan');
+                        }
+                    },
+                    error: function () {
+                        $addressDisplay.html('<i class="dashicons dashicons-warning"></i> Gagal memuat alamat');
+                    }
+                });
             }
         },
 
         /**
          * Bind all event handlers
          */
-        bindEvents: function() {
+        bindEvents: function () {
             const self = this;
 
-            // Pinpoint field click - open modal
-            $('#agenwebsite_billing_pinpoint').click(function() {
-                self.openModal();
-                return false;
-            });
-
             // Modal close button
-            $(document).on('click', '.modal-instant-courier-close', function(e) {
+            $(document).on('click', '.modal-instant-courier-close', function (e) {
                 e.preventDefault();
                 self.closeModal();
                 return false;
             });
 
             // Click outside modal to close
-            $(document).on('click', '#modal_aw_instant_courier_close', function(e) {
+            $(document).on('click', '#modal_aw_instant_courier_close', function (e) {
                 if (e.target.id === 'modal_aw_instant_courier_close') {
                     self.closeModal();
                     return false;
@@ -315,222 +475,347 @@
             });
 
             // Pinpoint selection button
-            $(document).on('click', '#button_pinpoint_instant_courier', function(e) {
+            $(document).on('click', '#button_pinpoint_instant_courier', function (e) {
                 e.preventDefault();
                 self.selectPinpoint();
                 return false;
             });
 
-            // Search box events
-            $(document).on('focus', '#pac-input', function() {
-                const $this = $(this);
-                $this.data('defaultText', $this.val());
-                $this.val('');
+            // Search box focus event - store current value
+            $(document).on('focus', '#pac-input', function () {
+                self.previousSearchValue = $(this).val();
+                self.searchActionPerformed = false;
             });
 
-            $(document).on('blur', '#pac-input', function() {
-                const $this = $(this);
-                const defaultText = $this.data('defaultText');
-                if (!$this.val() && defaultText) {
-                    $this.val(defaultText);
+            // Search box blur event - restore previous value if nothing happened
+            $(document).on('blur', '#pac-input', function () {
+                const currentValue = $(this).val().trim();
+
+                // If input is empty and no action was performed, restore previous value
+                if (currentValue === '' && !self.searchActionPerformed && self.previousSearchValue) {
+                    $(this).val(self.previousSearchValue);
                 }
             });
 
+            // Search box events
+            $(document).on('input', '#pac-input', function () {
+                const query = $(this).val();
+                if (query.length >= 3) {
+                    clearTimeout(self.searchTimeout);
+                    self.searchTimeout = setTimeout(() => {
+                        self.searchLocation(query);
+                        self.searchActionPerformed = true;
+                    }, 300);
+                } else {
+                    self.hideSearchResults();
+                }
+            });
+
+            // Handle search result selection
+            $(document).on('click', '.aw-search-result', function () {
+                const lat = parseFloat($(this).data('lat'));
+                const lng = parseFloat($(this).data('lng'));
+                const description = $(this).data('description');
+
+                self.map.setView([lat, lng], 17);
+                self.marker.setLatLng([lat, lng]);
+                $('#pac-input').val(description);
+                self.hideSearchResults();
+                self.searchActionPerformed = true;
+
+                // Get address from API
+                self.getAddressFromAPI({ lat: lat, lng: lng });
+            });
+
             // Handle enter key in search box
-            $(document).on('keydown', '#pac-input', function(e) {
+            $(document).on('keydown', '#pac-input', function (e) {
                 if (e.keyCode === 13) {
                     e.preventDefault();
-                    self.selectFirstSearchResult();
+                    const $firstResult = $('.aw-search-result:first');
+                    if ($firstResult.length > 0) {
+                        $firstResult.click();
+                        self.searchActionPerformed = true;
+                    }
                     return false;
                 }
             });
         },
 
         /**
-         * Initialize Google Maps
+         * Initialize Leaflet Map
          */
-        initMap: function() {
+        initMap: function () {
             try {
-                const myLatLng = {
-                    lat: this.currentLatLng ? this.currentLatLng.lat : this.defaultLat,
-                    lng: this.currentLatLng ? this.currentLatLng.lng : this.defaultLng
-                };
+                const myLatLng = [
+                    this.currentLatLng ? this.currentLatLng.lat : this.defaultLat,
+                    this.currentLatLng ? this.currentLatLng.lng : this.defaultLng
+                ];
 
                 // Create map instance
-                this.map = new google.maps.Map(document.getElementById('instant_maps'), {
+                this.map = L.map('instant_maps', {
                     center: myLatLng,
                     zoom: 15,
-                    mapTypeControl: false,
-                    fullscreenControl: false,
-                    streetViewControl: false,
-                    gestureHandling: 'greedy'
+                    zoomControl: true,
+                    attributionControl: false
                 });
 
-                // Initialize geocoder
-                this.geocoder = new google.maps.Geocoder();
+                // Add OpenStreetMap tile layer
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(this.map);
 
-                // Add marker
-                this.addMarker(myLatLng);
+                // Create custom icon
+                this.customIcon = L.icon({
+                    iconUrl: aw_shipping_instant.marker_image_url,
+                    iconSize: [37, 52],
+                    iconAnchor: [18, 52],
+                    popupAnchor: [0, -52]
+                });
 
-                // Get initial address
-                this.geocodeLatLng(myLatLng);
+                // Add draggable marker
+                this.marker = L.marker(myLatLng, {
+                    draggable: true,
+                    icon: this.customIcon
+                }).addTo(this.map);
 
-                // Setup search box with autocomplete
-                this.setupSearchBox();
+                // Add search container if not exists
+                if ($('#aw-search-results').length === 0) {
+                    $('#pac-input').after('<div id="aw-search-results" class="aw-search-results"></div>');
+                }
 
                 // Add device location button
                 this.addLocationButton();
 
-                // Check for user's current location
-                this.checkUserLocation(myLatLng);
-
                 // Add map drag event listener
-                this.map.addListener('drag', () => {
-                    this.marker.setPosition(this.map.getCenter());
-                    const position = this.marker.getPosition();
-                    const latLng = {
-                        lat: position.lat(),
-                        lng: position.lng()
-                    };
-                    this.geocodeLatLng(latLng);
+                this.map.on('drag', () => {
+                    const center = this.map.getCenter();
+                    this.marker.setLatLng([center.lat, center.lng]);
+                });
+
+                // Add map dragend event listener
+                this.map.on('dragend', () => {
+                    this.searchActionPerformed = true;
                 });
 
                 this.isInitialized = true;
 
             } catch (error) {
-                console.error('AgenWebsite Shipping: Error initializing map', error);
+                /* debug log removed */
                 this.showError('Failed to initialize map. Please check your internet connection.');
             }
         },
 
         /**
-         * Setup search box with autocomplete
+         * Search location using API
          */
-        setupSearchBox: function() {
-            const input = document.getElementById('pac-input');
+        searchLocation: function (keyword) {
+            const self = this;
 
-            this.autocomplete = new google.maps.places.Autocomplete(input);
-            this.autocomplete.setComponentRestrictions({ country: ['id'] });
+            // Show loading in search results
+            $('#aw-search-results').html('<div class="aw-search-loading">Searching...</div>').show();
 
-            // Place changed event
-            this.autocomplete.addListener('place_changed', () => {
-                const place = this.autocomplete.getPlace();
-
-                if (!place.geometry) {
-                    console.warn('No geometry found for selected place');
-                    return;
+            $.ajax({
+                url: 'https://api-public.agenwebsite.com/v1/shipping/location-search',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyword: keyword }),
+                success: function (response) {
+                    if (response.data && response.data.length > 0) {
+                        let resultsHtml = '';
+                        response.data.forEach(function (location) {
+                            resultsHtml += `
+                                <div class="aw-search-result" 
+                                     data-lat="${location.lat}" 
+                                     data-lng="${location.lng}"
+                                     data-description="${location.description}">
+                                    <div class="aw-search-result-title">${location.description}</div>
+                                    <div class="aw-search-result-address">${location.formatted_address}</div>
+                                </div>
+                            `;
+                        });
+                        $('#aw-search-results').html(resultsHtml);
+                    } else {
+                        $('#aw-search-results').html('<div class="aw-search-no-results">No results found</div>');
+                    }
+                },
+                error: function () {
+                    $('#aw-search-results').html('<div class="aw-search-error">Error searching location</div>');
                 }
-
-                const latLng = {
-                    lat: place.geometry.location.lat(),
-                    lng: place.geometry.location.lng()
-                };
-
-                this.map.setCenter(place.geometry.location);
-                this.marker.setPosition(place.geometry.location);
-                this.geocodeLatLng(latLng);
             });
         },
 
         /**
-         * Add marker to map
+         * Hide search results
          */
-        addMarker: function(latLng) {
-            this.marker = new google.maps.Marker({
-                position: latLng,
-                map: this.map,
-                title: 'Your Location',
-                visible: false
+        hideSearchResults: function () {
+            $('#aw-search-results').hide().empty();
+        },
+
+        /**
+         * Get address from API using coordinates
+         */
+        getAddressFromAPI: function (latLng) {
+            const self = this;
+            const $searchInput = $('#pac-input');
+            const originalPlaceholder = $searchInput.attr('placeholder') || 'Search location...';
+            
+            // Determine if billing or shipping based on currentFieldId
+            const fieldId = this.currentFieldId || 'agenwebsite_billing_pinpoint';
+            const isBilling = fieldId.includes('billing');
+            const fieldPrefix = isBilling ? 'billing' : 'shipping';
+            const agenwebsiteFieldPrefix = isBilling ? 'agenwebsite_billing' : 'agenwebsite_shipping';
+
+            // Show loading in search input
+            $searchInput.attr('placeholder', 'Finding address...').addClass('aw-shimmer');
+
+            $.ajax({
+                url: 'https://api-public.agenwebsite.com/v1/shipping/data',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    latlng: latLng.lat + ',' + latLng.lng
+                }),
+                success: function (response) {
+                    if (response.data && response.data.length > 0) {
+                        const addressData = response.data[0];
+                        const address = addressData.formatted_address;
+                        $searchInput.val(address).removeClass('aw-shimmer').addClass('aw-fade-in');
+
+                        // Update address field (billing_address_1 or shipping_address_1)
+                        $(`#${fieldPrefix}_address_1`).val(address);
+
+                        // Update city field with "city, district, subdistrict"
+                        const cityValue = `${addressData.city}, ${addressData.district}, ${addressData.subdistrict}`;
+                        $(`#${fieldPrefix}_city`).val(cityValue).trigger('change');
+
+                        // Update state/province field
+                        const $stateField = $(`#${fieldPrefix}_state`);
+                        if ($stateField.length) {
+                            // Check if it's a select field
+                            if ($stateField.is('select')) {
+                                // Find and select the option that matches the province
+                                $stateField.find('option').each(function() {
+                                    if ($(this).text().toLowerCase() === addressData.province.toLowerCase()) {
+                                        $stateField.val($(this).val()).trigger('change');
+                                        return false;
+                                    }
+                                });
+                            } else {
+                                // If it's a text field, just set the value
+                                $stateField.val(addressData.province).trigger('change');
+                            }
+                        }
+
+                        // Update postcode/zipcode field
+                        $(`#${fieldPrefix}_postcode`).val(addressData.zipcode).trigger('change');
+
+                        // Update agenwebsite city field
+                        const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
+                        let agenwebsiteCityValue;
+                        
+                        if (enableProvinceFilter) {
+                            // When province filter is enabled, format: city, district, subdistrict, zipcode
+                            // The district in API response maps to subdistrict in the select2 format
+                            agenwebsiteCityValue = `${addressData.city}, ${addressData.district}, ${addressData.subdistrict}, ${addressData.zipcode}`;
+                        } else {
+                            // When province filter is disabled, format: province, city, district, subdistrict, zipcode
+                            // The district in API response maps to subdistrict in the select2 format
+                            agenwebsiteCityValue = `${addressData.province}, ${addressData.city}, ${addressData.district}, ${addressData.subdistrict}, ${addressData.zipcode}`;
+                        }
+                        
+                        // Set the value and trigger change for agenwebsite city field
+                        const $agenwebsiteCity = $(`#${agenwebsiteFieldPrefix}_city`);
+                        if ($agenwebsiteCity.length) {
+                            if ($agenwebsiteCity.hasClass('select2-hidden-accessible')) {
+                                // Create new option and set it as selected for Select2
+                                const newOption = new Option(agenwebsiteCityValue, agenwebsiteCityValue, true, true);
+                                $agenwebsiteCity.append(newOption).trigger('change');
+                                
+                                // Store the original data for the change handler in agenwebsite-shipping.js
+                                const $data = $agenwebsiteCity.select2('data');
+                                if ($data && $data.length > 0) {
+                                    $data[0].data = {
+                                        province: addressData.province,
+                                        city: addressData.city,
+                                        district: addressData.district,
+                                        subdistrict: addressData.district,
+                                        zipcode: addressData.zipcode
+                                    };
+                                }
+                            } else {
+                                // If not initialized as Select2 yet, just set the value
+                                $agenwebsiteCity.val(agenwebsiteCityValue).trigger('change');
+                            }
+                        }
+
+                        // Remove animation class after animation completes
+                        setTimeout(() => {
+                            $searchInput.removeClass('aw-fade-in');
+                        }, 300);
+                    } else {
+                        self.showError('Unable to find address for this location');
+                        $searchInput.removeClass('aw-shimmer');
+                    }
+
+                    $searchInput.attr('placeholder', originalPlaceholder);
+                },
+                error: function () {
+                    /* debug log removed */
+                    self.showError('Unable to find address for this location');
+                    $searchInput.removeClass('aw-shimmer').attr('placeholder', originalPlaceholder);
+                }
             });
         },
 
         /**
          * Add user location button to map
          */
-        addLocationButton: function() {
-            const controlDiv = document.createElement('div');
-            const button = this.createLocationButton();
+        addLocationButton: function () {
+            const self = this;
 
-            controlDiv.appendChild(button);
-            controlDiv.index = 1;
-            this.map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(controlDiv);
+            // Create custom control
+            const LocationControl = L.Control.extend({
+                options: {
+                    position: 'bottomright'
+                },
 
-            // Add click handler
-            button.addEventListener('click', () => {
-                this.getCurrentLocation();
-            });
+                onAdd: function (map) {
+                    const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-custom');
 
-            // Reset icon on map drag
-            this.map.addListener('dragend', () => {
-                $('#you_location_img').css('background-position', '0px 0px');
-            });
-        },
+                    container.style.backgroundColor = 'white';
+                    container.style.width = '40px';
+                    container.style.height = '40px';
+                    container.style.cursor = 'pointer';
+                    container.style.display = 'flex';
+                    container.style.alignItems = 'center';
+                    container.style.justifyContent = 'center';
+                    container.style.borderRadius = '2px';
+                    container.style.boxShadow = '0 1px 4px rgba(0,0,0,0.3)';
 
-        /**
-         * Create location button element
-         */
-        createLocationButton: function() {
-            const button = document.createElement('button');
-            const primaryColor = this.settings?.primary_color || '#ff7f00';
+                    container.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m11-11h-6m-6 0H1"></path></svg>';
 
-            button.style.backgroundColor = '#fff';
-            button.style.border = 'none';
-            button.style.outline = 'none';
-            button.style.width = '28px';
-            button.style.height = '28px';
-            button.style.borderRadius = '2px';
-            button.style.boxShadow = '0 1px 4px rgba(0,0,0,0.3)';
-            button.style.cursor = 'pointer';
-            button.style.marginRight = '10px';
-            button.style.padding = '0px';
-            button.style.transition = this.settings?.enable_animations !== 'no' ? 'all 0.3s ease' : 'none';
-            button.type = 'button';
-            button.title = 'Your Location';
+                    container.onclick = function () {
+                        self.getCurrentLocation();
+                    };
 
-            // Add hover effect using primary color
-            button.addEventListener('mouseenter', () => {
-                if (this.settings?.enable_animations !== 'no') {
-                    button.style.backgroundColor = primaryColor;
-                    button.style.color = '#fff';
+                    return container;
                 }
             });
 
-            button.addEventListener('mouseleave', () => {
-                if (this.settings?.enable_animations !== 'no') {
-                    button.style.backgroundColor = '#fff';
-                    button.style.color = 'initial';
-                }
-            });
-
-            const icon = document.createElement('div');
-            icon.style.margin = '5px';
-            icon.style.width = '18px';
-            icon.style.height = '18px';
-            icon.style.backgroundImage = 'url(https://maps.gstatic.com/tactile/mylocation/mylocation-sprite-1x.png)';
-            icon.style.backgroundSize = '180px 18px';
-            icon.style.backgroundPosition = '0px 0px';
-            icon.style.backgroundRepeat = 'no-repeat';
-            icon.id = 'you_location_img';
-
-            button.appendChild(icon);
-            return button;
+            this.map.addControl(new LocationControl());
         },
 
         /**
          * Get current user location
          */
-        getCurrentLocation: function() {
+        getCurrentLocation: function () {
             if (!navigator.geolocation) {
                 this.showError('Geolocation is not supported by your browser');
                 return;
             }
 
-            // Animate location icon
-            let imgX = '0';
-            const animationInterval = setInterval(() => {
-                imgX = imgX === '-18' ? '0' : '-18';
-                $('#you_location_img').css('background-position', imgX + 'px 0px');
-            }, 500);
+            const self = this;
 
             navigator.geolocation.getCurrentPosition(
                 (position) => {
@@ -539,221 +824,40 @@
                         lng: position.coords.longitude
                     };
 
-                    this.map.setCenter(latLng);
-                    this.marker.setPosition(latLng);
-                    this.geocodeLatLng(latLng);
-
-                    clearInterval(animationInterval);
-                    $('#you_location_img').css('background-position', '-144px 0px');
+                    self.map.setView([latLng.lat, latLng.lng], 17);
+                    self.marker.setLatLng([latLng.lat, latLng.lng]);
+                    self.getAddressFromAPI(latLng);
+                    self.searchActionPerformed = true;
                 },
                 (error) => {
-                    clearInterval(animationInterval);
-                    $('#you_location_img').css('background-position', '0px 0px');
-
                     let message = 'Unable to get your location';
                     if (error.code === error.PERMISSION_DENIED) {
                         message = 'Location access denied. Please enable location services.';
                     }
-                    this.showError(message);
+                    self.showError(message);
                 }
             );
         },
 
         /**
-         * Check user location on initialization
-         */
-        checkUserLocation: function(defaultLatLng) {
-            if (!navigator.geolocation) return;
-
-            const self = this;
-
-            // Only get location if using default coordinates
-            if (defaultLatLng.lat === this.defaultLat && defaultLatLng.lng === this.defaultLng) {
-                // Set location loading state
-                this.loadingStates.location = true;
-                this.showLoading('#instant_maps', 'dots', 'Getting your location...');
-
-                navigator.geolocation.getCurrentPosition(
-                    (position) => {
-                        const latLng = {
-                            lat: position.coords.latitude,
-                            lng: position.coords.longitude
-                        };
-
-                        // Animate the map center change
-                        setTimeout(() => {
-                            self.map.setCenter(latLng);
-                            self.marker.setPosition(latLng);
-                            self.geocodeLatLng(latLng);
-
-                            // Hide loading and show success
-                            self.hideLoading('#instant_maps');
-                            self.loadingStates.location = false;
-
-                            // Show a subtle success indicator
-                            const $mapContainer = $('#instant_maps');
-                            $mapContainer.addClass('aw-bounce-in');
-                            setTimeout(() => {
-                                $mapContainer.removeClass('aw-bounce-in');
-                            }, 600);
-                        }, 500);
-                    },
-                    (error) => {
-                        // User denied or error - use default location
-                        self.hideLoading('#instant_maps');
-                        self.loadingStates.location = false;
-
-                        let errorMessage = 'Unable to get your location';
-                        switch(error.code) {
-                            case error.PERMISSION_DENIED:
-                                errorMessage = 'Location access denied by user';
-                                break;
-                            case error.POSITION_UNAVAILABLE:
-                                errorMessage = 'Location information is unavailable';
-                                break;
-                            case error.TIMEOUT:
-                                errorMessage = 'Location request timed out';
-                                break;
-                        }
-
-                        console.warn('Geolocation error:', errorMessage);
-                        self.marker.setPosition(defaultLatLng);
-                        self.geocodeLatLng(defaultLatLng);
-                    },
-                    {
-                        timeout: 10000,
-                        enableHighAccuracy: true,
-                        maximumAge: 60000
-                    }
-                );
-            } else {
-                // Use provided coordinates
-                this.marker.setPosition(defaultLatLng);
-                this.geocodeLatLng(defaultLatLng);
-
-                // If we have saved coordinates, update the address field
-                if (this.currentLatLng) {
-                    this.setLatLng(this.currentLatLng);
-                    this.setAddressFromCoordinates(this.currentLatLng);
-                }
-            }
-        },
-
-        /**
-         * Geocode latitude/longitude to address
-         */
-        geocodeLatLng: function(latLng) {
-            if (!this.geocoder) return;
-
-            const self = this;
-            this.loadingStates.geocoding = true;
-
-            // Show loading in search input
-            const $searchInput = $('#pac-input');
-            const originalPlaceholder = $searchInput.attr('placeholder') || 'Search location...';
-            $searchInput.attr('placeholder', 'Finding address...').addClass('aw-shimmer');
-
-            this.geocoder.geocode({ location: latLng }, (results, status) => {
-                setTimeout(() => { // Small delay for better UX
-                    if (status === 'OK' && results[0]) {
-                        const address = results[0].formatted_address;
-                        $searchInput.val(address).removeClass('aw-shimmer').addClass('aw-fade-in');
-
-                        // Remove animation class after animation completes
-                        setTimeout(() => {
-                            $searchInput.removeClass('aw-fade-in');
-                        }, 300);
-                    } else {
-                        console.warn('Geocoding failed:', status);
-                        self.showError('Unable to find address for this location');
-                        $searchInput.removeClass('aw-shimmer');
-                    }
-
-                    $searchInput.attr('placeholder', originalPlaceholder);
-                    self.loadingStates.geocoding = false;
-                }, 200);
-            });
-        },
-
-        /**
-         * Set address from coordinates (for billing field)
-         */
-        setAddressFromCoordinates: function(latLng) {
-            if (!this.geocoder) {
-                this.geocoder = new google.maps.Geocoder();
-            }
-
-            const self = this;
-
-            // Show loading state
-            const $labelAddress = $('#label_address');
-            const $billingAddress = $('#billing_address_1');
-
-            $labelAddress.text('Loading address...').addClass('aw-pulse');
-            $billingAddress.addClass('aw-shimmer');
-
-            this.geocoder.geocode({ location: latLng }, (results, status) => {
-                setTimeout(() => { // Small delay for better UX
-                    if (status === 'OK' && results[0]) {
-                        const address = results[0].formatted_address;
-                        $billingAddress.val(address).removeClass('aw-shimmer').addClass('aw-bounce-in');
-                        $labelAddress.text('').removeClass('aw-pulse');
-
-                        // Remove animation class after animation completes
-                        setTimeout(() => {
-                            $billingAddress.removeClass('aw-bounce-in');
-                        }, 600);
-                    } else {
-                        $labelAddress.text('Unable to load address').removeClass('aw-pulse').addClass('aw-error-shake');
-                        $billingAddress.removeClass('aw-shimmer');
-                        self.showError('Failed to load address for selected location');
-
-                        // Remove error animation
-                        setTimeout(() => {
-                            $labelAddress.removeClass('aw-error-shake');
-                        }, 600);
-                    }
-                }, 300);
-            });
-        },
-
-        /**
          * Set latitude/longitude value
          */
-        setLatLng: function(latLng) {
+        setLatLng: function (latLng) {
             $('#agenwebsite_billing_pinpoint').val(`${latLng.lat},${latLng.lng}`);
-        },
-
-        /**
-         * Select first search result
-         */
-        selectFirstSearchResult: function() {
-            const firstResult = $('.pac-container .pac-item:first').text();
-            if (!firstResult) return;
-
-            const geocoder = new google.maps.Geocoder();
-            geocoder.geocode({ address: firstResult }, (results, status) => {
-                if (status === google.maps.GeocoderStatus.OK && results[0]) {
-                    const latLng = {
-                        lat: results[0].geometry.location.lat(),
-                        lng: results[0].geometry.location.lng()
-                    };
-
-                    this.map.setCenter(latLng);
-                    this.marker.setPosition(latLng);
-                    this.geocodeLatLng(latLng);
-                }
-            });
         },
 
         /**
          * Open modal
          */
-        openModal: function() {
+        openModal: function () {
             const self = this;
 
             // Apply configuration on modal open
             this.applyModalConfiguration();
+
+            // Store current search value and reset action flag
+            this.previousSearchValue = $('#pac-input').val();
+            this.searchActionPerformed = false;
 
             // Show modal with fade-in animation (if enabled)
             const $modal = $('#modal_aw_instant_courier');
@@ -764,8 +868,8 @@
             }
             $('body').addClass('modal-open');
 
-            // Show loading state for map initialization
-            if (!this.isInitialized && typeof google !== 'undefined' && google.maps) {
+            // Initialize map if not already initialized
+            if (!this.isInitialized) {
                 this.loadingStates.modal = true;
                 this.showLoading('#instant_maps', 'spinner', 'Initializing map...');
 
@@ -774,20 +878,29 @@
                     self.initMap();
                     self.hideLoading('#instant_maps');
                     self.loadingStates.modal = false;
+
+                    // Invalidate size to ensure proper rendering
+                    setTimeout(() => {
+                        self.map.invalidateSize();
+                    }, 100);
                 }, 500);
+            } else {
+                // Refresh map size when reopening modal
+                setTimeout(() => {
+                    self.map.invalidateSize();
+                }, 100);
             }
         },
 
         /**
          * Apply modal-specific configuration
          */
-        applyModalConfiguration: function() {
+        applyModalConfiguration: function () {
             if (!this.settings) return;
 
             const $modal = $('#modal_aw_instant_courier');
             const $content = $('.modal-instant-courier-content', $modal);
             const $button = $('#button_pinpoint_instant_courier');
-            const $mapContainer = $('#instant_maps');
 
             // Apply modal size
             $content.removeClass('modal-size-small modal-size-medium modal-size-large modal-size-fullscreen')
@@ -796,9 +909,6 @@
             // Apply button style
             $button.removeClass('button-style-rounded button-style-square button-style-pill button-style-modern button-style-minimal')
                 .addClass('button-style-' + this.settings.button_style);
-
-            // Apply map height
-            // $mapContainer.css('height', this.settings.map_height + 'px');
 
             // Apply primary color to elements
             const primaryColor = this.settings.primary_color;
@@ -813,10 +923,10 @@
             // Apply hover effects if animations are enabled
             if (this.settings.enable_animations !== 'no') {
                 $button.off('mouseenter.aw mouseleave.aw')
-                    .on('mouseenter.aw', function() {
+                    .on('mouseenter.aw', function () {
                         $(this).css('background-color', hoverColor);
                     })
-                    .on('mouseleave.aw', function() {
+                    .on('mouseleave.aw', function () {
                         $(this).css('background-color', primaryColor);
                     });
             }
@@ -832,12 +942,12 @@
         /**
          * Close modal
          */
-        closeModal: function() {
+        closeModal: function () {
             const $modal = $('#modal_aw_instant_courier');
 
             // Fade out with smooth animation (if enabled)
             if (this.settings?.enable_animations !== 'no') {
-                $modal.fadeOut(300, function() {
+                $modal.fadeOut(300, function () {
                     $(this).removeClass('aw-fade-in');
                 });
             } else {
@@ -851,60 +961,106 @@
             Object.keys(this.loadingStates).forEach(key => {
                 this.loadingStates[key] = false;
             });
+
+            // Hide search results
+            this.hideSearchResults();
         },
 
         /**
          * Select pinpoint and update checkout
          */
-        selectPinpoint: function() {
+        selectPinpoint: function () {
             if (!this.marker) return;
 
             const self = this;
             const $button = $('#button_pinpoint_instant_courier');
+            let fieldId = this.currentFieldId || 'agenwebsite_billing_pinpoint';
+            fieldId = fieldId.replace('_display', '');
+
+            // Mark action as performed when selecting pinpoint
+            this.searchActionPerformed = true;
 
             // Show button loading state
             this.showButtonLoading($button, 'Pilih Titik');
 
-            // Show loading overlay on checkout area
-            this.showLoading('#agenwebsite_billing_pinpoint_field', 'dots', 'Updating location...');
+            // Show loading overlay on field
+            this.showLoading('#' + fieldId + '_field', 'dots', 'Memperbarui lokasi...');
 
-            const position = this.marker.getPosition();
+            const position = this.marker.getLatLng();
             const latLng = {
-                lat: position.lat(),
-                lng: position.lng()
+                lat: position.lat,
+                lng: position.lng
             };
 
             // Simulate processing time for better UX
+            // Update the field value
+            $('input#' + fieldId).val(latLng.lat + ',' + latLng.lng);
+
+            // Update the display
+            self.updateMapDisplay(fieldId, latLng);
+
+            // Update city data
+            self.getAddressFromAPI(latLng);
+
+            // Close modal with success animation
             setTimeout(() => {
-                self.setLatLng(latLng);
-                self.setAddressFromCoordinates(latLng);
-                self.updateCityData(latLng);
+                self.closeModal();
+                self.hideButtonLoading($button);
+                self.hideLoading('#' + fieldId + '_field');
 
-                // Close modal with success animation
-                setTimeout(() => {
-                    self.closeModal();
-                    self.hideButtonLoading($button);
-                    self.hideLoading('#agenwebsite_billing_pinpoint_field');
+                // Show success message
+                self.showSuccess('Lokasi berhasil diperbarui!');
 
-                    // Show success message
-                    self.showSuccess('Location updated successfully!');
+                // Show the address field
+                $('#woocommerce_instant_courier_from_address_field').removeClass('display-none').addClass('aw-slide-up');
 
-                    // Show the address field
-                    $('#woocommerce_instant_courier_from_address_field').removeClass('display-none').addClass('aw-slide-up');
-
-                    // Trigger WooCommerce checkout update
-                    $('body').trigger('update_checkout');
-                }, 800);
-            }, 300);
+                // Trigger WooCommerce checkout update
+                $('body').trigger('update_checkout');
+            }, 800);
         },
 
         /**
-         * Update city data via AJAX
+         * Update map display after selection
          */
-        updateCityData: function(latLng) {
+        updateMapDisplay: function (fieldId, latLng) {
             const self = this;
-            const latLngString = `${latLng.lat},${latLng.lng}`;
-        }
+            const $display = $('#' + fieldId + '_display');
+            const $field = $('#' + fieldId + '_field');
+
+            // Remove empty state class and add coordinates class
+            $display.removeClass('empty-state').addClass('has-coordinates');
+
+            // Create mini map HTML
+            const miniMapHtml = `
+                <div class="aw-mini-map" data-lat="${latLng.lat}" data-lng="${latLng.lng}">
+                    <div class="aw-map-canvas" id="${fieldId}_map"></div>
+                    <div class="aw-map-overlay">
+                        <div class="aw-map-marker"><img src="${aw_shipping_instant.marker_image_url}" alt="Location" /></div>
+                        <button type="button" class="aw-map-button"><i class="dashicons dashicons-location"></i> Ubah Lokasi</button>
+                    </div>
+                </div>
+            `;
+
+            // Replace content
+            $display.html(miniMapHtml);
+
+            // Ensure display is at bottom of field
+            if ($field.length && !$field.find($display).length) {
+                $field.append($display);
+            }
+
+            // Initialize the new mini map
+            setTimeout(() => {
+                self.initializeMiniMaps();
+                // Fix position again after mini map initialization
+                if ($field.length && !$field.find($display).length) {
+                    $field.append($display);
+                }
+            }, 100);
+
+            // Update address display
+            self.updateFieldAddress(fieldId, latLng);
+        },
     };
 
     /**
@@ -912,97 +1068,103 @@
      */
     const AWInstantCourierAdmin = {
         map: null,
-        directionsService: null,
-        directionsDisplay: null,
+        routingControl: null,
 
         /**
          * Initialize admin map
          */
-        initMap: function() {
+        initMap: function () {
             if (typeof aw_shipping_admin === 'undefined') {
-                console.error('AgenWebsite Shipping: Admin data not found');
+                /* debug log removed */
                 return;
             }
 
             try {
-                const customerLatLng = {
-                    lat: parseFloat(aw_shipping_admin.customer_lat),
-                    lng: parseFloat(aw_shipping_admin.customer_lng)
-                };
-                const storeLatLng = {
-                    lat: parseFloat(aw_shipping_admin.store_lat),
-                    lng: parseFloat(aw_shipping_admin.store_lng)
-                };
-
-                // Initialize services
-                this.directionsService = new google.maps.DirectionsService();
-                this.directionsDisplay = new google.maps.DirectionsRenderer();
+                const customerLatLng = [
+                    parseFloat(aw_shipping_admin.customer_lat),
+                    parseFloat(aw_shipping_admin.customer_lng)
+                ];
+                const storeLatLng = [
+                    parseFloat(aw_shipping_admin.store_lat),
+                    parseFloat(aw_shipping_admin.store_lng)
+                ];
 
                 // Create map
-                this.map = new google.maps.Map(document.getElementById('maps'), {
+                this.map = L.map('maps', {
                     center: customerLatLng,
                     zoom: 15,
-                    mapTypeControl: false,
-                    fullscreenControl: false,
-                    streetViewControl: false
+                    zoomControl: true,
+                    attributionControl: false
                 });
 
-                this.directionsDisplay.setMap(this.map);
+                // Add OpenStreetMap tile layer
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(this.map);
 
-                // Calculate route
-                this.calculateRoute(storeLatLng, customerLatLng);
+                // Add markers
+                L.marker(storeLatLng).addTo(this.map).bindPopup('Store Location');
+                L.marker(customerLatLng).addTo(this.map).bindPopup('Customer Location');
+
+                // Calculate route using straight line for now
+                // In production, you might want to use a routing service
+                const polyline = L.polyline([storeLatLng, customerLatLng], { color: 'blue' }).addTo(this.map);
+
+                // Fit map to show both points
+                this.map.fitBounds(polyline.getBounds());
+
+                // Calculate distance
+                const distance = this.calculateDistance(storeLatLng, customerLatLng);
+                $('#agenwebsite-distance-value').text(distance.toFixed(1) + ' km');
 
                 // Get customer address
                 this.getCustomerAddress(customerLatLng);
 
             } catch (error) {
-                console.error('AgenWebsite Shipping: Error initializing admin map', error);
+                /* debug log removed */
             }
         },
 
         /**
-         * Calculate route between store and customer
+         * Calculate distance between two points (Haversine formula)
          */
-        calculateRoute: function(origin, destination) {
-            const request = {
-                origin: origin,
-                destination: destination,
-                travelMode: 'DRIVING',
-                avoidTolls: true
-            };
+        calculateDistance: function (latlng1, latlng2) {
+            const R = 6371; // Radius of the Earth in km
+            const dLat = this.deg2rad(latlng2[0] - latlng1[0]);
+            const dLon = this.deg2rad(latlng2[1] - latlng1[1]);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(this.deg2rad(latlng1[0])) * Math.cos(this.deg2rad(latlng2[0])) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const distance = R * c; // Distance in km
+            return distance;
+        },
 
-            this.directionsService.route(request, (result, status) => {
-                if (status === 'OK') {
-                    this.directionsDisplay.setDirections(result);
-
-                    // Calculate total distance
-                    let totalDistance = 0;
-                    const legs = result.routes[0].legs;
-
-                    for (let i = 0; i < legs.length; i++) {
-                        totalDistance += legs[i].distance.value;
-                    }
-
-                    // Convert to kilometers
-                    totalDistance = (totalDistance / 1000).toFixed(1);
-                    $('#agenwebsite-distance-value').text(totalDistance + ' km');
-                } else {
-                    $('#agenwebsite-distance-value').text('Unable to calculate');
-                    console.error('Directions request failed:', status);
-                }
-            });
+        deg2rad: function (deg) {
+            return deg * (Math.PI / 180);
         },
 
         /**
          * Get customer address from coordinates
          */
-        getCustomerAddress: function(latLng) {
-            const geocoder = new google.maps.Geocoder();
-
-            geocoder.geocode({ location: latLng }, (results, status) => {
-                if (status === 'OK' && results[0]) {
-                    $('#agenwebsite-address').text(results[0].formatted_address);
-                } else {
+        getCustomerAddress: function (latLng) {
+            $.ajax({
+                url: 'https://api-public.agenwebsite.com/v1/shipping/data',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    latlng: latLng[0] + ',' + latLng[1]
+                }),
+                success: function (response) {
+                    if (response.data && response.data.length > 0) {
+                        $('#agenwebsite-address').text(response.data[0].formatted_address);
+                    } else {
+                        $('#agenwebsite-address').text('Address not found');
+                    }
+                },
+                error: function () {
                     $('#agenwebsite-address').text('Address not found');
                 }
             });
@@ -1010,36 +1172,42 @@
     };
 
     /**
-     * Google Maps API error handler
-     */
-    window.gm_authFailure = function() {
-        console.error('Google Maps API authentication failed');
-
-        const apiKeyField = document.getElementById('woocommerce_instant_courier_google_maps_api_key');
-        if (apiKeyField) {
-            apiKeyField.classList.add('alert');
-        }
-
-        const errorElement = document.querySelector('.error-maps');
-        if (errorElement) {
-            errorElement.innerHTML = 'API Key Anda salah. <a href="#" target="_blank">Baca Cara Mendapatkan dan Mengaktifkan Google Maps API Key</a>';
-        }
-    };
-
-    /**
      * Global map initialization callback
      */
-    window.initMap = function() {
-
+    window.initMap = function () {
+        // Check if we're in admin area
+        if ($('#maps').length > 0 && typeof aw_shipping_admin !== 'undefined') {
+            AWInstantCourierAdmin.initMap();
+        }
     };
 
     /**
      * Document ready
      */
-    $(document).ready(function() {
+    $(document).ready(function () {
         // Initialize instant courier on checkout
-        if ($('#agenwebsite_billing_pinpoint').length > 0) {
+        if ($('#agenwebsite_billing_pinpoint').length > 0 || $('.aw-map-field').length > 0) {
             AWInstantCourier.init();
+
+            // Additional fix for WooCommerce form reordering on page load
+            setTimeout(function () {
+                AWInstantCourier.fixMapDisplayPosition();
+            }, 500);
+
+            // Also fix after window load to catch late reordering
+            $(window).on('load', function () {
+                setTimeout(function () {
+                    AWInstantCourier.fixMapDisplayPosition();
+                }, 1000);
+            });
+        }
+
+        // Initialize admin map if needed
+        if ($('#maps').length > 0 && typeof aw_shipping_admin !== 'undefined') {
+            // Wait for Leaflet to load
+            if (typeof L !== 'undefined') {
+                AWInstantCourierAdmin.initMap();
+            }
         }
     });
 

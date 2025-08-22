@@ -28,7 +28,7 @@ $current_options = aw_shipping_options();
 // Set defaults
 $origin = $current_options['origin'] ?? 'jakarta';
 $zipcode = $current_options['zipcode'] ?? '10110';
-$default_weight = $current_options['default_weight'] ?? 1000;
+$default_weight = $current_options['default_weight'] ?? 1;
 $selected_couriers = $current_options['courier'] ?? array();
 ?>
 
@@ -72,7 +72,18 @@ $selected_couriers = $current_options['courier'] ?? array();
                     <div>
                         <h4><?php esc_html_e('Lisensi Gratis', 'agenwebsite-shipping'); ?></h4>
                         <p><?php esc_html_e('Dapatkan lisensi gratis dengan mendaftar di AgenWebsite. Klik tombol di bawah, isi form pendaftaran, dan cek email untuk mendapatkan kode lisensi.', 'agenwebsite-shipping'); ?></p>
-                        <a href="https://www.agenwebsite.com/agenwebsite-shipping-free" target="_blank" class="button button-secondary">
+                        
+                        <div class="aw-wizard-help" style="margin-bottom:16px;">
+                            <p><strong><?php esc_html_e('Cara mendapatkan lisensi:', 'agenwebsite-shipping'); ?></strong></p>
+                            <ol>
+                                <li><?php esc_html_e('Klik link dibawah dan pilih paket di area pricing.', 'agenwebsite-shipping'); ?></li>
+                                <li><?php esc_html_e('Klik tombol untuk melanjutkan pendaftaran/checkout di website AgenWebsite.', 'agenwebsite-shipping'); ?></li>
+                                <li><?php esc_html_e('Setelah selesai, salin kode lisensi dari halaman akun.', 'agenwebsite-shipping'); ?> <a href="https://agenwebsite.com/account?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-howto-account" target="_blank"><?php esc_html_e('Buka halaman akun', 'agenwebsite-shipping'); ?></a></li>
+                                <li><?php esc_html_e('Kembali ke wizard ini dan masukkan kode lisensi.', 'agenwebsite-shipping'); ?></li>
+                            </ol>
+                        </div>
+                        
+                        <a href="https://www.agenwebsite.com/agenwebsite-shipping-free?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-free" target="_blank" class="button button-secondary">
                             <?php esc_html_e('Dapatkan Lisensi Gratis', 'agenwebsite-shipping'); ?>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -91,14 +102,26 @@ $selected_couriers = $current_options['courier'] ?? array();
                     <div>
                         <h4><?php esc_html_e('Trial 14 Hari', 'agenwebsite-shipping'); ?></h4>
                         <p><?php esc_html_e('Nikmati semua fitur premium selama 14 hari. Dapatkan kode trial Anda sekarang!', 'agenwebsite-shipping'); ?></p>
-                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank" class="button button-secondary">
-                            <?php esc_html_e('Aktifkan Trial', 'agenwebsite-shipping'); ?>
+
+                        <div class="aw-wizard-help" style="margin-bottom:16px;">
+                            <p><strong><?php esc_html_e('Cara mendapatkan lisensi:', 'agenwebsite-shipping'); ?></strong></p>
+                            <ol>
+                                <li><?php esc_html_e('Klik link dibawah dan pilih paket di area pricing.', 'agenwebsite-shipping'); ?></li>
+                                <li><?php esc_html_e('Klik tombol untuk melanjutkan pendaftaran/checkout di website AgenWebsite.', 'agenwebsite-shipping'); ?></li>
+                                <li><?php esc_html_e('Setelah selesai, salin kode lisensi dari halaman akun.', 'agenwebsite-shipping'); ?> <a href="https://agenwebsite.com/account?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-howto-account" target="_blank"><?php esc_html_e('Buka halaman akun', 'agenwebsite-shipping'); ?></a></li>
+                                <li><?php esc_html_e('Kembali ke wizard ini dan masukkan kode lisensi.', 'agenwebsite-shipping'); ?></li>
+                            </ol>
+                        </div>
+
+                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-trial" target="_blank" class="button button-secondary">
+                            <?php esc_html_e('Dapatkan Lisensi Trial', 'agenwebsite-shipping'); ?>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                                 <polyline points="15 3 21 3 21 9"></polyline>
                                 <line x1="10" y1="14" x2="21" y2="3"></line>
                             </svg>
                         </a>
+
                     </div>
                 </div>
             <?php elseif ($license_type === 'paid') : ?>
@@ -109,7 +132,18 @@ $selected_couriers = $current_options['courier'] ?? array();
                     <div>
                         <h4><?php esc_html_e('Lisensi Premium', 'agenwebsite-shipping'); ?></h4>
                         <p><?php esc_html_e('Dapatkan akses penuh ke semua fitur dengan lisensi premium tahunan.', 'agenwebsite-shipping'); ?></p>
-                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/" target="_blank" class="button button-secondary">
+                       
+                        <div class="aw-wizard-help" style="margin-bottom:16px;">
+                            <p><strong><?php esc_html_e('Cara mendapatkan lisensi:', 'agenwebsite-shipping'); ?></strong></p>
+                            <ol>
+                                <li><?php esc_html_e('Klik link dibawah dan pilih paket di area pricing.', 'agenwebsite-shipping'); ?></li>
+                                <li><?php esc_html_e('Klik tombol untuk melanjutkan pendaftaran/checkout di website AgenWebsite.', 'agenwebsite-shipping'); ?></li>
+                                <li><?php esc_html_e('Setelah selesai, salin kode lisensi dari halaman akun.', 'agenwebsite-shipping'); ?> <a href="https://agenwebsite.com/account?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-howto-account" target="_blank"><?php esc_html_e('Buka halaman akun', 'agenwebsite-shipping'); ?></a></li>
+                                <li><?php esc_html_e('Kembali ke wizard ini dan masukkan kode lisensi.', 'agenwebsite-shipping'); ?></li>
+                            </ol>
+                        </div>
+
+                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-paid" target="_blank" class="button button-secondary">
                             <?php esc_html_e('Beli Lisensi', 'agenwebsite-shipping'); ?>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -137,7 +171,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                     <?php 
                     printf(
                         esc_html__('Kode lisensi dapat ditemukan di %shalaman akun AgenWebsite%s.', 'agenwebsite-shipping'),
-                        '<a href="https://agenwebsite.com/account" target="_blank">',
+                        '<a href="https://agenwebsite.com/account?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-account" target="_blank">',
                         '</a>'
                     ); 
                     ?>
@@ -197,7 +231,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                            name="default_weight" 
                            class="small-text" 
                            value="<?php echo esc_attr($default_weight); ?>">
-                    <span class="aw-wizard-input-suffix"><?php esc_html_e('gram', 'agenwebsite-shipping'); ?></span>
+                    <span class="aw-wizard-input-suffix"><?php esc_html_e('kg', 'agenwebsite-shipping'); ?></span>
                 </div>
                 <p class="description">
                     <?php esc_html_e('Berat yang akan digunakan jika produk tidak memiliki data berat.', 'agenwebsite-shipping'); ?>

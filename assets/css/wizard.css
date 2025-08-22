@@ -809,6 +809,10 @@ body.aw-setup * {
     font-weight: 500;
 }
 
+body.aw-setup h4 {
+    margin: 0;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .aw-setup-wizard {

@@ -36,11 +36,11 @@ $data['origin'] = $data['origin'] ?? 'jakarta';
                             style="margin-left:10px;">Deaktivasi
                     </button>
                 <?php else: ?>
-                    <a href="https://www.agenwebsite.com/agenwebsite-shipping-free" target="_blank" class="button-primary btn-aw">
+                    <a href="https://www.agenwebsite.com/agenwebsite-shipping-free?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=settings-license-free" target="_blank" class="button-primary btn-aw">
                         Daftar Lisensi Gratis
                     </a>
                 <?php endif; ?>
-                <p>Masukkan kode lisensi yang kamu dapatkan dari <a href="https://agenwebsite.com/account"
+                <p>Masukkan kode lisensi yang kamu dapatkan dari <a href="https://agenwebsite.com/account?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=settings-license-account"
                                                                     target="_blank">halaman akun agenwebsite</a>.</p>
             </td>
         </tr>

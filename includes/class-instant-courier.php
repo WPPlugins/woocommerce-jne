@@ -27,6 +27,9 @@ if (!class_exists('AWShippingInstantCourier')) :
             add_action('wp_footer', [$this, 'footer_maps']);
 
             add_action('add_meta_boxes', [$this, 'woocommerce_instant_add_meta_box']);
+            
+            // Add custom field type handler
+            add_filter('woocommerce_form_field_aw_map_pinpoint', array($this, 'render_map_pinpoint_field'), 10, 4);
         }
 
         public function instant_checkout_fields($fields)
@@ -41,21 +44,23 @@ if (!class_exists('AWShippingInstantCourier')) :
                 $customer_lat = (!empty($checkout->get_value('agenwebsite_billing_pinpoint')) ? $checkout->get_value('agenwebsite_billing_pinpoint') : WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id));
 
                 $fields['billing']['agenwebsite_billing_pinpoint'] = array(
-                    'label' => __('Koordinat Pinpoint Lokasi', 'woocommerce'),
+                    'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
                     'required' => false,
-                    'class' => array('form-row-wide', 'address-field'),
+                    'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
                     'autocomplete' => 'address-level1',
                     'priority' => 45,
-                    'placeholder' => 'Klik untuk memilih lokasi sesuai peta',
-                    'default' => $customer_lat
+                    'placeholder' => 'Click to select location',
+                    'default' => $customer_lat,
+                    'type' => 'aw_map_pinpoint'
                 );
                 $fields['shipping']['agenwebsite_shipping_pinpoint'] = array(
-                    'label' => __('Koordinat Pinpoint Lokasi', 'woocommerce'),
+                    'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
                     'required' => false,
-                    'class' => array('form-row-wide', 'address-field'),
+                    'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
                     'autocomplete' => 'address-level1',
                     'priority' => 45,
-                    'placeholder' => 'Klik untuk memilih lokasi sesuai peta'
+                    'placeholder' => 'Click to select location',
+                    'type' => 'aw_map_pinpoint'
                 );
             }
             return $fields;
@@ -72,6 +77,58 @@ if (!class_exists('AWShippingInstantCourier')) :
                 update_post_meta($order_id, 'agenwebsite_shipping_pinpoint', sanitize_text_field($_POST['agenwebsite_shipping_pinpoint']));
             }
         }
+        
+        /**
+         * Render custom map pinpoint field
+         */
+        public function render_map_pinpoint_field($field, $key, $args, $value) {
+            $field_html = '';
+            $required = $args['required'] ? ' <abbr class="required" title="required">*</abbr>' : '';
+            $field_container = '<p class="form-row %1$s" id="%2$s" data-priority="%3$s">%4$s</p>';
+            
+            if ($args['label']) {
+                $field_html .= '<label for="' . esc_attr($key) . '" class="' . esc_attr(implode(' ', $args['label_class'])) . '">' . $args['label'] . $required . '</label>';
+            }
+            
+            // Hidden input to store the actual coordinates
+            $field_html .= '<input type="hidden" class="input-hidden" name="' . esc_attr($key) . '" id="' . esc_attr($key) . '" value="' . esc_attr($value) . '" />';
+            
+            // Map display container
+            $has_coordinates = !empty($value) && strpos($value, ',') !== false;
+            $map_class = $has_coordinates ? 'aw-map-display has-coordinates' : 'aw-map-display empty-state';
+            
+            $field_html .= '<div class="' . $map_class . '" id="' . esc_attr($key) . '_display">';
+            
+            if ($has_coordinates) {
+                // Show mini map if coordinates exist
+                $coords = explode(',', $value);
+                $field_html .= '<div class="aw-mini-map" data-lat="' . esc_attr($coords[0]) . '" data-lng="' . esc_attr($coords[1]) . '">';
+                $field_html .= '<div class="aw-map-canvas" id="' . esc_attr($key) . '_map"></div>';
+                $field_html .= '<div class="aw-map-overlay">';
+                $field_html .= '<div class="aw-map-marker"><img src="' . aw_shipping_plugin_url() . '/assets/images/marker.png" alt="Location" /></div>';
+                $field_html .= '<button type="button" class="aw-map-button"><i class="dashicons dashicons-location"></i> Ubah Lokasi</button>';
+                $field_html .= '</div>';
+                $field_html .= '</div>';
+            } else {
+                // Show empty state
+                $field_html .= '<div class="aw-map-empty">';
+                $field_html .= '<div class="aw-map-icon"><i class="dashicons dashicons-location-alt"></i></div>';
+                $field_html .= '<div class="aw-map-text">';
+                $field_html .= '<h4>Tentukan Lokasi Pengiriman</h4>';
+                $field_html .= '<p>Klik untuk menandai lokasi pengiriman Anda di peta</p>';
+                $field_html .= '</div>';
+                $field_html .= '<button type="button" class="aw-map-button primary">Pilih Lokasi di Peta</button>';
+                $field_html .= '</div>';
+            }
+            
+            $field_html .= '</div>';
+            
+            $container_class = esc_attr(implode(' ', $args['class']));
+            $container_id = esc_attr($args['id']);
+            $field_priority = isset($args['priority']) ? $args['priority'] : '';
+            
+            return sprintf($field_container, $container_class, $container_id, $field_priority, $field_html);
+        }
 
         function set_persitent_checkout($posted_data)
         {
@@ -87,8 +144,16 @@ if (!class_exists('AWShippingInstantCourier')) :
                 $options = aw_shipping_options();
                 if (($options['instant_enable'] ?? 'no') != 'yes') return;
 
-                wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array(), '1.0.0', 'all');
-                wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2'), '1.0.0', true);
+                // Enqueue Leaflet CSS and JS
+                wp_enqueue_style('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', array(), '1.9.4', 'all');
+                wp_enqueue_script('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', array(), '1.9.4', true);
+                
+                // Enqueue dashicons for frontend
+                wp_enqueue_style('dashicons');
+                
+                // Enqueue plugin CSS and JS
+                wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet', 'dashicons'), '1.0.0', 'all');
+                wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), '1.0.0', true);
 
                 $customer_id = WC()->session->get_customer_id();
                 $current_latitude = !empty(WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id)) ? WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id) : '';
@@ -110,13 +175,8 @@ if (!class_exists('AWShippingInstantCourier')) :
                 ];
                 wp_localize_script('aw-shipping-instant', 'aw_shipping_instant', $instant_localize);
 
-                $args_google_maps = array(
-                    'key' => $options['google_maps_api_key'],
-                    'callback' => 'initMap',
-                    'libraries' => 'places',
-                );
-                wp_register_script('enqueue-maps-script', add_query_arg($args_google_maps, 'https://maps.googleapis.com/maps/api/js'), array('jquery'), '', true);
-                wp_enqueue_script('enqueue-maps-script');
+                // No longer need Google Maps API
+                // Open source maps (Leaflet) are loaded above
             }
         }
 
@@ -289,52 +349,48 @@ if (!class_exists('AWShippingInstantCourier')) :
                 $options = aw_shipping_options();
                 if (($options['instant_enable'] ?? 'no') != 'yes') return;
 
-                $google_maps_api_key = (isset($options['google_maps_api_key']) ? $options['google_maps_api_key'] : '');
-
-                if (!empty($google_maps_api_key)) {
-                    // Get customization settings
-                    $button_style = $options['instant_button_style'] ?? 'rounded';
-                    $modal_size = $options['pinpoint_modal_size'] ?? 'medium';
-                    $enable_animations = $options['instant_enable_animations'] ?? 'yes';
-                    $primary_color = $options['instant_primary_color'] ?? '#ff7f00';
-                    
-                    // Build wrapper classes
-                    $wrapper_classes = array('modal-instant-courier-wrapper');
-                    if ($enable_animations === 'no') {
-                        $wrapper_classes[] = 'no-animations';
-                    }
-                    
-                    // Build button classes
-                    $button_classes = array('button', 'alt', 'button-pinpoint-instant_courier');
-                    $button_classes[] = 'button-style-' . $button_style;
-                    
-                    ?>
-                    <div id="modal_aw_instant_courier" 
-                         class="<?php echo esc_attr(implode(' ', $wrapper_classes)); ?>"
-                         data-button-style="<?php echo esc_attr($button_style); ?>"
-                         data-modal-size="<?php echo esc_attr($modal_size); ?>"
-                         data-primary-color="<?php echo esc_attr($primary_color); ?>"
-                         data-enable-animations="<?php echo esc_attr($enable_animations); ?>">
-                        <div id="modal_aw_instant_courier_close" class="modal-instant-courier-center">
-                            <div class="modal-instant-courier-content modal-size-<?php echo esc_attr($modal_size); ?>">
-                                <span class="modal-instant-courier-close"></span>
-                                <p class="instant-courier-pinpoint">Pinpoint Pengiriman</p>
-                                <input id="pac-input" class="controls" type="text" placeholder="Search Box">
-                                <div id="instant_maps"></div>
-                                <div id="button_pinpoint">
-                                    <button id="button_pinpoint_instant_courier" type="button"
-                                            class="<?php echo esc_attr(implode(' ', $button_classes)); ?>">Pilih Titik
-                                    </button>
-                                    <img class="image-pinpoint"
-                                         src="<?php echo aw_shipping_plugin_url(); ?>/assets/images/marker.png"
-                                         height="52"
-                                         width="37" alt="">
-                                </div>
+                // Get customization settings
+                $button_style = $options['instant_button_style'] ?? 'rounded';
+                $modal_size = $options['pinpoint_modal_size'] ?? 'medium';
+                $enable_animations = $options['instant_enable_animations'] ?? 'yes';
+                $primary_color = $options['instant_primary_color'] ?? '#ff7f00';
+                
+                // Build wrapper classes
+                $wrapper_classes = array('modal-instant-courier-wrapper');
+                if ($enable_animations === 'no') {
+                    $wrapper_classes[] = 'no-animations';
+                }
+                
+                // Build button classes
+                $button_classes = array('button', 'alt', 'button-pinpoint-instant_courier');
+                $button_classes[] = 'button-style-' . $button_style;
+                
+                ?>
+                <div id="modal_aw_instant_courier" 
+                        class="<?php echo esc_attr(implode(' ', $wrapper_classes)); ?>"
+                        data-button-style="<?php echo esc_attr($button_style); ?>"
+                        data-modal-size="<?php echo esc_attr($modal_size); ?>"
+                        data-primary-color="<?php echo esc_attr($primary_color); ?>"
+                        data-enable-animations="<?php echo esc_attr($enable_animations); ?>">
+                    <div id="modal_aw_instant_courier_close" class="modal-instant-courier-center">
+                        <div class="modal-instant-courier-content modal-size-<?php echo esc_attr($modal_size); ?>">
+                            <span class="modal-instant-courier-close"></span>
+                            <p class="instant-courier-pinpoint">Pinpoint Pengiriman</p>
+                            <input id="pac-input" class="controls" type="text" placeholder="Search Box">
+                            <div id="instant_maps"></div>
+                            <div id="button_pinpoint">
+                                <button id="button_pinpoint_instant_courier" type="button"
+                                        class="<?php echo esc_attr(implode(' ', $button_classes)); ?>">Pilih Titik
+                                </button>
+                                <img class="image-pinpoint"
+                                        src="<?php echo aw_shipping_plugin_url(); ?>/assets/images/marker.png"
+                                        height="52"
+                                        width="37" alt="">
                             </div>
                         </div>
                     </div>
-                    <?php
-                }
+                </div>
+                <?php
             }
         }
 
@@ -379,7 +435,6 @@ if (!class_exists('AWShippingInstantCourier')) :
             $default_longitude = !empty($data[1]) ? $data[1] : '';
 
             $options = aw_shipping_options();
-            $api_key = $options['google_maps_api_key'] ?? '';
             $store_latitude = $options['position_latitude'];
             $store_longitude = $options['position_longitude'];
             ?>
@@ -399,8 +454,8 @@ if (!class_exists('AWShippingInstantCourier')) :
                 };
             </script>
 
-            <script src="https://maps.googleapis.com/maps/api/js?key=<?php echo esc_attr($api_key); ?>&amp;callback=initMap&amp;libraries=places&amp;ver=6.7.1"
-                    id="enqueue-maps-script-admin-js"></script>
+            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
             <script src="<?php echo aw_shipping_plugin_url(); ?>/assets/js/agenwebsite-shipping-instant-courier.js?ver=1.0.0"></script>
             <?php
         }

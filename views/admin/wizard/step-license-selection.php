@@ -19,13 +19,13 @@ if (!defined('ABSPATH')) {
     <div class="aw-wizard-license-options">
         <div class="aw-wizard-license-card">
             <div class="aw-wizard-license-header">
-                <h3><?php esc_html_e('Lisensi Eksklusif', 'agenwebsite-shipping'); ?></h3>
+                <h3><?php esc_html_e('License Exclusive', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
                     <span class="amount">
-                        <del><?php esc_html_e('Rp 299.000', 'agenwebsite-shipping'); ?></del>
+                        <del><?php esc_html_e('Rp 468.000', 'agenwebsite-shipping'); ?></del><br/>
                         <?php esc_html_e('Rp 279.000', 'agenwebsite-shipping'); ?>
-                    </span>
-                    <span class="period"><?php esc_html_e('/tahun', 'agenwebsite-shipping'); ?></span>
+                    </span><br/>
+                    <span class="period"><?php esc_html_e('DISCOUNT 40%!', 'agenwebsite-shipping'); ?></span>
                 </p>
             </div>
             <div class="aw-wizard-license-features">
@@ -64,7 +64,7 @@ if (!defined('ABSPATH')) {
             </div>
             <div class="aw-wizard-license-action">
                 <button type="button" class="button button-secondary aw-select-license" data-license-type="paid">
-                    <?php esc_html_e('Beli Sekarang', 'agenwebsite-shipping'); ?>
+                    <?php esc_html_e('Pilih Paket Premium', 'agenwebsite-shipping'); ?>
                 </button>
             </div>
         </div>
@@ -74,7 +74,7 @@ if (!defined('ABSPATH')) {
             <div class="aw-wizard-license-header">
                 <h3><?php esc_html_e('Trial 14 Hari', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
-                    <span class="amount"><?php esc_html_e('Rp 0', 'agenwebsite-shipping'); ?></span>
+                    <span class="amount"><?php esc_html_e('Rp 0', 'agenwebsite-shipping'); ?></span><br/>
                     <span class="period"><?php esc_html_e('14 hari', 'agenwebsite-shipping'); ?></span>
                 </p>
             </div>
@@ -126,7 +126,7 @@ if (!defined('ABSPATH')) {
             <div class="aw-wizard-license-header">
                 <h3><?php esc_html_e('Gratis Selamanya', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
-                    <span class="amount"><?php esc_html_e('Rp 0', 'agenwebsite-shipping'); ?></span>
+                    <span class="amount"><?php esc_html_e('Rp 0', 'agenwebsite-shipping'); ?></span><br/>
                     <span class="period"><?php esc_html_e('selamanya', 'agenwebsite-shipping'); ?></span>
                 </p>
             </div>

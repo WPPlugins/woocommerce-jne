@@ -362,6 +362,7 @@ body.modal-open {
     -webkit-backdrop-filter: blur(4px);
     opacity: 0;
     transition: opacity var(--aw-transition-normal) var(--aw-animation-smooth);
+    z-index: 999;
 }
 
 .modal-instant-courier-wrapper.aw-fade-in {
@@ -1488,5 +1489,328 @@ body.modal-open {
         height: 14px;
         margin-top: -7px;
         border-width: 1.5px;
+    }
+}
+
+/* ===================================
+   Search Results Dropdown for Leaflet
+   =================================== */
+.aw-search-results {
+    position: absolute;
+    top: 60px;
+    left: 16px;
+    right: 16px;
+    max-height: 300px;
+    overflow-y: auto;
+    background: var(--aw-bg-primary);
+    border: 1px solid var(--aw-border-color);
+    border-radius: var(--aw-radius-md);
+    box-shadow: var(--aw-shadow-lg);
+    z-index: 10000;
+    display: none;
+}
+
+.aw-search-result {
+    padding: var(--aw-spacing-md);
+    cursor: pointer;
+    border-bottom: 1px solid var(--aw-border-color);
+    transition: background-color var(--aw-transition-fast);
+}
+
+.aw-search-result:last-child {
+    border-bottom: none;
+}
+
+.aw-search-result:hover {
+    background-color: var(--aw-bg-secondary);
+}
+
+.aw-search-result-title {
+    font-weight: 600;
+    color: var(--aw-text-primary);
+    margin-bottom: var(--aw-spacing-xs);
+}
+
+.aw-search-result-address {
+    font-size: 0.875rem;
+    color: var(--aw-text-secondary);
+}
+
+.aw-search-loading,
+.aw-search-no-results,
+.aw-search-error {
+    padding: var(--aw-spacing-md);
+    text-align: center;
+    color: var(--aw-text-secondary);
+    font-size: 0.875rem;
+}
+
+.aw-search-error {
+    color: var(--aw-error-color);
+}
+
+/* Leaflet-specific styles */
+.leaflet-container {
+    font-family: inherit;
+}
+
+.leaflet-control-container .leaflet-control-attribution {
+    display: none;
+}
+
+
+/* Custom location control for Leaflet */
+.leaflet-control-custom {
+    cursor: pointer;
+    transition: all var(--aw-transition-fast);
+}
+
+.leaflet-control-custom:hover {
+    background-color: var(--aw-primary-color) !important;
+}
+
+.leaflet-control-custom:hover svg {
+    stroke: white;
+}
+
+/* Dark mode support for search results */
+@media (prefers-color-scheme: dark) {
+    .aw-search-results {
+        background: var(--aw-bg-primary);
+        border-color: var(--aw-border-color);
+    }
+    
+    .aw-search-result:hover {
+        background-color: var(--aw-bg-secondary);
+    }
+}
+
+/* ===================================
+   Map Field Interface
+   =================================== */
+.aw-map-display {
+    position: relative;
+    background: var(--aw-bg-secondary);
+    border: 2px solid var(--aw-border-color);
+    border-radius: var(--aw-radius-lg);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all var(--aw-transition-normal);
+}
+
+.aw-map-display:hover {
+    border-color: var(--aw-primary-color);
+    box-shadow: var(--aw-shadow-md);
+}
+
+/* Empty State */
+.aw-map-display.empty-state {
+    padding: var(--aw-spacing-xl);
+    text-align: center;
+    background: linear-gradient(135deg, #f7fafc 0%, #e2e8f0 100%);
+}
+
+.aw-map-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--aw-spacing-md);
+}
+
+.aw-map-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--aw-bg-primary);
+    border-radius: var(--aw-radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--aw-shadow-sm);
+}
+
+.aw-map-icon i {
+    font-size: 28px;
+    color: var(--aw-primary-color);
+}
+
+.aw-map-text h4 {
+    margin: 0 0 var(--aw-spacing-xs);
+    color: var(--aw-text-primary);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.aw-map-text p {
+    margin: 0;
+    color: var(--aw-text-secondary);
+    font-size: 0.875rem;
+}
+
+.aw-map-button {
+    background: var(--aw-primary-color);
+    color: white;
+    border: none;
+    padding: var(--aw-spacing-sm) var(--aw-spacing-lg);
+    border-radius: var(--aw-radius-md);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--aw-transition-fast);
+}
+
+.aw-map-button:hover {
+    background: var(--aw-primary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--aw-shadow-md);
+}
+
+.aw-map-button.primary {
+    padding: var(--aw-spacing-md) var(--aw-spacing-xl);
+    font-size: 1rem;
+}
+
+/* Mini Map with Coordinates */
+.aw-map-display.has-coordinates {
+    padding: 0;
+    height: 200px;
+}
+
+.aw-mini-map {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.aw-map-canvas {
+    width: 100%;
+    height: 100%;
+}
+
+.aw-map-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, 
+        rgba(255, 255, 255, 0) 0%, 
+        rgba(255, 255, 255, 0) 50%, 
+        rgba(255, 255, 255, 0.8) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--aw-spacing-md);
+    opacity: 0;
+    transition: opacity var(--aw-transition-fast);
+}
+
+.aw-mini-map:hover .aw-map-overlay {
+    opacity: 1;
+}
+
+.aw-map-marker {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -100%);
+    z-index: 10;
+}
+
+.aw-map-marker img {
+    width: 30px;
+    height: 42px;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.aw-map-overlay .aw-map-button {
+    margin-top: auto;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--aw-primary-color);
+    border: 2px solid var(--aw-primary-color);
+}
+
+.aw-map-overlay .aw-map-button:hover {
+    background: var(--aw-primary-color);
+    color: white;
+}
+
+/* Address Display */
+
+.aw-loading-text {
+    color: var(--aw-text-muted);
+    font-style: italic;
+}
+
+.leaflet-marker-pane {
+    display: none !important;
+}
+
+.aw-mini-map .leaflet-marker-pane {
+    display: block !important;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+    .aw-map-display.empty-state {
+        padding: var(--aw-spacing-lg);
+    }
+    
+    .aw-map-icon {
+        width: 50px;
+        height: 50px;
+    }
+    
+    .aw-map-icon i {
+        font-size: 24px;
+    }
+    
+    .aw-map-text h4 {
+        font-size: 1rem;
+    }
+    
+    .aw-map-button.primary {
+        padding: var(--aw-spacing-sm) var(--aw-spacing-lg);
+        font-size: 0.875rem;
+        width: 100%;
+        max-width: 250px;
+    }
+    
+    .aw-map-display.has-coordinates {
+        height: 150px;
+    }
+    
+    .aw-map-overlay {
+        opacity: 1;
+        background: linear-gradient(to bottom, 
+            rgba(255, 255, 255, 0) 0%, 
+            rgba(255, 255, 255, 0.95) 70%);
+    }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+    .aw-map-display {
+        background: var(--aw-bg-secondary);
+        border-color: var(--aw-border-color);
+    }
+    
+    .aw-map-display.empty-state {
+        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+    }
+    
+    .aw-map-icon {
+        background: var(--aw-bg-secondary);
+    }
+    
+    .aw-map-overlay {
+        background: linear-gradient(to bottom, 
+            rgba(26, 32, 44, 0) 0%, 
+            rgba(26, 32, 44, 0) 50%, 
+            rgba(26, 32, 44, 0.8) 100%);
+    }
+    
+    .aw-map-overlay .aw-map-button {
+        background: rgba(45, 55, 72, 0.95);
     }
 }

@@ -361,17 +361,6 @@
     font-weight: 300;
 }
 
-#pac-input {
-    background-color: #fff;
-    font-size: 12px;
-    font-weight: 300;
-    text-overflow: ellipsis;
-    padding: 5px 10px;
-    position: absolute;
-    top: 20px;
-    left: 20px;
-    z-index: 9999;
-}
 #pac-input:focus {
     border-color: #4d90fe;
 }
@@ -386,10 +375,6 @@
 
 #target {
     width: 345px;
-}
-
-#google_maps_api_key.alert {
-    border: 1px solid #ff0000;
 }
 
 .error-maps {
@@ -1275,6 +1260,16 @@
 }
 
 /* Improved Responsiveness */
+@media (max-width: 1100px) {
+    #agenwebsite-status {
+        width: 100%;
+        position: relative;
+        margin: 0 0 20px;
+        top: 0;
+        left: 0;
+        right: 0;
+    }
+}
 @media (max-width: 1024px) {
     .wc_input_table {
         font-size: 13px;
