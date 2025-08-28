@@ -27,40 +27,11 @@ jQuery(function ($) {
     });
     // Focus on inputs within the table if clicked instead of trying to sort.
     jQuery('.wc_input_table.sortable tbody input').on('click', function () {
-        $(this).trigger('focus');
+        jQuery(this).trigger('focus');
     });
 
-    // --- Dynamic show/hide service tables based on courier selection ---
-    function updateServiceTableRows(selectId, tableSelector, courierField) {
-        var selected = $(selectId).val() || [];
-        // Show/hide each row in the table based on the courier hidden input value
-        $(tableSelector + ' tbody tr.service').each(function () {
-            var courier = $(this).find('input[name*="[' + courierField + ']"], input[name*="[courier]"]').val();
-            if (selected.includes(courier)) {
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
-        // Show message if nothing selected
-        if (selected.length === 0) {
-            $(tableSelector + ' tbody tr').hide();
-            $(tableSelector + ' tbody').append('<tr class="no-courier-msg"><td colspan="4" style="padding: 20px;text-align: center;">Harap pilih layanan kurir terlebih dahulu</td></tr>');
-        } else {
-            $(tableSelector + ' tbody .no-courier-msg').remove();
-        }
-    }
-
-    // On change events
-    jQuery('#agenwebsite_shipping_courier').on('change', function () {
-        updateServiceTableRows('#agenwebsite_shipping_courier', 'table.wc_input_table.sortable:eq(0)', 'courier');
-    });
-    jQuery('#agenwebsite_shipping_courier_instant').on('change', function () {
-        updateServiceTableRows('#agenwebsite_shipping_courier_instant', 'table.wc_input_table.sortable:eq(0)', 'courier');
-    });
-    jQuery('#agenwebsite_shipping_courier_international').on('change', function () {
-        updateServiceTableRows('#agenwebsite_shipping_courier_international', 'table.wc_input_table.sortable:eq(0)', 'courier');
-    });
+    // Note: Courier selection is now handled by the field component
+    // See: /views/fields/field-courier-selector.php
 
     // ========================================
     // Enhanced Admin Interface Functionality
@@ -109,7 +80,7 @@ function showTemporaryMessage(message, type) {
     };
     
     const icon = icons[type] || 'ℹ️';
-    const messageDiv = $(
+    const messageDiv = jQuery(
         '<div class="notice notice-' + type + ' is-dismissible temporary-message" style="animation: slideInDown 0.3s ease;">\
             <p><span style="margin-right: 8px;">' + icon + '</span>' + message + '</p>\
             <button type="button" class="notice-dismiss"><span class="screen-reader-text">Dismiss this notice.</span></button>\
@@ -184,8 +155,8 @@ function getRegionName(code) {
 function initializeHelpTooltips() {
     // Add enhanced tooltips for complex settings
     jQuery('[data-help]').each(function() {
-        const helpText = $(this).data('help');
-        $(this).attr('title', helpText);
+        const helpText = jQuery(this).data('help');
+        jQuery(this).attr('title', helpText);
     });
     
     // Initialize WordPress-style help tips if available
@@ -208,7 +179,7 @@ function validateFormWithUX() {
     
     // Validate required fields
     jQuery('.form-table input[required], .form-table select[required]').each(function() {
-        const field = $(this);
+        const field = jQuery(this);
         const value = field.val();
         
         if (!value || value.trim() === '') {
@@ -224,7 +195,7 @@ function validateFormWithUX() {
     
     // Validate color fields
     jQuery('.color-picker').each(function() {
-        const field = $(this);
+        const field = jQuery(this);
         const value = field.val();
         
         if (value && !/^#[0-9A-F]{6}$/i.test(value)) {
@@ -349,7 +320,7 @@ if (!document.getElementById('admin-animations')) {
 jQuery(document).ready(function($) {
     // Initialize color picker with enhanced callbacks
     if ($.fn.wpColorPicker) {
-        $(".color-picker").wpColorPicker({
+        jQuery(".color-picker").wpColorPicker({
             change: function(event, ui) {
                 showAutoSaveIndicator();
             },
@@ -368,13 +339,13 @@ jQuery(document).ready(function($) {
         }
         
         // Show saving indicator
-        const submitButton = $(this).find('input[type="submit"]');
+        const submitButton = jQuery(this).find('input[type="submit"]');
         submitButton.val('Saving...').prop('disabled', true);
     });
     
     // Real-time validation for better UX
     jQuery('.form-table input, .form-table select').on('blur', function() {
-        const field = $(this);
+        const field = jQuery(this);
         if (field.attr('required') && !field.val()) {
             field.addClass('error');
             showFieldError(field, 'This field is required');
@@ -383,4 +354,106 @@ jQuery(document).ready(function($) {
             hideFieldError(field);
         }
     });
+    
+    // Note: Origin selector is now handled by the field component itself
+    // See: /views/fields/field-origin-city.php
+    
+    // Note: Courier selector is now handled by the field component itself  
+    // See: /views/fields/field-courier-selector.php
+});
+
+// Courier restriction functionality has been moved to the field component
+// See: /views/fields/field-courier-selector.php
+
+// ========================================
+// License Deactivation Modal Functionality
+// ========================================
+
+/**
+ * Initialize license deactivation modal
+ */
+function initializeLicenseModal() {
+    // Handle deactivation button click
+    jQuery(document).on('click', '#aw-deactivate-license-btn', function(e) {
+        e.preventDefault();
+        
+        var modal = jQuery('#aw-license-deactivation-modal');
+        if (modal.length) {
+            modal.fadeIn(200);
+            jQuery('body').css('overflow', 'hidden');
+        }
+    });
+    
+    // Handle modal close
+    function closeModal() {
+        console.log('Closing modal');
+        jQuery('#aw-license-deactivation-modal').fadeOut(200);
+        jQuery('body').css('overflow', 'auto');
+    }
+    
+    // Close modal on overlay click
+    jQuery(document).on('click', '.aw-modal-overlay', function(e) {
+        if (e.target === this) {
+            closeModal();
+        }
+    });
+    
+    // Close modal on close button click
+    jQuery(document).on('click', '#aw-modal-close', closeModal);
+    
+    // Close modal on cancel button click
+    jQuery(document).on('click', '#aw-cancel-deactivation', closeModal);
+    
+    // Handle ESC key
+    jQuery(document).on('keydown', function(e) {
+        if (e.keyCode === 27 && jQuery('#aw-license-deactivation-modal').is(':visible')) {
+            closeModal();
+        }
+    });
+    
+    // Handle confirmation
+    jQuery(document).on('click', '#aw-confirm-deactivation', function() {        
+        // Set the hidden input value to trigger deactivation
+        jQuery('#aw-deactivate-input').val('yes');
+        
+        // Show loading state
+        jQuery('.aw-modal-body').html(
+            '<div style="text-align: center; padding: 20px;">' +
+            '<div class="aw-loading-spinner"></div>' +
+            '<p style="margin: 10px 0 0; color: #6b7280; font-size: 13px;">Menonaktifkan lisensi...</p>' +
+            '</div>'
+        );
+        
+        // Add loading spinner styles if not already present
+        if (!jQuery('#aw-loading-spinner-styles').length) {
+            jQuery('<style id="aw-loading-spinner-styles">')
+                .text(`
+                    .aw-loading-spinner {
+                        width: 24px;
+                        height: 24px;
+                        border: 2px solid #e5e7eb;
+                        border-top: 2px solid #f59e0b;
+                        border-radius: 50%;
+                        animation: aw-spin 1s linear infinite;
+                        margin: 0 auto;
+                    }
+                    @keyframes aw-spin {
+                        0% { transform: rotate(0deg); }
+                        100% { transform: rotate(360deg); }
+                    }
+                `)
+                .appendTo('head');
+        }
+        
+        // Submit the form after a short delay
+        setTimeout(function() {
+            jQuery('.aw-license-form').submit();
+        }, 1000);
+    });
+}
+
+// Initialize license modal functionality when document is ready
+jQuery(document).ready(function($) {
+    console.log('License deactivation modal script loaded');
+    initializeLicenseModal();
 });

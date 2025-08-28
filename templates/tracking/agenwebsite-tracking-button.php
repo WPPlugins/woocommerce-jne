@@ -1,3 +1,3 @@
 <div class="woocommerce agenwebsite_tracking <?php echo $class; ?>">
-    <a href="<?php echo $checkout_url; ?>" class="button alt cek_agenwebsite_tracking" style="display:block;text-decoration:none;font-size:14px;line-height:2.15384615;min-height:30px;margin:0 0 20px;padding:0 10px;cursor:pointer;border-width:1px;border-style:solid;-webkit-appearance:none;border-radius:3px;white-space:nowrap;box-sizing:border-box;text-align:center"><?php echo $button; ?></a>
+    <a href="<?php echo $checkout_url; ?>" class="aw-button alt cek_agenwebsite_tracking" style="display:block;text-decoration:none;font-size:14px;line-height:2.15384615;min-height:30px;margin:0 0 20px;padding:0 10px;cursor:pointer;border-width:1px;border-style:solid;-webkit-appearance:none;border-radius:3px;white-space:nowrap;box-sizing:border-box;text-align:center"><?php echo $button; ?></a>
 </div>

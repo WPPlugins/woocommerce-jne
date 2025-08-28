@@ -102,7 +102,7 @@ if (!class_exists('AWShipping_Tracking')) :
                 echo '<div class="aw-premium-content">';
                 echo '<h4>Premium Feature</h4>';
                 echo '<p>Package tracking is available in the <strong>PRO version</strong>. Upgrade to unlock advanced tracking capabilities and provide better customer experience.</p>';
-                echo '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=tracking-upgrade-button" target="_blank" class="button button-primary button-small">Upgrade to PRO</a>';
+                echo '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=tracking-upgrade-button" target="_blank" class="aw-button aw-button-primary aw-button-small">Upgrade to PRO</a>';
                 echo '</div>';
                 echo '</div>';
                 return;

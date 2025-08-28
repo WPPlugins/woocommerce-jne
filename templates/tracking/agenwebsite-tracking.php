@@ -4,7 +4,7 @@
 
     <p style="display: none">
         <a id="agenwebsite-tracking-button" href="<?php echo $checkout_url; ?>"
-           class="button alt cek_agenwebsite-tracking"><?php echo $button; ?></a>
+           class="aw-button alt cek_agenwebsite-tracking"><?php echo $button; ?></a>
     </p>
 
     <div id="agenwebsite-tracking-result">

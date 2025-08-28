@@ -202,86 +202,13 @@ foreach ($courier_list as $courier) {
     </div>
     
     <div class="aw-wizard-actions">
-        <button type="submit" class="button button-primary button-hero" <?php echo empty($services_by_courier) ? 'disabled' : ''; ?>>
+        <button type="submit" class="aw-button aw-button-primary aw-button-hero" <?php echo empty($services_by_courier) ? 'disabled' : ''; ?>>
             <?php esc_html_e('Selesai & Aktifkan', 'agenwebsite-shipping'); ?>
         </button>
     </div>
     
     <input type="hidden" name="save_step" value="1">
 </div>
-
-<style>
-.aw-wizard-services-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 20px 0;
-    background: #fff;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.aw-wizard-services-table thead {
-    background: #f5f5f5;
-}
-
-.aw-wizard-services-table th,
-.aw-wizard-services-table td {
-    padding: 12px 15px;
-    text-align: left;
-    border-bottom: 1px solid #e0e0e0;
-}
-
-.aw-wizard-services-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.aw-wizard-services-table .check-column {
-    width: 40px;
-    text-align: center;
-}
-
-.aw-wizard-services-table tr.disabled {
-    opacity: 0.6;
-}
-
-.aw-wizard-services-table .premium-badge {
-    background: #ff9800;
-    color: #fff;
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 3px;
-    margin-left: 10px;
-    font-weight: 500;
-}
-
-.aw-wizard-input-group {
-    display: flex;
-    align-items: center;
-}
-
-.aw-wizard-input-prefix {
-    margin-right: 5px;
-    color: #666;
-}
-
-.aw-wizard-section h3 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 18px;
-    margin: 30px 0 15px;
-    color: var(--aw-text-primary);
-}
-
-.aw-wizard-section h3 svg {
-    color: var(--aw-primary);
-}
-
-.aw-wizard-section:first-child h3 {
-    margin-top: 0;
-}
-</style>
 
 <script>
 jQuery(document).ready(function($) {

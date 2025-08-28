@@ -40,7 +40,7 @@
     "courier": "jne",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "pos_reguler",
@@ -48,7 +48,7 @@
     "courier": "pos",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "pos_nextday",
@@ -56,7 +56,7 @@
     "courier": "pos",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "pos_dangerous_goods",
@@ -64,7 +64,7 @@
     "courier": "pos",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "pos_kargo_barang",
@@ -72,7 +72,7 @@
     "courier": "pos",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "pos_valuable_goods",
@@ -80,7 +80,7 @@
     "courier": "pos",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "tiki_sds",
@@ -88,7 +88,7 @@
     "courier": "tiki",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "tiki_ons",
@@ -96,7 +96,7 @@
     "courier": "tiki",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "tiki_reg",
@@ -104,7 +104,7 @@
     "courier": "tiki",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "tiki_eco",
@@ -112,7 +112,7 @@
     "courier": "tiki",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "tiki_trc",
@@ -120,7 +120,7 @@
     "courier": "tiki",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "sicepat_bbm",
@@ -128,7 +128,7 @@
     "courier": "sicepat",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "sicepat_gokil",
@@ -136,7 +136,7 @@
     "courier": "sicepat",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "sicepat_reg",
@@ -144,7 +144,7 @@
     "courier": "sicepat",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "sicepat_siunt",
@@ -152,7 +152,7 @@
     "courier": "sicepat",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "jnt_ez",
@@ -160,7 +160,7 @@
     "courier": "jnt",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_reg",
@@ -168,7 +168,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_nd",
@@ -176,7 +176,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_sd",
@@ -184,7 +184,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_eco",
@@ -192,7 +192,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_big",
@@ -200,7 +200,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_ice",
@@ -208,7 +208,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_dok",
@@ -216,7 +216,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "anteraja_mic",
@@ -224,7 +224,7 @@
     "courier": "anteraja",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "paxel_sameday",
@@ -232,7 +232,7 @@
     "courier": "paxel",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "paxel_nextday",
@@ -240,7 +240,7 @@
     "courier": "paxel",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "paxel_instant_gosend",
@@ -248,7 +248,7 @@
     "courier": "paxel",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   },
   {
     "courier_id": "paxel_big",
@@ -256,6 +256,6 @@
     "courier": "paxel",
     "enable": "1",
     "extra_cost": 0,
-    "is_premium": 1
+    "is_premium": 0
   }
 ]

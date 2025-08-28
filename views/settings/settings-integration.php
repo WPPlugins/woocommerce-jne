@@ -115,12 +115,12 @@ $integrations = [
                 
                 <div class="card-footer">
                     <?php if ($integration['status'] === 'available') : ?>
-                        <a href="<?php echo $integration['url']; ?>" target="_blank" class="button button-primary integration-button">
+                        <a href="<?php echo $integration['url']; ?>" target="_blank" class="aw-button aw-button-primary integration-button">
                             <span class="dashicons dashicons-external"></span>
                             Pelajari Selengkapnya
                         </a>
                     <?php else : ?>
-                        <button class="button button-disabled" disabled>
+                        <button class="aw-button" disabled>
                             <span class="dashicons dashicons-clock"></span>
                             Segera Hadir
                         </button>
@@ -159,7 +159,7 @@ $integrations = [
     <div class="integration-cta">
         <h3>Siap untuk mengotomatisasi pengiriman Anda?</h3>
         <p>Pilih integrasi kurir yang sesuai dengan kebutuhan bisnis Anda dan mulai tingkatkan efisiensi operasional.</p>
-    <a href="https://www.agenwebsite.com/products/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=integration-all-products" target="_blank" class="button button-hero">
+    <a href="https://www.agenwebsite.com/products/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=integration-all-products" target="_blank" class="aw-button aw-button-hero">
             Lihat Semua Produk Integrasi
         </a>
     </div>

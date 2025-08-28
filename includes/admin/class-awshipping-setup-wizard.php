@@ -132,6 +132,7 @@ class AWShipping_Setup_Wizard {
             $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : 'welcome';
         }
         
+        wp_enqueue_style('aw-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array(), '1.0.0');
         wp_enqueue_style('aw-wizard', aw_shipping_plugin_url() . '/assets/css/wizard.css', array(), '1.0.0');
         wp_enqueue_script('aw-wizard', aw_shipping_plugin_url() . '/assets/js/wizard.js', array('jquery'), '1.0.0', true);
         
@@ -254,7 +255,7 @@ class AWShipping_Setup_Wizard {
                     <?php esc_html_e('Plugin tidak dapat digunakan tanpa lisensi yang valid. Silakan selesaikan setup wizard untuk mengaktifkan plugin.', 'agenwebsite-shipping'); ?>
                 </p>
                 <p>
-                    <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="button button-primary">
+                    <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary">
                         <?php esc_html_e('Mulai Setup Wizard', 'agenwebsite-shipping'); ?>
                     </a>
                 </p>
@@ -280,10 +281,10 @@ class AWShipping_Setup_Wizard {
                 <?php esc_html_e('Mari selesaikan konfigurasi shipping Anda. Hanya butuh 1 menit.', 'agenwebsite-shipping'); ?>
             </p>
             <p>
-                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="button button-primary">
+                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary">
                     <?php esc_html_e('Jalankan Setup Wizard', 'agenwebsite-shipping'); ?>
                 </a>
-                <a href="<?php echo esc_url(add_query_arg('aw-hide-setup-notice', '1')); ?>" class="button">
+                <a href="<?php echo esc_url(add_query_arg('aw-hide-setup-notice', '1')); ?>" class="aw-button">
                     <?php esc_html_e('Lewati Setup', 'agenwebsite-shipping'); ?>
                 </a>
             </p>
@@ -345,8 +346,12 @@ class AWShipping_Setup_Wizard {
         $options = aw_shipping_options();
         $has_error = false;
         
-        // Validate license key
-        if (empty($_POST['license_key'])) {
+        // Check if license was already activated
+        $existing_license = get_option('aw_shipping_license');
+        $skip_license_validation = !empty($existing_license) && !empty($options['license']);
+        
+        // Validate license key only if not already activated
+        if (!$skip_license_validation && empty($_POST['license_key'])) {
             set_transient('aw_wizard_license_error', 'Kode lisensi wajib diisi', 60);
             $has_error = true;
         }
@@ -375,13 +380,22 @@ class AWShipping_Setup_Wizard {
         }
         
         // Save all settings
-        $options['license'] = sanitize_text_field($_POST['license_key']);
+        if (!$skip_license_validation) {
+            $options['license'] = sanitize_text_field($_POST['license_key']);
+        }
         $options['origin'] = sanitize_text_field($_POST['origin']);
         $options['zipcode'] = sanitize_text_field($_POST['zipcode']);
         $options['default_weight'] = isset($_POST['default_weight']) ? intval($_POST['default_weight']) : 1000;
         $options['courier'] = array_map('sanitize_text_field', $_POST['courier']);
         
         update_option('aw_shipping_settings', $options);
+        
+        // Skip license validation if already validated
+        if ($skip_license_validation) {
+            // License already validated, proceed to next step
+            wp_redirect($this->get_next_step_link());
+            exit;
+        }
         
         // Validate license
         $validation = aw_shipping_validate_license($options);
@@ -498,6 +512,52 @@ class AWShipping_Setup_Wizard {
         switch ($step) {
             case 'license-selection':
                 set_transient('aw_wizard_license_type', sanitize_text_field($data['license_type']), HOUR_IN_SECONDS);
+                break;
+            
+            case 'license-activation-selection':
+                // Handle license activation from license selection step
+                if (empty($data['license_key'])) {
+                    wp_send_json_error('Kode lisensi wajib diisi');
+                    return;
+                }
+                
+                $options = aw_shipping_options();
+                $options['license'] = sanitize_text_field($data['license_key']);
+                
+                // Also store origin and zipcode temporarily for validation
+                $temp_options = array(
+                    'license' => $options['license'],
+                    'origin' => $options['origin'] ?? 'jakarta',
+                    'zipcode' => $options['zipcode'] ?? '10110'
+                );
+                
+                // Validate license
+                $validation = aw_shipping_validate_license($temp_options);
+                
+                if ($validation && isset($validation['success']) && $validation['success']) {
+                    // Store the license in settings
+                    update_option('aw_shipping_settings', $options);
+                    
+                    // Store the license validation result
+                    if (isset($validation['result'])) {
+                        update_option('aw_shipping_license', $validation['result']);
+                    }
+                    
+                    // Set license type for next step
+                    set_transient('aw_wizard_license_type', 'existing', HOUR_IN_SECONDS);
+                    
+                    wp_send_json_success(array(
+                        'message' => 'Lisensi berhasil diaktivasi',
+                        'next_step' => 'setup'
+                    ));
+                } else {
+                    $error_msg = 'Kode lisensi tidak valid atau telah kedaluwarsa';
+                    if (isset($validation['message'])) {
+                        $error_msg = $validation['message'];
+                    }
+                    wp_send_json_error($error_msg);
+                }
+                return;
                 break;
                 
             case 'setup':

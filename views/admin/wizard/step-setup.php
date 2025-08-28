@@ -24,18 +24,42 @@ $list_origin = aw_shipping_data('origins');
 $list_courier = aw_shipping_data('couriers');
 $current_options = aw_shipping_options();
 
+// Check if license was already activated
+$existing_license = get_option('aw_shipping_license');
+$has_valid_license = !empty($existing_license) && !empty($current_options['license']);
+
+// Determine if this is a free license
+$is_free_license = false;
+if ($has_valid_license && isset($existing_license['type']) && $existing_license['type'] === 'free') {
+    $is_free_license = true;
+} elseif (!$has_valid_license && $license_type === 'free') {
+    $is_free_license = true;
+}
+
 // Try to get default values from WooCommerce
 // Set defaults
 $origin = $current_options['origin'] ?? 'jakarta';
 $zipcode = $current_options['zipcode'] ?? '10110';
 $default_weight = $current_options['default_weight'] ?? 1;
-$selected_couriers = $current_options['courier'] ?? array();
+
+// For wizard, start with no courier selections to force user choice
+// Only use saved selections if returning to edit
+$is_wizard_mode = isset($_GET['page']) && $_GET['page'] === 'aw-setup';
+$wizard_completed = get_option('aw_shipping_wizard_completed', false);
+
+if ($is_wizard_mode && !$wizard_completed) {
+    // First time wizard - no default selections
+    $selected_couriers = array();
+} else {
+    // Editing or returning to wizard - use saved selections
+    $selected_couriers = $current_options['courier'] ?? array();
+}
 ?>
 
 <div class="aw-wizard-step aw-wizard-setup">
-    <h2><?php esc_html_e('Setup & Aktivasi Plugin', 'agenwebsite-shipping'); ?></h2>
+    <h2><?php esc_html_e('✨ Atur & Aktifkan Plugin Anda', 'agenwebsite-shipping'); ?></h2>
     <p class="aw-wizard-description">
-        <?php esc_html_e('Lengkapi semua informasi di bawah untuk mengaktifkan AgenWebsite Shipping. Semua field wajib diisi.', 'agenwebsite-shipping'); ?>
+        <?php esc_html_e('Hanya 3 langkah mudah untuk mulai meningkatkan konversi checkout Anda hingga 40%!', 'agenwebsite-shipping'); ?>
     </p>
     
     <?php if ($license_error || $config_error || $courier_error) : ?>
@@ -60,9 +84,10 @@ $selected_couriers = $current_options['courier'] ?? array();
     <?php endif; ?>
     
     <div class="aw-wizard-form">
+        <?php if (!$has_valid_license) : ?>
         <!-- License Section -->
         <div class="aw-wizard-section">
-            <h3><?php esc_html_e('1. Aktivasi Lisensi', 'agenwebsite-shipping'); ?></h3>
+            <h3><?php esc_html_e('✅ Langkah 1: Aktivasi Lisensi', 'agenwebsite-shipping'); ?></h3>
             
             <?php if ($license_type === 'free') : ?>
                 <div class="aw-wizard-info-box">
@@ -83,7 +108,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                             </ol>
                         </div>
                         
-                        <a href="https://www.agenwebsite.com/agenwebsite-shipping-free?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-free" target="_blank" class="button button-secondary">
+                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-free" target="_blank" class="aw-button aw-button-secondary">
                             <?php esc_html_e('Dapatkan Lisensi Gratis', 'agenwebsite-shipping'); ?>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -113,7 +138,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                             </ol>
                         </div>
 
-                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-trial" target="_blank" class="button button-secondary">
+                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-trial" target="_blank" class="aw-button aw-button-secondary">
                             <?php esc_html_e('Dapatkan Lisensi Trial', 'agenwebsite-shipping'); ?>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -143,7 +168,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                             </ol>
                         </div>
 
-                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-paid" target="_blank" class="button button-secondary">
+                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-paid" target="_blank" class="aw-button aw-button-secondary">
                             <?php esc_html_e('Beli Lisensi', 'agenwebsite-shipping'); ?>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -166,7 +191,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                        class="regular-text<?php echo $license_error ? ' error' : ''; ?>" 
                        placeholder="<?php esc_attr_e('Masukkan kode lisensi Anda', 'agenwebsite-shipping'); ?>"
                        autocomplete="off"
-                       required>
+                       <?php echo !$has_valid_license ? 'required' : ''; ?>>
                 <p class="description">
                     <?php 
                     printf(
@@ -180,26 +205,75 @@ $selected_couriers = $current_options['courier'] ?? array();
         </div>
         
         <hr class="aw-wizard-separator">
+        <?php else : ?>
+        <!-- License already activated notification -->
+        <div class="aw-wizard-section">
+            <h3><?php esc_html_e('✅ Langkah 1: Status Lisensi', 'agenwebsite-shipping'); ?></h3>
+            <div class="aw-wizard-notice aw-wizard-notice-success">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <div>
+                    <strong><?php esc_html_e('🎉 Lisensi Berhasil Diaktivasi!', 'agenwebsite-shipping'); ?></strong>
+                    <?php 
+                    if (isset($existing_license['type'])) {
+                        $license_type_display = ucfirst($existing_license['type']);
+                        if ($existing_license['type'] === 'free') {
+                            $license_type_display = 'Gratis';
+                        } elseif ($existing_license['type'] === 'trial') {
+                            $license_type_display = 'Trial';
+                        } elseif ($existing_license['type'] === 'premium' || $existing_license['type'] === 'paid') {
+                            $license_type_display = 'Premium';
+                        }
+                        printf(
+                            esc_html__('Anda telah mengaktifkan lisensi %s untuk AgenWebsite Shipping.', 'agenwebsite-shipping'),
+                            '<strong>' . esc_html($license_type_display) . '</strong>'
+                        );
+                    } else {
+                        esc_html_e('Lisensi AgenWebsite Shipping telah berhasil diaktifkan.', 'agenwebsite-shipping');
+                    }
+                    ?>
+                </div>
+            </div>
+            <div style="margin-top: 10px; text-align: center;">
+                <a href="<?php echo esc_url(add_query_arg(array('page' => 'aw-setup', 'step' => 'license-selection'), admin_url('index.php'))); ?>" class="aw-button aw-button-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 5px;">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    <?php esc_html_e('Kembali Pilih Paket', 'agenwebsite-shipping'); ?>
+                </a>
+                <p class="description" style="margin-top: 10px;">
+                    <?php esc_html_e('Ingin upgrade atau ganti paket? Klik tombol di atas.', 'agenwebsite-shipping'); ?>
+                </p>
+            </div>
+        </div>
+        
+        <hr class="aw-wizard-separator">
+        <?php endif; ?>
         
         <!-- Configuration Section -->
         <div class="aw-wizard-section">
-            <h3><?php esc_html_e('2. Konfigurasi Dasar', 'agenwebsite-shipping'); ?></h3>
+            <h3><?php echo $has_valid_license ? esc_html__('📦 Langkah 2: Atur Lokasi Toko Anda', 'agenwebsite-shipping') : esc_html__('📦 Langkah 2: Atur Lokasi Toko Anda', 'agenwebsite-shipping'); ?></h3>
             
             <div class="aw-wizard-form-group">
                 <label for="origin">
                     <?php esc_html_e('Kota Asal Pengiriman', 'agenwebsite-shipping'); ?>
                     <span class="required">*</span>
                 </label>
-                <select name="origin" id="origin" class="aw-enhanced-select" required>
-                    <?php foreach ($list_origin as $value) : ?>
-                        <option value="<?php echo esc_attr($value); ?>" <?php selected($value, $origin); ?>>
-                            <?php echo esc_html(ucfirst($value)); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="description">
-                    <?php esc_html_e('Pilih kota lokasi gudang atau toko Anda berada.', 'agenwebsite-shipping'); ?>
-                </p>
+                
+                <?php 
+                // Set variables for the field component
+                $field_name = 'origin';
+                $field_id = 'origin';
+                $current_value = $current_options['origin'] ?? '';
+                $required = true;
+                $description = 'Pilih kota lokasi gudang atau toko Anda berada.';
+                // $is_free_license is already set above in the file
+                
+                // Include the reusable origin city field component
+                include aw_shipping_plugin_path() . '/views/fields/field-origin-city.php';
+                ?>
             </div>
             
             <div class="aw-wizard-form-group">
@@ -243,87 +317,47 @@ $selected_couriers = $current_options['courier'] ?? array();
         
         <!-- Courier Selection Section -->
         <div class="aw-wizard-section">
-            <h3><?php esc_html_e('3. Pilih Kurir', 'agenwebsite-shipping'); ?></h3>
+            <h3><?php esc_html_e('🚚 Langkah 3: Pilih Kurir Favorit', 'agenwebsite-shipping'); ?> <span class="required">*</span></h3>
             
-            <div class="aw-wizard-notice aw-wizard-notice-warning" id="free-license-warning" style="display: none;">
+            <?php if (empty($selected_couriers)) : ?>
+            <div class="aw-wizard-notice aw-wizard-notice-info" style="margin-bottom: 20px;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                    <line x1="12" y1="9" x2="12" y2="13"></line>
-                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
                 </svg>
                 <div>
-                    <strong><?php esc_html_e('Lisensi Gratis', 'agenwebsite-shipping'); ?></strong>
-                    <?php esc_html_e('Dengan lisensi gratis, Anda hanya dapat memilih 1 kurir.', 'agenwebsite-shipping'); ?>
+                    <?php 
+                    if ($is_free_license) {
+                        esc_html_e('Silakan pilih 1 kurir yang akan Anda gunakan untuk pengiriman.', 'agenwebsite-shipping');
+                    } else {
+                        esc_html_e('Silakan pilih minimal 1 kurir yang akan tersedia untuk pelanggan Anda.', 'agenwebsite-shipping');
+                    }
+                    ?>
                 </div>
             </div>
+            <?php endif; ?>
             
-            <div class="aw-wizard-courier-grid">
-                <?php foreach ($list_courier as $courier) : 
-                    $courier_id = $courier['id'];
-                    $is_selected = in_array($courier_id, $selected_couriers);
-                    ?>
-                    <div class="aw-wizard-courier-card <?php echo $is_selected ? 'selected' : ''; ?>">
-                        <label for="courier_<?php echo esc_attr($courier_id); ?>" class="aw-wizard-courier-label">
-                            <input type="checkbox" 
-                                   name="courier[]" 
-                                   id="courier_<?php echo esc_attr($courier_id); ?>" 
-                                   value="<?php echo esc_attr($courier_id); ?>"
-                                   <?php checked($is_selected); ?>>
-                            
-                            <div class="aw-wizard-courier-content">
-                                <div class="aw-wizard-courier-icon">
-                                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <rect x="1" y="3" width="15" height="13"></rect>
-                                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                                        <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                                        <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                                    </svg>
-                                </div>
-
-                                
-                                <h4><?php echo esc_html($courier['title']); ?></h4>
-                            </div>
-                        </label>
-                    </div>
-                <?php endforeach; ?>
-            </div>
+            <?php 
+            // Set variables for the courier selector field component
+            $field_name = 'courier[]';
+            $field_id = 'wizard_courier';
+            // $selected_couriers already set above
+            // $is_free_license already set above
+            // $list_courier already loaded above
+            $description = esc_html__('Pilih minimal satu kurir yang akan tersedia untuk pelanggan Anda.', 'agenwebsite-shipping');
             
-            <p class="description" style="margin-top: 20px;">
-                <?php esc_html_e('Pilih minimal satu kurir yang akan tersedia untuk pelanggan Anda.', 'agenwebsite-shipping'); ?>
-            </p>
+            // Include the reusable courier selector field component
+            include aw_shipping_plugin_path() . '/views/fields/field-courier-selector.php';
+            ?>
         </div>
     </div>
     
     <div class="aw-wizard-actions">
-        <button type="submit" class="button button-primary button-hero">
-            <?php esc_html_e('Aktifkan Plugin', 'agenwebsite-shipping'); ?>
+        <button type="submit" class="aw-button aw-button-primary aw-button-hero">
+            <?php esc_html_e('Selesai! Aktifkan Plugin', 'agenwebsite-shipping'); ?>
         </button>
     </div>
     
     <input type="hidden" name="save_step" value="1">
 </div>
-
-<style>
-.aw-wizard-separator {
-    margin: 40px 0;
-    border: none;
-    border-top: 1px solid var(--aw-border-color);
-}
-
-.aw-wizard-section {
-    margin-bottom: 40px;
-}
-
-.aw-wizard-section h3 {
-    font-size: 20px;
-    margin: 0 0 20px;
-    color: var(--aw-text-primary);
-}
-
-.aw-wizard-courier-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 15px;
-    margin-top: 20px;
-}
-</style>

@@ -245,7 +245,7 @@ if (!class_exists('AWShipping_Settings')) :
                                 <?php _e('Your checkout page is using WooCommerce Blocks. To ensure compatibility, please install the AgenWebsite Shipping - WooCommerce Blocks Integration plugin.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
-                                <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="button button-primary">
+                                <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="aw-button aw-button-primary">
                                     <?php _e('Download Integration Plugin', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
@@ -259,7 +259,7 @@ if (!class_exists('AWShipping_Settings')) :
                                 <?php _e('Your checkout page is using WooCommerce Blocks. The AgenWebsite Shipping - WooCommerce Blocks Integration plugin is installed but not activated. Please activate it to enable compatibility.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
-                                <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="button button-primary">
+                                <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="aw-button aw-button-primary">
                                     <?php _e('Activate Plugin', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
@@ -326,8 +326,6 @@ if (!class_exists('AWShipping_Settings')) :
                         <a class="nav-tab <?php echo($tab == 'general' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">Domestic
                             Courier</a>
-                        <a class="nav-tab <?php echo($tab == 'license' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=license'); ?>">License</a>
                         <a class="nav-tab premium-version <?php echo($tab == 'international' ? 'nav-tab-active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">International
                             Shipping</a>
@@ -642,39 +640,48 @@ if (!class_exists('AWShipping_Settings')) :
                             text-align: center;
                         }
                     }
-                    
-                    /* Alternative minimalist style (uncomment to use) */
-                    /*
-                    .aw-modification-services {
-                        background: #f0f0f1;
-                        border-left: 4px solid #2271b1;
-                        border-radius: 0;
-                        box-shadow: none;
-                    }
-                    
-                    .aw-modification-services h3,
-                    .aw-modification-services p,
-                    .aw-modification-services .feature-item {
-                        color: #1d2327;
-                    }
-                    
-                    .aw-modification-services .price-tag {
-                        background: #2271b1;
-                        color: #fff;
-                    }
-                    
-                    .aw-modification-services .cta-button {
-                        background: #2271b1;
-                        color: #fff;
-                    }
-                    
-                    .aw-modification-services .cta-button:hover {
-                        background: #135e96;
-                    }
-                    */
                 </style>
             </div>
             
+
+            <!-- License Deactivation Confirmation Modal -->
+            <div id="aw-license-deactivation-modal" class="aw-license-modal" style="display: none;">
+                <div class="aw-modal-overlay"></div>
+                <div class="aw-modal-container">
+                    <div class="aw-modal-header">
+                        <div class="aw-modal-icon">⚠️</div>
+                        <h3>Konfirmasi Deaktivasi Lisensi</h3>
+                        <button type="button" class="aw-modal-close" id="aw-modal-close">
+                            <span class="dashicons dashicons-no-alt"></span>
+                        </button>
+                    </div>
+                    
+                    <div class="aw-modal-body">
+                        <div class="aw-warning-content">
+                            <p class="aw-warning-title">Apakah Anda yakin ingin menonaktifkan lisensi?</p>
+                            <p class="aw-warning-description">
+                                Tindakan ini akan menonaktifkan semua fitur premium AgenWebsite Shipping. 
+                                Plugin akan tetap terinstal namun hanya dapat digunakan dalam mode terbatas.
+                            </p>
+                            
+                            <div class="aw-reactivation-note">
+                                <p><strong>Catatan:</strong> Anda dapat mengaktifkan kembali lisensi kapan saja dengan memasukkan kode lisensi yang sama.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="aw-modal-footer">
+                        <button type="button" class="aw-button aw-button-secondary" id="aw-cancel-deactivation">
+                            <span class="dashicons dashicons-arrow-left-alt"></span>
+                            Batalkan
+                        </button>
+                        <button type="button" class="aw-button aw-button-danger" id="aw-confirm-deactivation">
+                            <span class="dashicons dashicons-dismiss"></span>
+                            Ya, Nonaktifkan Lisensi
+                        </button>
+                    </div>
+                </div>
+            </div>
             
             <?php
         }
@@ -770,7 +777,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Aktifkan Kurir',
                         'type' => 'courier',
                         'default' => 'jne',
-                        'description' => $validation['type'] == 'free' ? '<strong class="color-red">Free Version hanya bisa memilih 1 kurir</strong>' : 'Pilih Kurir berdasarkan kebutuhan Anda.'
+                        'description' => ''
                     ],
                     'courier_service' => [
                         'id' => 'courier_service',
@@ -874,7 +881,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Aktifkan Kurir International',
                         'type' => 'courier_international',
                         'default' => '',
-                        'description' => 'Pilih Kurir berdasarkan kebutuhan Anda.'
+                        'description' => ''
                     ],
                     'courier_international_service' => [
                         'id' => 'courier_international_service',

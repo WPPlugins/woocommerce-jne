@@ -83,11 +83,28 @@ if ($disabled_section) : ?>
                             require_once $line['path'];
                         elseif ($line['type'] == 'select') :
                             $options = $line['options'];
-                            echo '<select ' . ($disabled_section ? 'readonly' : '') . ' class="auto-confirm-select select2 '. ($line['class'] ?? '') .'" name="agenwebsite_shipping[' . $key . ']" id="' . $key . '">';
-                            foreach ($options as $opt_key => $option) :
-                                echo '<option value="' . $opt_key . '" ' . selected($value, $opt_key, false) . '>' . $option . '</option>';
-                            endforeach;
-                            echo '</select>';
+                            // Check if this is the origin city selector
+                            if ($key == 'origin') :
+                                // Determine if user has free license  
+                                $is_free_license = ($validation['type'] ?? '') == 'free';
+                                
+                                // Set variables for the field component
+                                $field_name = 'agenwebsite_shipping[origin]';
+                                $field_id = 'origin';
+                                $current_value = $value;
+                                $required = false;
+                                $description = $line['description'] ?? '';
+                                
+                                // Include the reusable origin city field component
+                                include aw_shipping_plugin_path() . '/views/fields/field-origin-city.php';
+                            else : 
+                                // Regular select dropdown for other fields
+                                echo '<select ' . ($disabled_section ? 'readonly' : '') . ' class="auto-confirm-select select2 '. ($line['class'] ?? '') .'" name="agenwebsite_shipping[' . $key . ']" id="' . $key . '">';
+                                foreach ($options as $opt_key => $option) :
+                                    echo '<option value="' . $opt_key . '" ' . selected($value, $opt_key, false) . '>' . $option . '</option>';
+                                endforeach;
+                                echo '</select>';
+                            endif;
                             ?>
                         <?php elseif ($line['type'] == 'checkbox') : ?>
                         <input type="hidden" name="agenwebsite_shipping[<?php echo $key; ?>]" value="no">
@@ -161,7 +178,7 @@ if ($disabled_section) : ?>
                                             </div>
                                         <?php endif; ?>
                                     </div>
-                                    <button type="button" class="button preview-refresh" onclick="refreshPreview('<?php echo $preview_type; ?>')">🔄 Refresh Preview</button>
+                                    <button type="button" class="aw-button preview-refresh" onclick="refreshPreview('<?php echo $preview_type; ?>')">🔄 Refresh Preview</button>
                                 </div>
                             </div>
                         <?php elseif ($line['type'] == 'test_button') : ?>
@@ -378,34 +395,41 @@ if ($disabled_section) : ?>
                                 </tbody>
                             </table>
                         <?php elseif ($line['type'] == 'courier') :
-                        $list_courier = aw_shipping_data('couriers');
+                            // Set variables for the courier selector field component
+                            $field_name = 'agenwebsite_shipping[courier][]';
+                            $field_id = 'agenwebsite_shipping_courier';
+                            $selected_couriers = $data['courier'] ?? [];
+                            $is_free_license = ($validation['type'] ?? '') == 'free';
+                            $list_courier = aw_shipping_data('couriers');
+                            $description = $line['description'] ?? '';
+                            
+                            // Include the reusable courier selector field component
+                            include aw_shipping_plugin_path() . '/views/fields/field-courier-selector.php';
                         ?>
-                            <select name="agenwebsite_shipping[courier][]" id="agenwebsite_shipping_courier" multiple
-                                    class="wc-enhanced-select">
-                                <?php foreach ($list_courier as $value) : ?>
-                                    <option value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
-                                <?php endforeach; ?>
-                            </select>
                         <?php elseif ($line['type'] == 'courier_instant') :
-                        $list_courier = aw_shipping_data('courier-instant');
+                            // Set variables for the courier selector field component
+                            $field_name = 'agenwebsite_shipping[courier_instant][]';
+                            $field_id = 'agenwebsite_shipping_courier_instant';
+                            $selected_couriers = $data['courier_instant'] ?? [];
+                            $is_free_license = false; // Instant courier is premium only
+                            $list_courier = aw_shipping_data('courier-instant');
+                            $description = $line['description'] ?? '';
+                            
+                            // Include the reusable courier selector field component
+                            include aw_shipping_plugin_path() . '/views/fields/field-courier-selector.php';
                         ?>
-                            <select name="agenwebsite_shipping[courier_instant][]"
-                                    id="agenwebsite_shipping_courier_instant" multiple
-                                    class="wc-enhanced-select">
-                                <?php foreach ($list_courier as $value) : ?>
-                                    <option value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier_instant'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
-                                <?php endforeach; ?>
-                            </select>
                         <?php elseif ($line['type'] == 'courier_international') :
-                        $list_courier = aw_shipping_data('courier-international');
+                            // Set variables for the courier selector field component
+                            $field_name = 'agenwebsite_shipping[courier_international][]';
+                            $field_id = 'agenwebsite_shipping_courier_international';
+                            $selected_couriers = $data['courier_international'] ?? [];
+                            $is_free_license = false; // International courier is premium only
+                            $list_courier = aw_shipping_data('courier-international');
+                            $description = $line['description'] ?? '';
+                            
+                            // Include the reusable courier selector field component
+                            include aw_shipping_plugin_path() . '/views/fields/field-courier-selector.php';
                         ?>
-                            <select name="agenwebsite_shipping[courier_international][]"
-                                    id="agenwebsite_shipping_courier_international" multiple
-                                    class="wc-enhanced-select">
-                                <?php foreach ($list_courier as $value) : ?>
-                                    <option value="<?php echo $value['id']; ?>" <?php echo in_array($value['id'], $data['courier_international'] ?? []) ? 'selected' : ''; ?>><?php echo $value['title']; ?></option>
-                                <?php endforeach; ?>
-                            </select>
                         <?php elseif ($line['type'] == 'google_maps') :
                         $default_latitude = !empty($data['position_latitude']) ? $data['position_latitude'] : '-6.1753917';
                         $default_longitude = !empty($data['position_longitude']) ? $data['position_longitude'] : '106.8271533';
@@ -424,7 +448,7 @@ if ($disabled_section) : ?>
                                             <span class="dashicons dashicons-location"></span>
                                             <span class="aw-map-coords">Lat: <?php echo number_format((float)$default_latitude, 6); ?>, Lng: <?php echo number_format((float)$default_longitude, 6); ?></span>
                                         </div>
-                                        <button type="button" class="button aw-map-button" id="aw-change-location-btn">
+                                        <button type="button" class="aw-button aw-map-button" id="aw-change-location-btn">
                                             <span class="dashicons dashicons-location-alt"></span> Ubah Lokasi
                                         </button>
                                     </div>
@@ -439,7 +463,7 @@ if ($disabled_section) : ?>
                                         <h4>Tentukan Lokasi Toko</h4>
                                         <p>Klik tombol di bawah untuk menandai lokasi toko Anda di peta</p>
                                     </div>
-                                    <button type="button" class="button button-primary aw-map-button" id="aw-select-location-btn">
+                                    <button type="button" class="aw-button aw-button-primary aw-map-button" id="aw-select-location-btn">
                                         <span class="dashicons dashicons-location"></span> Pilih Lokasi di Peta
                                     </button>
                                 </div>
@@ -460,8 +484,8 @@ if ($disabled_section) : ?>
                                     <div id="maps" style="width: 100%; height: 400px; position: relative;"></div>
                                 </div>
                                 <div class="aw-map-modal-footer">
-                                    <button type="button" class="button aw-map-cancel-btn">Batal</button>
-                                    <button type="button" class="button button-primary aw-map-confirm-btn">
+                                    <button type="button" class="aw-button aw-map-cancel-btn">Batal</button>
+                                    <button type="button" class="aw-button aw-button-primary aw-map-confirm-btn">
                                         Pilih Titik
                                     </button>
                                 </div>
@@ -989,7 +1013,7 @@ if ($disabled_section) : ?>
                                             '<span class="dashicons dashicons-location"></span>' +
                                             '<span class="aw-map-coords">Lat: ' + lat.toFixed(6) + ', Lng: ' + lng.toFixed(6) + '</span>' +
                                             '</div>' +
-                                            '<button type="button" class="button aw-map-button" id="aw-change-location-btn">' +
+                                            '<button type="button" class="aw-button aw-map-button" id="aw-change-location-btn">' +
                                             '<span class="dashicons dashicons-location-alt"></span> Ubah Lokasi' +
                                             '</button>' +
                                             '</div>' +
@@ -1085,6 +1109,6 @@ if ($disabled_section) : ?>
         <input type="hidden" name="page" value="agenwebsite_shipping">
         <input type="hidden" name="action" value="save">
         <input type="hidden" name="tab" value="<?php echo $tab; ?>"/>
-        <input type="submit" name="submit" id="submit" class="button button-primary" value="Save Changes">
+        <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary" value="Save Changes">
     <?php endif; ?>
 </form>

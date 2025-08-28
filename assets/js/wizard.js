@@ -17,18 +17,26 @@
          * Bind event handlers
          */
         bindEvents: function() {
-            // License selection
-            $('.aw-select-license').on('click', this.handleLicenseSelection);
+            // License selection with popup
+            $('.aw-select-license').on('click', this.handleLicenseSelectionWithPopup);
             
-            // License activation
+            // License activation in the new form
+            $('#activate-existing-license').on('click', this.handleExistingLicenseActivation);
+            $('#existing_license_key').on('input', this.resetValidation);
+            
+            // Modal controls
+            $('.aw-wizard-modal-close, .aw-wizard-modal-overlay').on('click', this.closeModal);
+            $('#proceed-to-website').on('click', this.proceedToWebsite);
+            
+            // Old license activation (for setup step)
             $('#activate-license').on('click', this.handleLicenseActivation);
             $('#license_key').on('input', this.resetValidation);
             
             // Form submission with AJAX
             $('.aw-setup-wizard-form').on('submit', this.handleFormSubmit);
             
-            // Courier selection combination buttons
-            $('.aw-select-combination').on('click', this.handleCourierCombination);
+            // Note: Courier selection is now handled by the field component
+            // See: /views/fields/field-courier-selector.php
             
             // Enhanced select initialization
             if ($.fn.select2 && $('.aw-enhanced-select').length) {
@@ -73,43 +81,24 @@
          * Initialize setup step components
          */
         initializeSetupStep: function() {
+            var self = this;
+            
+            // Note: Origin selector and courier selector are now handled by field components
+            // See: /views/fields/field-origin-city.php
+            // See: /views/fields/field-courier-selector.php
+            
             // Validate ZIP code input
             $('#zipcode').on('input', function() {
                 this.value = this.value.replace(/[^0-9]/g, '').substring(0, 5);
             });
-            
-            // Handle courier card selection - click on the card
-            $('.aw-wizard-courier-card').on('click', function(e) {
-                e.stopPropagation();
-                var $checkbox = $(this).find('input[type="checkbox"]');
-                
-                // Only trigger click if the clicked element is not the checkbox itself
-                if (!$(e.target).is('input[type="checkbox"]')) {
-                    $checkbox.prop('checked', !$checkbox.prop('checked'));
-                    $checkbox.trigger('change');
-                }
-            });
-            
-            // Update selected state when checkbox changes
-            $('.aw-wizard-courier-card input[type="checkbox"]').on('change', function(e) {
-                e.stopPropagation();
-                $(this).closest('.aw-wizard-courier-card').toggleClass('selected', this.checked);
-                
-                // Check if more than 1 courier selected (will be validated server-side for free license)
-                var selectedCount = $('.aw-wizard-courier-card input[type="checkbox"]:checked').length;
-                var licenseType = $('#license_type').val() || $('input[name="license_type"]').val();
-                
-                if (licenseType === 'free' && selectedCount > 1) {
-                    $('#free-license-warning').slideDown();
-                } else {
-                    $('#free-license-warning').slideUp();
-                }
-            });
-            
-            // Initialize selected state for pre-checked couriers
-            $('.aw-wizard-courier-card input[type="checkbox"]:checked').each(function() {
-                $(this).closest('.aw-wizard-courier-card').addClass('selected');
-            });
+        },
+        
+        /**
+         * Note: Free license modal is now handled by field component
+         * See: /views/fields/field-courier-selector.php
+         */
+        showFreeLicenseModal: function($newCard) {
+            // This function is deprecated - handled by field component
         },
         
         /**
@@ -132,7 +121,153 @@
         },
 
         /**
-         * Handle license selection
+         * Handle license selection with popup for pricing options
+         */
+        handleLicenseSelectionWithPopup: function(e) {
+            e.preventDefault();
+            
+            var licenseType = $(this).data('license-type');
+            var $modal = $('#license-popup-modal');
+            
+            // Store license type
+            $('#license_type').val(licenseType);
+            
+            // Set modal content based on license type
+            var modalTitle = '';
+            var licenseUrl = '';
+            
+            switch(licenseType) {
+                case 'free':
+                    modalTitle = 'Cara Mendapatkan Lisensi Gratis';
+                    licenseUrl = 'https://www.agenwebsite.com/products/agenwebsite-shipping?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-free-popup';
+                    break;
+                case 'trial':
+                    modalTitle = 'Cara Mendapatkan Lisensi Trial';
+                    licenseUrl = 'https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-trial-popup';
+                    break;
+                case 'paid':
+                    modalTitle = 'Cara Mendapatkan Lisensi Premium';
+                    licenseUrl = 'https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-paid-popup';
+                    break;
+            }
+            
+            // Update modal content
+            $('#modal-title').text(modalTitle);
+            $('#license_url').val(licenseUrl);
+            
+            // Show modal
+            $modal.fadeIn(300);
+            $('body').css('overflow', 'hidden');
+        },
+        
+        /**
+         * Close modal
+         */
+        closeModal: function(e) {
+            if (e) e.preventDefault();
+            
+            $('#license-popup-modal').fadeOut(300);
+            $('body').css('overflow', '');
+        },
+        
+        /**
+         * Proceed to website and handle post-action
+         */
+        proceedToWebsite: function(e) {
+            e.preventDefault();
+            
+            var licenseUrl = $('#license_url').val();
+            
+            if (licenseUrl) {
+                // Open website in new tab
+                window.open(licenseUrl, '_blank');
+                
+                // Close modal
+                AWWizard.closeModal();
+                
+                // Focus on input field
+                $('#existing_license_key').focus();
+                
+                // Smooth scroll to form section with delay
+                setTimeout(function() {
+                    $('html, body').animate({
+                        scrollTop: $('.aw-wizard-existing-license-section').offset().top - 100
+                    }, 800, 'swing', function() {
+                        // Add highlight animation to form
+                        $('.aw-wizard-form-highlight').addClass('pulse-highlight');
+                        setTimeout(function() {
+                            $('.aw-wizard-form-highlight').removeClass('pulse-highlight');
+                        }, 1500);
+                    });
+                }, 500);
+            }
+        },
+        
+        /**
+         * Handle existing license activation (new form in license selection step)
+         */
+        handleExistingLicenseActivation: function(e) {
+            e.preventDefault();
+            
+            var $button = $(this);
+            var $licenseKey = $('#existing_license_key');
+            var licenseKey = $licenseKey.val().trim();
+            
+            // Reset validation state
+            AWWizard.resetValidation();
+            
+            // Validate input
+            if (!licenseKey) {
+                AWWizard.showError('Kode lisensi wajib diisi untuk melanjutkan');
+                $licenseKey.focus();
+                return;
+            }
+            
+            // Show loading state
+            $('.aw-wizard-license-validation').slideDown();
+            $('.aw-wizard-loading').show();
+            $('.aw-wizard-success, .aw-wizard-error').hide();
+            $button.prop('disabled', true);
+            
+            var originalText = $button.text();
+            $button.text('Memverifikasi...');
+            
+            // Submit form with license to validate and proceed
+            $('#license_type').val('existing');
+            
+            // Create temporary form data
+            var formData = {
+                license_key: licenseKey,
+                license_type: 'existing'
+            };
+            
+            // Save via AJAX
+            AWWizard.saveStep('license-activation-selection', formData, function(response) {
+                if (response.success) {
+                    $('.aw-wizard-loading').hide();
+                    $('.aw-wizard-success').show();
+                    
+                    // Proceed to next step after delay
+                    setTimeout(function() {
+                        if (response.data.next_step) {
+                            window.location.href = AWWizard.getStepUrl(response.data.next_step);
+                        } else {
+                            // Submit the form to proceed normally
+                            $('.aw-setup-wizard-form').submit();
+                        }
+                    }, 1500);
+                } else {
+                    AWWizard.showError(response.data || 'Kode lisensi tidak valid. Silakan periksa kembali.');
+                    $button.prop('disabled', false).text(originalText);
+                }
+            }, function() {
+                AWWizard.showError('Terjadi kesalahan. Silakan coba lagi.');
+                $button.prop('disabled', false).text(originalText);
+            });
+        },
+        
+        /**
+         * Handle license selection (old function for backward compatibility)
          */
         handleLicenseSelection: function(e) {
             e.preventDefault();
@@ -221,8 +356,10 @@
                 var origin = $form.find('#origin').val();
                 var zipcode = $form.find('#zipcode').val();
                 var selectedCouriers = $form.find('input[name="courier[]"]:checked').length;
+                var licenseRequired = $form.find('#license_key').attr('required') !== undefined;
                 
-                if (!licenseKey || licenseKey.trim() === '') {
+                // Only validate license if required (not already activated)
+                if (licenseRequired && (!licenseKey || licenseKey.trim() === '')) {
                     alert('Kode lisensi wajib diisi');
                     $form.find('#license_key').focus();
                     return false;
@@ -238,7 +375,11 @@
                     return false;
                 }
                 if (selectedCouriers === 0) {
-                    alert('Minimal pilih satu kurir');
+                    alert('Silakan pilih minimal satu kurir untuk melanjutkan. Pengiriman tidak dapat berfungsi tanpa kurir yang aktif.');
+                    // Scroll to courier section
+                    $('html, body').animate({
+                        scrollTop: $('.aw-wizard-courier-grid').offset().top - 100
+                    }, 500);
                     return false;
                 }
                 // Continue with regular form submission for setup
@@ -291,30 +432,12 @@
         },
 
         /**
-         * Handle courier combination selection
+         * Note: Courier combination selection is now handled by field component
+         * See: /views/fields/field-courier-selector.php
          */
         handleCourierCombination: function(e) {
+            // This function is deprecated - handled by field component
             e.preventDefault();
-            
-            if ($(this).prop('disabled')) {
-                return;
-            }
-            
-            var couriers = $(this).data('couriers').toString().split(',');
-            
-            // Uncheck all first
-            $('.aw-wizard-courier-card input[type="checkbox"]').prop('checked', false);
-            $('.aw-wizard-courier-card').removeClass('selected');
-            
-            if (couriers[0] === 'all') {
-                $('.aw-wizard-courier-card:not(.disabled) input[type="checkbox"]').prop('checked', true);
-                $('.aw-wizard-courier-card:not(.disabled)').addClass('selected');
-            } else {
-                couriers.forEach(function(courier) {
-                    $('#courier_' + courier).prop('checked', true);
-                    $('#courier_' + courier).closest('.aw-wizard-courier-card').addClass('selected');
-                });
-            }
         },
 
         /**
@@ -337,15 +460,16 @@
             });
             
             // Special validation for courier selection
-            if (aw_wizard.current_step === 'courier-selection') {
+            if (typeof aw_wizard !== 'undefined' && aw_wizard.current_step === 'courier-selection') {
                 if ($('.aw-wizard-courier-card input:checked').length === 0) {
-                    alert('Silakan pilih minimal satu kurir.');
+                    alert('Silakan pilih minimal satu kurir untuk melanjutkan.');
                     isValid = false;
                 }
             }
             
             return isValid;
         },
+            
 
         /**
          * Get form data
@@ -446,10 +570,10 @@
         AWWizard.init();
     });
 
-    // Add shake animation
+    // Add animations
     $('<style>')
         .prop('type', 'text/css')
-        .html('.shake { animation: shake 0.5s; } @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }')
+        .html('.shake { animation: shake 0.5s; } @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } } .pulse-highlight { animation: pulseHighlight 1.5s ease-in-out; } @keyframes pulseHighlight { 0%, 100% { box-shadow: 0 2px 8px rgba(0, 115, 170, 0.1); } 50% { box-shadow: 0 4px 20px rgba(0, 115, 170, 0.4); } }')
         .appendTo('head');
 
 })(jQuery);
