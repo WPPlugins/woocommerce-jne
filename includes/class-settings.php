@@ -61,9 +61,12 @@ if (!class_exists('AWShipping_Settings')) :
                 wp_enqueue_style('wp-color-picker');
                 wp_enqueue_script('wp-color-picker');
 
+                // Enqueue Font Awesome
+                wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css', array(), '6.5.1', 'all');
+                
                 wp_enqueue_style('select2');
-                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.6', 'all');
-                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.6', true);
+                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.21', 'all');
+                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.21', true);
 
                 $args = array(
                     'ajax_url' => admin_url('admin-ajax.php'),
@@ -146,7 +149,7 @@ if (!class_exists('AWShipping_Settings')) :
                         update_option($this->opt_setting_key, $post_options);
 
                         $success_update = true;
-                        $success_message = 'Settings saved.';
+                        $success_message = 'Pengaturan berhasil disimpan.';
                     }
 
                     $license = $post_options['license'] ?? '';
@@ -183,7 +186,7 @@ if (!class_exists('AWShipping_Settings')) :
                         update_option($this->opt_setting_key, $post_options);
 
                         $success_update = true;
-                        $success_message = 'Settings saved.';
+                        $success_message = 'Pengaturan berhasil disimpan.';
                     }
                 }
             }
@@ -239,28 +242,28 @@ if (!class_exists('AWShipping_Settings')) :
                     if (!$blocks_plugin_exists) : ?>
                         <div class="notice notice-warning is-dismissible">
                             <p>
-                                <strong><?php _e('WooCommerce Blocks Compatibility Required', 'agenwebsite-shipping'); ?></strong>
+                                <strong><?php _e('Kompatibilitas WooCommerce Blocks Diperlukan', 'agenwebsite-shipping'); ?></strong>
                             </p>
                             <p>
-                                <?php _e('Your checkout page is using WooCommerce Blocks. To ensure compatibility, please install the AgenWebsite Shipping - WooCommerce Blocks Integration plugin.', 'agenwebsite-shipping'); ?>
+                                <?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks. Untuk memastikan kompatibilitas, silakan instal plugin AgenWebsite Shipping - WooCommerce Blocks Integration.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
                                 <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="aw-button aw-button-primary">
-                                    <?php _e('Download Integration Plugin', 'agenwebsite-shipping'); ?>
+                                    <?php _e('Unduh Plugin Integrasi', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
                         </div>
                     <?php elseif ($blocks_plugin_exists && !$blocks_plugin_active) : ?>
                         <div class="notice notice-info is-dismissible">
                             <p>
-                                <strong><?php _e('WooCommerce Blocks Integration Plugin Detected', 'agenwebsite-shipping'); ?></strong>
+                                <strong><?php _e('Plugin Integrasi WooCommerce Blocks Terdeteksi', 'agenwebsite-shipping'); ?></strong>
                             </p>
                             <p>
-                                <?php _e('Your checkout page is using WooCommerce Blocks. The AgenWebsite Shipping - WooCommerce Blocks Integration plugin is installed but not activated. Please activate it to enable compatibility.', 'agenwebsite-shipping'); ?>
+                                <?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks. Plugin AgenWebsite Shipping - WooCommerce Blocks Integration sudah terinstal tetapi belum diaktifkan. Silakan aktifkan untuk mengaktifkan kompatibilitas.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
                                 <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="aw-button aw-button-primary">
-                                    <?php _e('Activate Plugin', 'agenwebsite-shipping'); ?>
+                                    <?php _e('Aktifkan Plugin', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
                         </div>
@@ -279,19 +282,21 @@ if (!class_exists('AWShipping_Settings')) :
                             <img alt="AgenWebsite" id="logo"
                                  src="<?php echo aw_shipping_plugin_url(); ?>/assets/images/logo.png"></a>
                     </div>
+            
+
                     <?php if (!empty($license_code)) : ?>
                         <div id="agenwebsite-status" style="display:block;">
                             <table class="woocommerce_agenwebsite_status_table widefat is-large-screen"
-                                   id="wc_agenwebsite_status" cellspacing="0">
+                                    id="wc_agenwebsite_status" cellspacing="0">
                                 <thead>
                                 <tr>
-                                    <th colspan="3">AgenWebsite Product Status</th>
+                                    <th colspan="3">Status Produk AgenWebsite</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <tr>
                                     <td colspan="3" class="load_status">
-                                        <span>Connecting to AgenWebsite ...</span>
+                                        <span>Menghubungkan ke AgenWebsite ...</span>
                                     </td>
                                 </tr>
                                 </tbody>
@@ -322,327 +327,158 @@ if (!class_exists('AWShipping_Settings')) :
                     wp_safe_redirect(admin_url('index.php?page=aw-setup'));
                 else:
                     ?>
-                    <div class="tab-wrapper">
-                        <a class="nav-tab <?php echo($tab == 'general' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">Domestic
-                            Courier</a>
-                        <a class="nav-tab premium-version <?php echo($tab == 'international' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">International
-                            Shipping</a>
-                        <a class="nav-tab premium-version <?php echo($tab == 'instant' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">Instant
-                            Courier</a>
-                        <a class="nav-tab premium-version <?php echo($tab == 'insurance' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=insurance'); ?>">Asuransi</a>
-                        <a class="nav-tab premium-version <?php echo($tab == 'check_ongkir' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=check_ongkir'); ?>">Cek
-                            Ongkir</a>
-                        <a class="nav-tab premium-version <?php echo($tab == 'tracking' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">Tracking</a>
-                        <a class="nav-tab <?php echo($tab == 'integration' ? 'nav-tab-active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=integration'); ?>">Integration</a>
-                        <a class="nav-tab" href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" target="_blank">Support</a>
+                    <?php 
+                    // Determine main section (Settings, Custom Tarif, Integration, Support)
+                    $main_section = 'settings'; // Default
+                    if ($tab == 'integration') {
+                        $main_section = 'integration';
+                    } elseif ($tab == 'custom_tarif') {
+                        $main_section = 'custom_tarif';
+                    }
+                    // Settings includes all shipping options
+                    $settings_tabs = ['general', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
+                    if (in_array($tab, $settings_tabs)) {
+                        $main_section = 'settings';
+                    }
+                    ?>
+                    
+                    <!-- Top Navigation Bar -->
+                    <div class="aw-top-nav">
+                        <a class="aw-top-nav-item <?php echo($main_section == 'settings' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
+                            <span class="dashicons dashicons-admin-settings"></span>
+                            Pengaturan
+                        </a>
+                        <?php
+                        $validation = aw_shipping_validate_get_license();
+                        if (($validation['type'] ?? '') !== 'free') : ?>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'custom_tarif' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
+                            <span class="dashicons dashicons-tag"></span>
+                            Tarif Custom
+                        </a>
+                        <?php endif; ?>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'integration' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=integration'); ?>">
+                            <span class="dashicons dashicons-admin-plugins"></span>
+                            Integrasi
+                        </a>
+                        <a class="aw-top-nav-item" 
+                           href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" 
+                           target="_blank">
+                            <span class="dashicons dashicons-sos"></span>
+                            Dukungan
+                            <span class="dashicons dashicons-external" style="font-size: 12px; margin-left: 2px;"></span>
+                        </a>
                     </div>
 
                     <div class="agenwebsite-shipping-settings">
-                        <?php
-                        if ($tab === 'general') :
-                            $options = $this->get_general_options('general');
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                        elseif ($tab === 'license') :
-                            $options = $this->get_general_options('license');
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
-                        elseif ($tab === 'instant') :
-                            $options = $this->get_general_options('instant');
+                        <?php if ($main_section == 'settings') : ?>
+                        <div class="aw-settings-container">
+                            <!-- Left Sidebar Navigation -->
+                            <div class="aw-sidebar">
+                                <ul class="aw-sidebar-menu">
+                                    <li class="<?php echo($tab == 'general' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-truck"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">DOMESTIC</span>
+                                                <span class="aw-menu-desc">Konfigurasi pengiriman lokal</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'international' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-globe"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">INTERNATIONAL <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-desc">Opsi pengiriman global</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'instant' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-bolt"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">INSTANT <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-desc">Pengiriman hari yang sama</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'insurance' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=insurance'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-shield-alt"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">ASURANSI <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-desc">Lindungi pengiriman</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'check_ongkir' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=check_ongkir'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-calculator"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">CEK ONGKIR TAB <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-desc">Kalkulator ongkir</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'tracking' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-map-marker-alt"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">TRACKING <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-desc">Lacak paket</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                            
+                            <!-- Main Content Area -->
+                            <div class="aw-content-area">
+                                <?php
+                                if ($tab === 'general') :
+                                    $options = $this->get_general_options('general');
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'license') :
+                                    $options = $this->get_general_options('license');
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
+                                elseif ($tab === 'instant') :
+                                    $options = $this->get_general_options('instant');
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'international') :
+                                    $options = $this->get_general_options('international');
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'insurance') :
+                                    $options = $this->get_general_options('insurance');
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'check_ongkir') :
+                                    $options = $this->get_general_options('check_ongkir');
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'tracking') :
+                                    $options = $this->get_general_options('tracking');
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                endif;
+                                ?>
+                            </div>
+                        </div>
+                        <?php elseif ($tab === 'custom_tarif') : ?>
+                            <?php 
                             $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                        elseif ($tab === 'international') :
-                            $options = $this->get_general_options('international');
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                        elseif ($tab === 'insurance') :
-                            $options = $this->get_general_options('insurance');
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                        elseif ($tab === 'check_ongkir') :
-                            $options = $this->get_general_options('check_ongkir');
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                        elseif ($tab === 'tracking') :
-                            $options = $this->get_general_options('tracking');
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                        elseif ($tab === 'integration') :
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-integration.php';
-                        endif;
-                        ?>
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php'; 
+                            ?>
+                        <?php elseif ($tab === 'integration') : ?>
+                            <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-integration.php'; ?>
+                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
-
-                <style>
-                    .nav-tab {
-                        position: relative;
-                    }
-
-                    .premium-version:after {
-                        content: "PRO";
-                        position: absolute;
-                        top: -10px;
-                        right: -30px;
-                        background: #2271b1;
-                        color: #fff;
-                        padding: 0 10px;
-                        font-size: 10px;
-                        line-height: 20px;
-                        border-radius: 0 3px 0 0;
-                        z-index: 99;
-                    }
-                    
-                    /* Compact Modification Services Style */
-                    .aw-modification-compact td {
-                        background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-                        border-top: 2px solid #0ea5e9;
-                        padding: 16px !important;
-                        position: relative;
-                        overflow: hidden;
-                    }
-                    
-                    .aw-modification-compact td::before {
-                        content: '';
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        height: 3px;
-                        background: linear-gradient(90deg, #0ea5e9, #0284c7, #0369a1);
-                        animation: slideGradient 3s ease-in-out infinite;
-                    }
-                    
-                    @keyframes slideGradient {
-                        0%, 100% { transform: translateX(-100%); }
-                        50% { transform: translateX(100%); }
-                    }
-                    
-                    .modification-inline {
-                        display: flex;
-                        align-items: center;
-                        gap: 12px;
-                        justify-content: center;
-                        flex-wrap: wrap;
-                        padding: 5px 0;
-                    }
-                    
-                    .modification-inline .mod-icon {
-                        font-size: 24px;
-                        animation: float 3s ease-in-out infinite;
-                    }
-                    
-                    @keyframes float {
-                        0%, 100% { transform: translateY(0); }
-                        50% { transform: translateY(-5px); }
-                    }
-                    
-                    .modification-inline .mod-text {
-                        font-size: 14px;
-                        color: #0369a1;
-                        font-weight: 500;
-                        max-width: 600px;
-                        line-height: 1.5;
-                    }
-                    
-                    .modification-inline .mod-price {
-                        background: #0ea5e9;
-                        color: #fff;
-                        padding: 5px 15px;
-                        border-radius: 20px;
-                        font-size: 13px;
-                        font-weight: 700;
-                        box-shadow: 0 2px 6px rgba(14, 165, 233, 0.3);
-                        animation: pulse 2s ease-in-out infinite;
-                    }
-                    
-                    @keyframes pulse {
-                        0%, 100% { transform: scale(1); }
-                        50% { transform: scale(1.05); }
-                    }
-                    
-                    .modification-inline .mod-link {
-                        background: #0ea5e9;
-                        color: #fff;
-                        padding: 8px 20px;
-                        border-radius: 20px;
-                        text-decoration: none;
-                        font-weight: 600;
-                        font-size: 14px;
-                        transition: all 0.3s ease;
-                        box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
-                    }
-                    
-                    .modification-inline .mod-link:hover {
-                        background: #0284c7;
-                        transform: translateY(-2px);
-                        box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4);
-                        text-decoration: none;
-                    }
-                    
-                    @media screen and (max-width: 600px) {
-                        .modification-inline {
-                            flex-direction: column;
-                            gap: 8px;
-                            text-align: center;
-                        }
-                    }
-                </style>
-                
-                <!-- Modification Services Promotion Box -->
-                <style>
-                    .aw-modification-services {
-                        background: #2271b1;
-                        border-radius: 10px;
-                        padding: 25px;
-                        margin: 20px 0;
-                        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-                        position: relative;
-                        overflow: hidden;
-                    }
-                    
-                    .aw-modification-services::before {
-                        content: '';
-                        position: absolute;
-                        top: -50%;
-                        right: -50%;
-                        width: 200%;
-                        height: 200%;
-                        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-                        animation: pulse 3s ease-in-out infinite;
-                    }
-                    
-                    @keyframes pulse {
-                        0%, 100% { transform: scale(1); opacity: 0.5; }
-                        50% { transform: scale(1.1); opacity: 0.8; }
-                    }
-                    
-                    .aw-modification-content {
-                        position: relative;
-                        z-index: 1;
-                        color: #fff;
-                    }
-                    
-                    .aw-modification-services h3 {
-                        color: #fff;
-                        margin: 0 0 15px 0;
-                        font-size: 22px;
-                        font-weight: 600;
-                        display: flex;
-                        align-items: center;
-                        gap: 10px;
-                    }
-                    
-                    .aw-modification-services h3 .emoji {
-                        font-size: 28px;
-                        animation: bounce 2s ease-in-out infinite;
-                    }
-                    
-                    @keyframes bounce {
-                        0%, 100% { transform: translateY(0); }
-                        50% { transform: translateY(-5px); }
-                    }
-                    
-                    .aw-modification-services p {
-                        color: #fff;
-                        margin: 0 0 20px 0;
-                        font-size: 16px;
-                        line-height: 1.6;
-                        opacity: 0.95;
-                    }
-                    
-                    .aw-modification-services .price-tag {
-                        display: inline-block;
-                        background: rgba(255,255,255,0.2);
-                        padding: 5px 15px;
-                        border-radius: 25px;
-                        font-weight: 600;
-                        margin: 0 5px;
-                        backdrop-filter: blur(10px);
-                    }
-                    
-                    .aw-modification-services .cta-button {
-                        display: inline-block;
-                        background: #fff;
-                        color: #2271b1;
-                        padding: 12px 30px;
-                        border-radius: 25px;
-                        text-decoration: none;
-                        font-weight: 600;
-                        font-size: 16px;
-                        transition: all 0.3s ease;
-                        box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-                    }
-                    
-                    .aw-modification-services .cta-button:hover {
-                        transform: translateY(-2px);
-                        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
-                        background: #f8f9fa;
-                    }
-                    
-                    .aw-modification-services .features {
-                        display: flex;
-                        gap: 20px;
-                        margin: 20px 0;
-                        flex-wrap: wrap;
-                    }
-                    
-                    .aw-modification-services .feature-item {
-                        display: flex;
-                        align-items: center;
-                        gap: 8px;
-                        font-size: 14px;
-                        opacity: 0.9;
-                    }
-                    
-                    .aw-modification-services .feature-item::before {
-                        content: '✓';
-                        display: inline-block;
-                        width: 20px;
-                        height: 20px;
-                        background: rgba(255,255,255,0.2);
-                        border-radius: 50%;
-                        text-align: center;
-                        line-height: 20px;
-                        font-weight: bold;
-                    }
-                    
-                    /* Responsive Design */
-                    @media screen and (max-width: 768px) {
-                        .aw-modification-services {
-                            padding: 20px;
-                        }
-                        
-                        .aw-modification-services h3 {
-                            font-size: 18px;
-                        }
-                        
-                        .aw-modification-services p {
-                            font-size: 14px;
-                        }
-                        
-                        .aw-modification-services .features {
-                            gap: 10px;
-                        }
-                        
-                        .aw-modification-services .feature-item {
-                            width: 100%;
-                            font-size: 13px;
-                        }
-                        
-                        .aw-modification-services .cta-button {
-                            width: 100%;
-                            text-align: center;
-                        }
-                    }
-                </style>
             </div>
-            
 
             <!-- License Deactivation Confirmation Modal -->
             <div id="aw-license-deactivation-modal" class="aw-license-modal" style="display: none;">
@@ -707,9 +543,9 @@ if (!class_exists('AWShipping_Settings')) :
                 $options = [
                     'basic_title' => [
                         'id' => 'basic_title',
-                        'title' => 'Basic Settings',
+                        'title' => 'Pengaturan Dasar',
                         'type' => 'title',
-                        'description' => 'Configure basic domestic courier functionality'
+                        'description' => 'Konfigurasi fungsi kurir domestik dasar'
                     ],
                     'enable' => [
                         'id' => 'enable',
@@ -793,70 +629,70 @@ if (!class_exists('AWShipping_Settings')) :
                     // Basic Settings Section
                     'instant_basic_title' => [
                         'id' => 'instant_basic_title',
-                        'title' => 'Basic Settings',
+                        'title' => 'Pengaturan Dasar',
                         'type' => 'title',
-                        'description' => 'Configure basic instant courier functionality'
+                        'description' => 'Konfigurasi fungsi kurir instan dasar'
                     ],
                     'instant_enable' => [
                         'id' => 'instant_enable',
-                        'title' => 'Enable Instant Courier',
+                        'title' => 'Aktifkan Kurir Instan',
                         'type' => 'checkbox',
-                        'label' => 'Enable instant courier service',
+                        'label' => 'Aktifkan layanan kurir instan',
                         'default' => 'no',
-                        'description' => 'Turn on instant courier functionality for your store',
+                        'description' => 'Aktifkan fungsi kurir instan untuk toko Anda',
                     ],
                     'courier_instant' => [
                         'id' => 'courier_instant',
-                        'title' => 'Select Instant Couriers',
+                        'title' => 'Pilih Kurir Instan',
                         'type' => 'courier_instant',
                         'default' => '',
-                        'description' => 'Choose the instant courier services you want to offer to customers',
+                        'description' => 'Pilih layanan kurir instan yang ingin Anda tawarkan kepada pelanggan',
                     ],
                     'courier_instant_service' => [
                         'id' => 'courier_instant_service',
-                        'title' => 'Courier Services',
+                        'title' => 'Layanan Kurir',
                         'type' => 'courier_instant_service',
-                        'description' => 'Configure pricing and availability for each courier service'
+                        'description' => 'Konfigurasi harga dan ketersediaan untuk setiap layanan kurir'
                     ],
 
                     // Maps Configuration Section
                     'instant_maps_title' => [
                         'id' => 'instant_maps_title',
-                        'title' => 'Maps Configuration',
+                        'title' => 'Konfigurasi Peta',
                         'type' => 'title',
-                        'description' => 'Configure open source maps integration for location services and pinpoint selector'
+                        'description' => 'Konfigurasi integrasi peta open source untuk layanan lokasi dan pemilih titik'
                     ],
                     'maps_tile_provider' => [
                         'id' => 'maps_tile_provider',
-                        'title' => 'Map Tile Provider',
+                        'title' => 'Penyedia Tile Peta',
                         'type' => 'select',
                         'default' => 'openstreetmap',
                         'options' => [
-                            'openstreetmap' => 'OpenStreetMap (Default)',
+                            'openstreetmap' => 'OpenStreetMap (Bawaan)',
                         ],
-                        'description' => 'Choose the map tile provider for visual appearance'
+                        'description' => 'Pilih penyedia tile peta untuk tampilan visual'
                     ],
                     'position_latitude' => [
                         'id' => 'position_latitude',
-                        'title' => 'Store Latitude',
+                        'title' => 'Latitude Toko',
                         'type' => 'text',
                         'default' => '',
-                        'description' => 'Your store latitude coordinate (automatically filled when using map below)',
+                        'description' => 'Koordinat latitude toko Anda (otomatis terisi saat menggunakan peta di bawah)',
                         'readonly' => true
                     ],
                     'position_longitude' => [
                         'id' => 'position_longitude',
-                        'title' => 'Store Longitude',
+                        'title' => 'Longitude Toko',
                         'type' => 'text',
                         'default' => '',
-                        'description' => 'Your store longitude coordinate (automatically filled when using map below)',
+                        'description' => 'Koordinat longitude toko Anda (otomatis terisi saat menggunakan peta di bawah)',
                         'readonly' => true
                     ],
                     'google_maps' => [
                         'id' => 'google_maps',
-                        'title' => 'Interactive Map',
+                        'title' => 'Peta Interaktif',
                         'type' => 'google_maps',
-                        'description' => 'Click on the map or use the search box to set your store location. This will automatically update the coordinates above. <br><small>📍 Powered by OpenStreetMap - no API key required!</small>'
+                        'description' => 'Klik pada peta atau gunakan kotak pencarian untuk mengatur lokasi toko Anda. Ini akan otomatis memperbarui koordinat di atas. <br><small>📍 Didukung oleh OpenStreetMap - tidak perlu API key!</small>'
                     ],
 
                 ];
@@ -865,9 +701,9 @@ if (!class_exists('AWShipping_Settings')) :
                     // Basic Settings Section
                     'international_basic_title' => [
                         'id' => 'international_basic_title',
-                        'title' => 'Basic Settings',
+                        'title' => 'Pengaturan Dasar',
                         'type' => 'title',
-                        'description' => 'Configure basic international courier functionality'
+                        'description' => 'Konfigurasi fungsi kurir internasional dasar'
                     ],
                     'international_enable' => [
                         'id' => 'international_enable',

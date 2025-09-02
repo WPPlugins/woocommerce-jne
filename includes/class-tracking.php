@@ -84,7 +84,7 @@ if (!class_exists('AWShipping_Tracking')) :
 
         public function render_meta_box()
         {
-            $post_id = isset($_GET['id']) ? absint($_GET['id']) : 0;
+            $post_id = isset($_GET['id']) ? absint($_GET['id']) : $_GET['post'];
             $order = wc_get_order($post_id);
 
             if (!$order) {

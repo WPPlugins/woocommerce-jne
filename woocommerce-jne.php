@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.1.6
+ * Version:             9.1.7
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+
@@ -102,6 +102,7 @@ require_once 'includes/class-insurance.php';
 require_once 'includes/class-check-ongkir.php';
 require_once 'includes/class-tracking.php';
 require_once 'includes/class-instant-courier.php';
+require_once 'includes/class-custom-tariff.php';
 
 // Include setup wizard
 if (is_admin()) {
@@ -121,6 +122,35 @@ function aw_shipping_activate()
         delete_option('aw_shipping_wizard_completed');
         delete_option('aw_shipping_wizard_hidden');
     }
+
+    // Create custom tariffs table
+    aw_shipping_create_custom_tariffs_table();
+}
+
+// Create custom tariffs database table
+function aw_shipping_create_custom_tariffs_table() {
+    global $wpdb;
+
+    $table_name = $wpdb->prefix . 'awshipping_custom_tariffs';
+    $charset_collate = $wpdb->get_charset_collate();
+
+    $sql = "CREATE TABLE IF NOT EXISTS $table_name (
+        id int(11) NOT NULL AUTO_INCREMENT,
+        name varchar(255) NOT NULL,
+        province varchar(255) NOT NULL,
+        city varchar(255) DEFAULT NULL,
+        district longtext DEFAULT NULL,
+        shipping_cost longtext NOT NULL,
+        weight_multiplier tinyint(1) DEFAULT 0,
+        status tinyint(1) DEFAULT 1,
+        created_at datetime DEFAULT CURRENT_TIMESTAMP,
+        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY province_city_district (province, city(100))
+    ) $charset_collate;";
+
+    require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+    dbDelta($sql);
 }
 
 // Activation redirect

@@ -1109,6 +1109,6 @@ if ($disabled_section) : ?>
         <input type="hidden" name="page" value="agenwebsite_shipping">
         <input type="hidden" name="action" value="save">
         <input type="hidden" name="tab" value="<?php echo $tab; ?>"/>
-        <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary" value="Save Changes">
+        <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary" style="margin: 10px;" value="Save Changes">
     <?php endif; ?>
 </form>

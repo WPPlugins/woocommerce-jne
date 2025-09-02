@@ -27,10 +27,16 @@ if (!class_exists('AWShipping_Api')):
         public function __construct()
         {
             $this->product = 'agenwebsite-shipping';
-            $this->product_version = '2.0.0';
+            $this->product_version = '2.1.18'; // Current plugin version
             $this->license_code = aw_shipping_license();
             $this->url = 'https://api-v2.agenwebsite.com/v2';
             $this->timeout = apply_filters('woocommerce_agenwebsite_api_timeout', 20);
+            
+            // Get version information
+            $this->wordpress_version = get_bloginfo('version');
+            $this->woocommerce_version = defined('WC_VERSION') ? WC_VERSION : 'N/A';
+            $this->php_version = phpversion();
+            $this->site_url = get_site_url();
         }
 
         /**
@@ -164,6 +170,13 @@ if (!class_exists('AWShipping_Api')):
                 $headers['platform'] = $this->browser['platform'];
                 $headers['app'] = sprintf('%ss; %s', $this->product, $this->product_version);
                 $headers['param_uri'] = $param_uri;
+                
+                // Add version tracking headers
+                $headers['plugin_version'] = $this->product_version;
+                $headers['wordpress_version'] = $this->wordpress_version;
+                $headers['woocommerce_version'] = $this->woocommerce_version;
+                $headers['php_version'] = $this->php_version;
+                $headers['site_url'] = $this->site_url;
 
                 $this->response = wp_remote_get($this->get_uri($method, $param), array('timeout' => $this->timeout, 'headers' => $headers));
 
@@ -187,8 +200,17 @@ if (!class_exists('AWShipping_Api')):
             $body['license'] = $this->license_code;
             $body['product'] = $this->product;
             $body = array_merge($body, $additional);
+            
+            // Add version tracking headers for POST requests
+            $headers = array(
+                'plugin_version' => $this->product_version,
+                'wordpress_version' => $this->wordpress_version,
+                'woocommerce_version' => $this->woocommerce_version,
+                'php_version' => $this->php_version,
+                'site_url' => $this->site_url
+            );
 
-            $this->response = wp_remote_post($this->get_uri($method, $param), array('timeout' => $this->timeout, 'body' => $body));
+            $this->response = wp_remote_post($this->get_uri($method, $param), array('timeout' => $this->timeout, 'body' => $body, 'headers' => $headers));
 
             $this->process_result();
 

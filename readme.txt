@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
 Requires at least: 6.8.1
 Tested up to: 6.8.1
-Stable tag: 9.1.6
+Stable tag: 9.1.7
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -115,17 +115,21 @@ Ya! Nikmati GRATIS trial 14 hari untuk semua fitur Eksklusif. Tanpa kartu kredit
 
 == Changelog ==
 
-= 9.1.6 =
+= 9.1.7 =
 * PENINGKATAN - Optimasi performa untuk checkout lebih cepat
+* FITUR BARU - Custom Tarif sesuai provinsi kota dan kecamatan
 * KOMPATIBEL - WooCommerce v10.1.2
 * KOMPATIBEL - WordPress v6.8.1
 * PERBAIKAN - Bug minor dan improvement
 
-
 == Upgrade Notice ==
 
-= 9.0.9 =
-Peningkatan performa penting untuk kecepatan checkout. Update direkomendasikan untuk semua pengguna.
+= 9.1.7 =
+* PENINGKATAN - Optimasi performa untuk checkout lebih cepat
+* FITUR BARU - Custom Tarif sesuai provinsi kota dan kecamatan
+* KOMPATIBEL - WooCommerce v10.1.2
+* KOMPATIBEL - WordPress v6.8.1
+* PERBAIKAN - Bug minor dan improvement
 
 == 🎯 Bergabung dengan 10.000+ Toko Online Indonesia yang Sukses ==
 
@@ -137,4 +141,4 @@ Jangan biarkan pengiriman yang ribet menghambat bisnis Anda. Baik Anda baru mula
 * 📖 Baca [Blog](https://blog.agenwebsite.com/ "Insight e-commerce") kami
 * ⭐ Berikan [review 5 bintang](https://wordpress.org/plugins/woocommerce-jne/#reviews "Bagikan kisah sukses Anda")
 
-**© 2024 AgenWebsite - Developer Plugin WordPress Terpercaya Indonesia**
+**© 2012 AgenWebsite - Developer Plugin WordPress Terpercaya Indonesia**

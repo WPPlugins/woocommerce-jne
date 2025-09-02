@@ -80,8 +80,25 @@ class AWShipping_Main extends WC_Shipping_Method
         $method = $is_blocks_checkout ? 'zipcode' : '';
 
         $api_cost = [];
+        
+        // Check for custom tariffs first (PRO feature)
+        $validation = aw_shipping_validate_get_license();
+        if (($validation['type'] ?? '') !== 'free' && $country == 'ID' && !empty($state)) {
+            $custom_tariff_obj = new AWShipping_Custom_Tariff();
+            $custom_tariff = $custom_tariff_obj->get_tariff_by_destination($state, $city);
+            
+            if ($custom_tariff) {
+                // Use custom tariff rates
+                $custom_rates = $custom_tariff_obj->calculate_shipping_cost($custom_tariff, $total_weight);
+                $api_cost = array_merge($api_cost, $custom_rates);
+            }
+        }
+        
         if ($country == 'ID' && (( !empty($city) && !empty($district) ) || !empty($zipcode))) {
-            $api_cost = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
+            $api_cost_domestic = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
+            if (!empty($api_cost_domestic)) {
+                $api_cost = array_merge($api_cost, $api_cost_domestic);
+            }
         }
 
         if (($options['international_enable'] ?? 'no') == 'yes' && $country != 'ID') {
@@ -96,9 +113,10 @@ class AWShipping_Main extends WC_Shipping_Method
         if (empty($api_cost)) return false;
 
         foreach ($api_cost as $line) {
+            $etd = isset($line['etd']) && !empty($line['etd']) ? ' (' . $line['etd'] . ')' : '';
             $rate = apply_filters('woocommerce_agenwebsite_tarif', array(
                 'id' => $this->id . '_' . $line['service_id'],
-                'label' => $line['label'] . ' (' . $line['etd'] . ')',
+                'label' => $line['label'] . $etd,
                 'cost' => $line['price'],
                 'meta_data' => $line
             ));

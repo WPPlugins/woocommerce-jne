@@ -32,6 +32,12 @@ if (!class_exists('AWShipping_Ajax')):
                 'search_data' => true,
                 'checkongkir_get_harga' => true,
                 'tracking' => true,
+                'get_cities' => false,
+                'search_cities' => false,
+                'get_districts' => false,
+                'save_custom_tariff' => false,
+                'get_custom_tariff' => false,
+                'delete_custom_tariff' => false,
             );
             foreach ($ajax_event_loop as $ajax_event => $nopriv) {
                 add_action('wp_ajax_agenwebsite_shipping_' . $ajax_event, array(__CLASS__, $ajax_event));
@@ -205,6 +211,368 @@ if (!class_exists('AWShipping_Ajax')):
                 $output['status'] = 'success';
             }
 
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Search cities with keyword and province filter
+         *
+         * @since 2.2.0
+         */
+        public static function search_cities()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mencari kota'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $keyword = sanitize_text_field($_POST['keyword'] ?? '');
+            $province = sanitize_text_field($_POST['province'] ?? '');
+            
+            // Call API to search cities
+            $api_url = 'https://api-public.agenwebsite.com/v1/shipping/cities';
+            
+            $body = array(
+                'keyword' => $keyword,
+                'province' => $province
+            );
+            
+            $response = wp_remote_post($api_url, array(
+                'timeout' => 30,
+                'headers' => array(
+                    'Content-Type' => 'application/json',
+                ),
+                'body' => json_encode($body)
+            ));
+            
+            if (is_wp_error($response)) {
+                $output['message'] = 'Gagal terhubung ke server: ' . $response->get_error_message();
+            } else {
+                $body = wp_remote_retrieve_body($response);
+                $data = json_decode($body, true);
+                
+                if ($data && $data['message'] === 'Success') {
+                    $output['success'] = true;
+                    $output['data'] = $data['data'];
+                    $output['message'] = 'Data kota berhasil dimuat';
+                } else {
+                    $output['message'] = 'Gagal memuat data kota dari API';
+                }
+            }
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Get cities based on province
+         *
+         * @since 2.2.0
+         */
+        public static function get_cities()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil data kota'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $province = sanitize_text_field($_POST['province'] ?? '');
+            
+            if (empty($province)) {
+                $output['message'] = 'Provinsi harus dipilih';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            // Call API to get cities
+            $api_url = 'https://api-public.agenwebsite.com/v1/shipping/cities';
+            
+            $response = wp_remote_post($api_url, array(
+                'timeout' => 30,
+                'headers' => array(
+                    'Content-Type' => 'application/json',
+                ),
+                'body' => json_encode(array(
+                    'keyword' => '',
+                    'province' => $province
+                ))
+            ));
+            
+            if (is_wp_error($response)) {
+                $output['message'] = 'Gagal terhubung ke server: ' . $response->get_error_message();
+            } else {
+                $body = wp_remote_retrieve_body($response);
+                $data = json_decode($body, true);
+                
+                if ($data && $data['message'] === 'Success') {
+                    $output['success'] = true;
+                    $output['data'] = $data['data'];
+                    $output['message'] = 'Data kota berhasil dimuat';
+                } else {
+                    $output['message'] = 'Gagal memuat data kota dari API';
+                }
+            }
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Get districts based on province and city
+         *
+         * @since 2.2.0
+         */
+        public static function get_districts()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil data kecamatan'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $province = sanitize_text_field($_POST['province'] ?? '');
+            $city = sanitize_text_field($_POST['city'] ?? '');
+            
+            if (empty($city)) {
+                $output['message'] = 'Kota harus dipilih';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            // Call API to get districts
+            $api_url = 'https://api-public.agenwebsite.com/v1/shipping/districts';
+            
+            $response = wp_remote_post($api_url, array(
+                'timeout' => 30,
+                'headers' => array(
+                    'Content-Type' => 'application/json',
+                ),
+                'body' => json_encode(array(
+                    'province' => $province,
+                    'city' => $city
+                ))
+            ));
+            
+            if (is_wp_error($response)) {
+                $output['message'] = 'Gagal terhubung ke server: ' . $response->get_error_message();
+            } else {
+                $body = wp_remote_retrieve_body($response);
+                $data = json_decode($body, true);
+                
+                if ($data && $data['message'] === 'Success') {
+                    $output['success'] = true;
+                    $output['data'] = $data['data'];
+                    $output['message'] = 'Data kecamatan berhasil dimuat';
+                } else {
+                    $output['message'] = 'Gagal memuat data kecamatan dari API';
+                }
+            }
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Save custom tariff
+         *
+         * @since 2.2.0
+         */
+        public static function save_custom_tariff()
+        {
+            check_ajax_referer('aw_custom_tariff_ajax', 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat menyimpan tarif'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            // Check PRO license
+            $validation = aw_shipping_validate_get_license();
+            if (($validation['type'] ?? '') == 'free') {
+                $output['message'] = 'Fitur Custom Tarif hanya tersedia untuk versi PRO';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $tariff_id = intval($_POST['tariff_id'] ?? 0);
+            
+            // Check if this is a status-only update
+            $is_status_update = isset($_POST['status']) && !isset($_POST['name']) && !isset($_POST['province']) && !isset($_POST['shipping_cost']);
+            
+            if ($is_status_update && $tariff_id > 0) {
+                // Handle status-only update
+                $data = array(
+                    'status' => intval($_POST['status'])
+                );
+            } else {
+                // Handle full update/create
+                $data = array(
+                    'name' => sanitize_text_field($_POST['name'] ?? ''),
+                    'province' => sanitize_text_field($_POST['province'] ?? ''),
+                    'city' => sanitize_text_field($_POST['city'] ?? ''),
+                    'district' => $_POST['district'] ?? array(),
+                    'shipping_cost' => $_POST['shipping_cost'] ?? array(),
+                    'weight_multiplier' => intval($_POST['weight_multiplier'] ?? 0),
+                    'status' => intval($_POST['status'] ?? 1)
+                );
+                
+                // Validate required fields for full update
+                if (empty($data['name']) || empty($data['shipping_cost'])) {
+                    $output['message'] = 'Mohon lengkapi semua field yang diperlukan';
+                    wp_send_json($output);
+                    wp_die();
+                }
+                
+                // Sanitize shipping cost data
+                $sanitized_costs = array();
+                if (isset($data['shipping_cost'])) {
+                    foreach ($data['shipping_cost'] as $service) {
+                        if (!empty($service['name']) && isset($service['cost'])) {
+                            $sanitized_costs[] = array(
+                                'name' => sanitize_text_field($service['name']),
+                                'cost' => floatval($service['cost'])
+                            );
+                        }
+                    }
+                    
+                    if (empty($sanitized_costs)) {
+                        $output['message'] = 'Minimal harus ada satu layanan pengiriman';
+                        wp_send_json($output);
+                        wp_die();
+                    }
+                    
+                    $data['shipping_cost'] = $sanitized_costs;
+                }
+            }
+            
+            $custom_tariff = new AWShipping_Custom_Tariff();
+            
+            if ($tariff_id > 0) {
+                // Update existing tariff
+                $result = $custom_tariff->update_tariff($tariff_id, $data);
+                $output['message'] = $result ? 'Tarif berhasil diperbarui' : 'Gagal memperbarui tarif';
+            } else {
+                // Add new tariff
+                $result = $custom_tariff->add_tariff($data);
+                $output['message'] = $result ? 'Tarif berhasil ditambahkan' : 'Gagal menambahkan tarif';
+            }
+            
+            $output['success'] = $result !== false;
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Get single custom tariff data
+         *
+         * @since 2.2.0
+         */
+        public static function get_custom_tariff()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil data tarif'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $tariff_id = intval($_POST['tariff_id'] ?? 0);
+            
+            if (!$tariff_id) {
+                $output['message'] = 'ID tarif tidak valid';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $custom_tariff = new AWShipping_Custom_Tariff();
+            $tariff = $custom_tariff->get_tariff($tariff_id);
+            
+            if ($tariff) {
+                $output['success'] = true;
+                $output['data'] = $tariff;
+                $output['message'] = 'Data tarif berhasil dimuat';
+            } else {
+                $output['message'] = 'Tarif tidak ditemukan';
+            }
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Delete custom tariff
+         *
+         * @since 2.2.0
+         */
+        public static function delete_custom_tariff()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat menghapus tarif'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $tariff_id = intval($_POST['tariff_id'] ?? 0);
+            
+            if (!$tariff_id) {
+                $output['message'] = 'ID tarif tidak valid';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $custom_tariff = new AWShipping_Custom_Tariff();
+            
+            if ($custom_tariff->delete_tariff($tariff_id)) {
+                $output['success'] = true;
+                $output['message'] = 'Tarif berhasil dihapus';
+            } else {
+                $output['message'] = 'Gagal menghapus tarif';
+            }
+            
             wp_send_json($output);
             wp_die();
         }
