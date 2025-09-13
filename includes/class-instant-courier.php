@@ -6,6 +6,10 @@
  * @package AgenWebsite Shipping
  * @since 1.0.0
  */
+
+use Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController;
+use Automattic\WooCommerce\Utilities\OrderUtil;
+
 if (!defined('ABSPATH')) {
     exit;
 } // Exit if accessed directly
@@ -68,14 +72,45 @@ if (!class_exists('AWShippingInstantCourier')) :
 
         public function checkout_field_update_order_meta($order_id)
         {
-            parse_str($_POST['post_data'], $post_data);
+            // Get the order object for HPOS compatibility
+            $order = wc_get_order($order_id);
+            if (!$order) {
+                return;
+            }
 
+            // Check both direct POST data and parsed post_data for checkout fields
+            $billing_pinpoint = '';
+            $shipping_pinpoint = '';
+            
+            // Check direct POST data first
             if (!empty($_POST['agenwebsite_billing_pinpoint'])) {
-                update_post_meta($order_id, 'agenwebsite_billing_pinpoint', sanitize_text_field($_POST['agenwebsite_billing_pinpoint']));
+                $billing_pinpoint = sanitize_text_field($_POST['agenwebsite_billing_pinpoint']);
             }
             if (!empty($_POST['agenwebsite_shipping_pinpoint'])) {
-                update_post_meta($order_id, 'agenwebsite_shipping_pinpoint', sanitize_text_field($_POST['agenwebsite_shipping_pinpoint']));
+                $shipping_pinpoint = sanitize_text_field($_POST['agenwebsite_shipping_pinpoint']);
             }
+            
+            // If not found in direct POST, check parsed post_data (for AJAX checkout)
+            if (empty($billing_pinpoint) && !empty($_POST['post_data'])) {
+                parse_str($_POST['post_data'], $post_data);
+                if (!empty($post_data['agenwebsite_billing_pinpoint'])) {
+                    $billing_pinpoint = sanitize_text_field($post_data['agenwebsite_billing_pinpoint']);
+                }
+                if (!empty($post_data['agenwebsite_shipping_pinpoint'])) {
+                    $shipping_pinpoint = sanitize_text_field($post_data['agenwebsite_shipping_pinpoint']);
+                }
+            }
+
+            // Save using HPOS-compatible methods
+            if (!empty($billing_pinpoint)) {
+                $order->update_meta_data('agenwebsite_billing_pinpoint', $billing_pinpoint);
+            }
+            if (!empty($shipping_pinpoint)) {
+                $order->update_meta_data('agenwebsite_shipping_pinpoint', $shipping_pinpoint);
+            }
+            
+            // Save the meta data
+            $order->save();
         }
         
         /**
@@ -399,18 +434,44 @@ if (!class_exists('AWShippingInstantCourier')) :
             $options = aw_shipping_options();
             if (($options['instant_enable'] ?? 'no') != 'yes') return false;
 
-            global $post;
+            // Get the correct screen ID for HPOS compatibility
+            $screen = class_exists('\Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController') && 
+                     wc_get_container()->get(CustomOrdersTableController::class)->custom_orders_table_usage_is_enabled()
+                ? wc_get_page_screen_id('shop-order')
+                : 'shop_order';
 
-            //limit meta box to order type only
-            $post_order_type = array('shop_order');
+            // Limit meta box to order screens only
+            if ($post_type !== $screen) return false;
 
-            if (!in_array($post_type, $post_order_type)) return false;
+            // Get order ID and order object
+            global $post, $theorder;
+            
+            // Handle both HPOS and legacy order screens
+            $order = null;
+            if (!empty($theorder) && $theorder instanceof WC_Order) {
+                $order = $theorder;
+            } elseif (!empty($_GET['id'])) {
+                $order = wc_get_order(absint($_GET['id']));
+            } elseif (!empty($post->ID)) {
+                $order = wc_get_order($post->ID);
+            }
+
+            if (!$order) return false;
+
+            // Check if order has pinpoint data before adding metabox
+            $billing_pinpoint = $order->get_meta('agenwebsite_billing_pinpoint');
+            $shipping_pinpoint = $order->get_meta('agenwebsite_shipping_pinpoint');
+            
+            // Only add metabox if pinpoint data exists
+            if (empty($billing_pinpoint) && empty($shipping_pinpoint)) {
+                return false;
+            }
 
             add_meta_box(
-                'agenwebsite-shipping-instant',
-                __('AgenWebsite Shipping Instant', 'agenwebsite-shipping'),
+                'agenwebsite-shipping-instant-courier',
+                __('AgenWebsite Instant Courier', 'agenwebsite-shipping'),
                 array(&$this, 'render_meta_box'),
-                $post_type,
+                $screen,
                 'side',
                 'high'
             );
@@ -418,45 +479,296 @@ if (!class_exists('AWShippingInstantCourier')) :
             return true;
         }
 
-        public function render_meta_box($post)
+        public function render_meta_box($post_or_order_object)
         {
-            $order_id = $post->ID;
-            $order = wc_get_order($post->ID);
+            // Handle both WP_Post and WC_Order objects for HPOS compatibility
+            $order = ($post_or_order_object instanceof WP_Post) 
+                ? wc_get_order($post_or_order_object->ID) 
+                : $post_or_order_object;
+
+            if (!$order || !($order instanceof WC_Order)) {
+                echo '<p>Order not found.</p>';
+                return;
+            }
+
+            // Check license validation for PRO features
+            $validation = aw_shipping_validate_get_license();
+            $is_free = (is_array($validation) && $validation['type'] == 'free');
+
+            if ($is_free) {
+                echo '<div class="aw-premium-feature-notice">';
+                echo '<div class="aw-premium-icon">🔒</div>';
+                echo '<div class="aw-premium-content">';
+                echo '<h4>Premium Feature</h4>';
+                echo '<p>Instant Courier tracking is available in the <strong>PRO version</strong>. Upgrade to unlock advanced instant delivery tracking and map visualization.</p>';
+                echo '<a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=instant-courier-upgrade-button" target="_blank" class="aw-button aw-button-primary aw-button-small">Upgrade to PRO</a>';
+                echo '</div>';
+                echo '</div>';
+                return;
+            }
 
             $order_shipping_methods = $order->get_shipping_methods();
             $shipping_method = @array_shift($order_shipping_methods);
-            $courier = $shipping_method->get_meta('courier');
+            $courier = $shipping_method ? $shipping_method->get_meta('courier') : '';
 
-            $current_longlat = get_post_meta($order_id, 'agenwebsite_billing_pinpoint', true);
+            // Try to get pinpoint data from billing or shipping using HPOS-compatible methods
+            $billing_pinpoint = $order->get_meta('agenwebsite_billing_pinpoint');
+            $shipping_pinpoint = $order->get_meta('agenwebsite_shipping_pinpoint');
+            
+            $current_longlat = !empty($billing_pinpoint) ? $billing_pinpoint : $shipping_pinpoint;
             if (!$current_longlat) return;
 
             $data = explode(',', $current_longlat);
             $default_latitude = !empty($data[0]) ? $data[0] : '';
             $default_longitude = !empty($data[1]) ? $data[1] : '';
-
-            $options = aw_shipping_options();
-            $store_latitude = $options['position_latitude'];
-            $store_longitude = $options['position_longitude'];
             ?>
-            <p class="agenwebsite-distance">Distance : <span id="agenwebsite-distance-value">Loading distance...</span>
+            
+            <!-- Inline CSS for Instant Courier Map -->
+            <style type="text/css">
+                #aw-instant-courier-map {
+                    width: 100%;
+                    height: 350px;
+                    border: 1px solid #ddd;
+                    border-radius: 4px;
+                    margin-top: 10px;
+                    background: #f9f9f9;
+                }
+                .agenwebsite-instant-address {
+                    margin-bottom: 15px;
+                    display: block;
+                    font-size: 13px;
+                    color: #555;
+                    line-height: 1.5;
+                    padding: 10px;
+                    background: #fff;
+                    border: 1px solid #e0e0e0;
+                    border-radius: 4px;
+                }
+                .agenwebsite-instant-loading {
+                    color: #999;
+                    font-style: italic;
+                }
+                .agenwebsite-instant-info {
+                    background: linear-gradient(135deg, #fff5f0 0%, #ffe8df 100%);
+                    padding: 10px;
+                    border-radius: 4px;
+                    margin-bottom: 10px;
+                    font-size: 13px;
+                    border: 1px solid #ffd0b3;
+                }
+                .agenwebsite-instant-info strong {
+                    color: #ff7f00;
+                }
+                .agenwebsite-instant-coordinates {
+                    margin-bottom: 15px;
+                    padding: 10px;
+                    background: #fff;
+                    border: 1px solid #e0e0e0;
+                    border-radius: 4px;
+                    font-size: 13px;
+                }
+                .agenwebsite-instant-coordinates strong {
+                    color: #333;
+                }
+                #agenwebsite-instant-coords {
+                    font-family: 'Courier New', monospace;
+                    background: #f5f5f5;
+                    padding: 4px 8px;
+                    border-radius: 3px;
+                    border: 1px solid #ddd;
+                    flex: 1;
+                    user-select: all;
+                    display: block;
+                    margin: 10px 0;
+                }
+                #copy-coords-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 4px;
+                    padding: 4px 10px;
+                    height: auto;
+                    line-height: 1;
+                }
+                #copy-feedback {
+                    padding: 3px 0;
+                    display: inline-flex;
+                    color: green;
+                }
+                #copy-coords-btn .dashicons {
+                    font-size: 16px;
+                    width: 16px;
+                    height: 16px;
+                    line-height: 16px;
+                }
+                #copy-feedback .dashicons {
+                    font-size: 16px;
+                    vertical-align: middle;
+                }
+            </style>
+
+            <div class="agenwebsite-instant-info">
+                <strong>📍 Customer Pinpoint Location</strong><br>
+                Selected delivery location for instant courier
+            </div>
+
+            <p class="agenwebsite-instant-address">
+                <strong>Delivery Address:</strong><br>
+                <span id="agenwebsite-instant-address" class="agenwebsite-instant-loading">Loading address...</span>
             </p>
-            <p class="agenwebsite-address"><span id="agenwebsite-address"></span></p>
+            
+            <div class="agenwebsite-instant-coordinates">
+                <strong>Coordinates:</strong>
+                <span id="agenwebsite-instant-coords"><?php echo esc_html($default_latitude . ', ' . $default_longitude); ?></span>
+                <button type="button" id="copy-coords-btn" class="button button-small">
+                    <span class="dashicons dashicons-clipboard"></span> Copy
+                </button>
+                <span id="copy-feedback" style="display: none">
+                    <span class="dashicons dashicons-yes"></span> Copied!
+                </span>
+            </div>
 
-            <div id="maps" style="width: 100%; height: 400px"></div>
+            <div id="aw-instant-courier-map"></div>
 
-            <script>
-                // Pass data to JavaScript for admin map
-                window.aw_shipping_admin = {
-                    customer_lat: '<?php echo esc_js($default_latitude); ?>',
-                    customer_lng: '<?php echo esc_js($default_longitude); ?>',
-                    store_lat: '<?php echo esc_js($store_latitude); ?>',
-                    store_lng: '<?php echo esc_js($store_longitude); ?>'
-                };
-            </script>
-
+            <!-- Leaflet CSS -->
             <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+            
+            <!-- Leaflet JS -->
             <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-            <script src="<?php echo aw_shipping_plugin_url(); ?>/assets/js/agenwebsite-shipping-instant-courier.js?ver=1.0.0"></script>
+            
+            <!-- Inline JavaScript for Map -->
+            <script type="text/javascript">
+            (function() {
+                // Wait for Leaflet to load
+                function initInstantCourierMap() {
+                    if (typeof L === 'undefined') {
+                        setTimeout(initInstantCourierMap, 100);
+                        return;
+                    }
+
+                    try {
+                        const customerLat = <?php echo json_encode((float)$default_latitude); ?>;
+                        const customerLng = <?php echo json_encode((float)$default_longitude); ?>;
+
+                        // Create map centered on customer's pinpoint
+                        const map = L.map('aw-instant-courier-map', {
+                            center: [customerLat, customerLng],
+                            zoom: 16,
+                            zoomControl: true,
+                            attributionControl: false
+                        });
+
+                        // Add OpenStreetMap tile layer
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            maxZoom: 19,
+                            attribution: '© OpenStreetMap contributors'
+                        }).addTo(map);
+
+                        // Custom pinpoint marker with pulsing animation
+                        const pinpointIcon = L.divIcon({
+                            html: `
+                                <div style="position: relative;background: transparent;">
+                                    <div style="
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        font-size: 18px;
+                                    ">📍</div>
+                                </div>
+                            `,
+                            iconSize: [30, 30],
+                            iconAnchor: [15, 15],
+                            popupAnchor: [0, -15]
+                        });
+
+                        // Add customer pinpoint marker
+                        const marker = L.marker([customerLat, customerLng], {icon: pinpointIcon})
+                            .addTo(map)
+                            .openPopup();
+
+
+                        // Get address using reverse geocoding
+                        fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + customerLat + '&lon=' + customerLng)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data && data.display_name) {
+                                    document.getElementById('agenwebsite-instant-address').textContent = data.display_name;
+                                    document.getElementById('agenwebsite-instant-address').classList.remove('agenwebsite-instant-loading');
+                                } else {
+                                    document.getElementById('agenwebsite-instant-address').textContent = 'Lat: ' + customerLat.toFixed(6) + ', Lng: ' + customerLng.toFixed(6);
+                                    document.getElementById('agenwebsite-instant-address').classList.remove('agenwebsite-instant-loading');
+                                }
+                            })
+                            .catch(error => {
+                                // Fallback to coordinates
+                                document.getElementById('agenwebsite-instant-address').textContent = 'Lat: ' + customerLat.toFixed(6) + ', Lng: ' + customerLng.toFixed(6);
+                                document.getElementById('agenwebsite-instant-address').classList.remove('agenwebsite-instant-loading');
+                            });
+
+                    } catch (error) {
+                        console.error('Error initializing instant courier map:', error);
+                    }
+                }
+
+                // Initialize map when document is ready
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', initInstantCourierMap);
+                } else {
+                    initInstantCourierMap();
+                }
+                
+                // Copy coordinates functionality
+                document.addEventListener('DOMContentLoaded', function() {
+                    const copyBtn = document.getElementById('copy-coords-btn');
+                    const coordsText = document.getElementById('agenwebsite-instant-coords');
+                    const feedback = document.getElementById('copy-feedback');
+                    
+                    if (copyBtn && coordsText) {
+                        copyBtn.addEventListener('click', function() {
+                            const coordinates = coordsText.textContent.trim();
+                            
+                            // Try modern clipboard API first
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(coordinates).then(function() {
+                                    showCopyFeedback();
+                                }).catch(function() {
+                                    fallbackCopy(coordinates);
+                                });
+                            } else {
+                                // Fallback for older browsers
+                                fallbackCopy(coordinates);
+                            }
+                        });
+                    }
+                    
+                    function fallbackCopy(text) {
+                        const textarea = document.createElement('textarea');
+                        textarea.value = text;
+                        textarea.style.position = 'fixed';
+                        textarea.style.opacity = '0';
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        
+                        try {
+                            document.execCommand('copy');
+                            showCopyFeedback();
+                        } catch (err) {
+                            console.error('Failed to copy coordinates:', err);
+                        }
+                        
+                        document.body.removeChild(textarea);
+                    }
+                    
+                    function showCopyFeedback() {
+                        if (feedback) {
+                            feedback.style.display = 'inline-flex';
+                            setTimeout(function() {
+                                feedback.style.display = 'none';
+                            }, 2000);
+                        }
+                    }
+                });
+            })();
+            </script>
             <?php
         }
     }

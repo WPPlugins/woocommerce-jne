@@ -16,7 +16,7 @@ jQuery(function ($) {
         // Create popup HTML structure
         createPopup: function() {
             if ($('#aw-city-popup-overlay').length) return;
-
+            
             const popupHtml = `
                 <div id="aw-city-popup-overlay" class="aw-city-popup-overlay">
                     <div class="aw-city-popup">
@@ -31,7 +31,7 @@ jQuery(function ($) {
                     </div>
                 </div>
             `;
-
+            
             $('body').append(popupHtml);
             this.bindEvents();
         },
@@ -39,26 +39,26 @@ jQuery(function ($) {
         // Bind popup events
         bindEvents: function() {
             const self = this;
-
+            
             // Close popup on overlay click
             $(document).on('click', '#aw-city-popup-overlay', function(e) {
                 if (e.target === this) {
                     self.closePopup();
                 }
             });
-
+            
             // Close popup on close button click
             $(document).on('click', '.aw-city-popup-close', function() {
                 self.closePopup();
             });
-
+            
             // Close popup on ESC key
             $(document).on('keydown', function(e) {
                 if (e.keyCode === 27 && $('#aw-city-popup-overlay').hasClass('show')) {
                     self.closePopup();
                 }
             });
-
+            
             // Search input handler
             $(document).on('input', '.aw-city-search-input', function() {
                 const keyword = $(this).val().trim();
@@ -71,7 +71,7 @@ jQuery(function ($) {
                     self.clearResults();
                 }
             });
-
+            
             // Result item click handler
             $(document).on('click', '.aw-city-result-item', function() {
                 const data = $(this).data('location');
@@ -83,14 +83,14 @@ jQuery(function ($) {
         showPopup: function(fieldId) {
             this.currentField = fieldId;
             this.createPopup();
-
+            
             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
             const title = enableProvinceFilter ? 'Pilih Kota / Kecamatan' : 'Pilih Provinsi / Kota / Kecamatan';
             const placeholder = enableProvinceFilter ? 'Ketik nama kota atau kecamatan...' : 'Ketik nama provinsi, kota atau kecamatan...';
-
+            
             $('.aw-city-popup-title').text(title);
             $('.aw-city-search-input').attr('placeholder', placeholder).val('').focus();
-
+            
             $('#aw-city-popup-overlay').addClass('show');
             this.clearResults();
         },
@@ -105,17 +105,17 @@ jQuery(function ($) {
         // Search locations via API
         searchLocations: function(keyword) {
             if (this.isLoading) return;
-
+            
             const self = this;
             this.isLoading = true;
-
+            
             // Show loading state
             this.showLoading();
-
+            
             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
             let provinceValue = '';
             let countries = {};
-
+            
             if (enableProvinceFilter) {
                 if (this.currentField.includes('billing')) {
                     provinceValue = $('#billing_state').val();
@@ -124,17 +124,17 @@ jQuery(function ($) {
                 }
                 countries = JSON.parse(aw_country_select_params['countries'])["ID"];
             }
-
+            
             let data = {
                 keyword: keyword,
                 _wpnonce: aw_shipping._wpnonce
             };
-
+            
             // Add province parameter if province filter is enabled and a province is selected
             if (enableProvinceFilter && provinceValue && countries[provinceValue]) {
                 data.province = countries[provinceValue];
             }
-
+            
             $.ajax({
                 url: `${aw_shipping.public_api_url}/v1/shipping/search`,
                 type: 'POST',
@@ -183,10 +183,10 @@ jQuery(function ($) {
                 $('.aw-city-results').html(noResultsHtml);
                 return;
             }
-
+            
             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
             let resultsHtml = '';
-
+            
             data.forEach(function(item) {
                 let text;
                 if (enableProvinceFilter) {
@@ -196,14 +196,14 @@ jQuery(function ($) {
                     // Default: show all fields including province
                     text = `${item.province}, ${item.city}, ${item.district}, ${item.subdistrict}, ${item.zipcode}`;
                 }
-
+                
                 resultsHtml += `
                     <li class="aw-city-result-item" data-location='${JSON.stringify(item)}'>
                         <div class="aw-city-result-text">${text}</div>
                     </li>
                 `;
             });
-
+            
             $('.aw-city-results').html(resultsHtml);
         },
 
@@ -215,11 +215,11 @@ jQuery(function ($) {
         // Select location and populate fields
         selectLocation: function(data) {
             if (!this.currentField || !data) return;
-
+            
             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
             const countries = JSON.parse(aw_country_select_params['countries'])["ID"];
             let provinsiKode = "";
-
+            
             // Find province code
             for (let i in countries) {
                 if (countries[i] === data.province) {
@@ -227,7 +227,7 @@ jQuery(function ($) {
                     break;
                 }
             }
-
+            
             // Update display field
             let displayText;
             if (enableProvinceFilter) {
@@ -235,9 +235,9 @@ jQuery(function ($) {
             } else {
                 displayText = `${data.province}, ${data.city}, ${data.district}, ${data.subdistrict}, ${data.zipcode}`;
             }
-
+            
             $(`#${this.currentField}`).val(displayText);
-
+            
             // Update hidden fields based on field type
             if (this.currentField.includes('billing')) {
                 if (enableProvinceFilter) {
@@ -264,7 +264,7 @@ jQuery(function ($) {
                 }
                 $('#shipping_postcode').val(data.zipcode).trigger('change');
             }
-
+            
             this.closePopup();
         }
     };
@@ -272,7 +272,7 @@ jQuery(function ($) {
     $('#billing_country').change(function () {
         const value = $(this).val();
         const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
-
+        
         if (value !== 'ID') {
             $('#agenwebsite_billing_city_field').addClass('agenwebsite-hide');
             $('#billing_city_field').removeClass('agenwebsite-hide');
@@ -283,14 +283,14 @@ jQuery(function ($) {
         } else {
             $('#agenwebsite_billing_city_field').removeClass('agenwebsite-hide');
             $('#billing_city_field').addClass('agenwebsite-hide');
-
+            
             // Show/hide state field based on province filter setting
             if (enableProvinceFilter) {
                 $('#billing_state_field').removeClass('agenwebsite-hide');
             } else {
                 $('#billing_state_field').addClass('agenwebsite-hide');
             }
-
+            
             $('#billing_postcode_field').addClass('agenwebsite-hide');
             // Show instant shipping map field for Indonesia
             $('.aw-map-field').removeClass('agenwebsite-hide');
@@ -300,7 +300,7 @@ jQuery(function ($) {
     $('#shipping_country').change(function () {
         const value = $(this).val();
         const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
-
+        
         if (value !== 'ID') {
             $('#agenwebsite_shipping_city_field').addClass('agenwebsite-hide');
             $('#shipping_city_field').removeClass('agenwebsite-hide');
@@ -311,14 +311,14 @@ jQuery(function ($) {
         } else {
             $('#agenwebsite_shipping_city_field').removeClass('agenwebsite-hide');
             $('#shipping_city_field').addClass('agenwebsite-hide');
-
+            
             // Show/hide state field based on province filter setting
             if (enableProvinceFilter) {
                 $('#shipping_state_field').removeClass('agenwebsite-hide');
             } else {
                 $('#shipping_state_field').addClass('agenwebsite-hide');
             }
-
+            
             $('#shipping_postcode_field').addClass('agenwebsite-hide');
             // Show instant shipping map field for Indonesia
             $('.aw-map-field').removeClass('agenwebsite-hide');
@@ -333,7 +333,7 @@ jQuery(function ($) {
             cityValue = cityValueRaw ? cityValueRaw.split(",") : [],
             postcode = $('#billing_postcode').val(),
             currentValue = '';
-
+        
         // Only build currentValue if we have valid data
         if (provinceValue && countries && countries[provinceValue] && cityValue.length > 0) {
             currentValue = countries[provinceValue] + ", " + cityValue[0] + ", " + (cityValue[1] || '') + (cityValue[2] ? ", " + cityValue[2] : "") + (postcode ? ", " + postcode : "");
@@ -342,7 +342,7 @@ jQuery(function ($) {
         if ($('#agenwebsite_billing_city').is('input')) {
             const enableCityPopup = aw_shipping.enable_city_popup === 'yes';
             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
-
+            
             if (enableCityPopup) {
                 // Use popup mode
                 const placeholder = enableProvinceFilter ? 'Klik untuk memilih kota/kecamatan' : 'Klik untuk memilih provinsi/kota/kecamatan';
@@ -352,10 +352,10 @@ jQuery(function ($) {
                     .attr('placeholder', placeholder)
                     .attr('readonly', true)
                     .css('cursor', 'pointer');
-
+                
                 // Remove any existing click handlers to prevent duplicates
                 $('#agenwebsite_billing_city').off('click.awpopup');
-
+                
                 // Handle change event for popup mode
                 $('#agenwebsite_billing_city').on('change', function() {
                     const val = $(this).val();
@@ -387,24 +387,24 @@ jQuery(function ($) {
                             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
                             const provinceValue = $('#billing_state').val();
                             const countries = JSON.parse(aw_country_select_params['countries'])["ID"];
-
+                            
                             let data = {
                                 keyword: params.term,
                                 _wpnonce: aw_shipping._wpnonce
                             };
-
+                            
                             // Add province parameter if province filter is enabled and a province is selected
                             if (enableProvinceFilter && provinceValue && countries[provinceValue]) {
                                 data.province = countries[provinceValue];
                             }
-
+                            
                             return data;
                         },
                         processResults: function (response) {
                             var terms = [];
                             const data = response.data;
                             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
-
+                            
                             if (data) {
                                 for (let line of data) {
                                     let text;
@@ -432,7 +432,7 @@ jQuery(function ($) {
                 $('#agenwebsite_billing_city').change(function () {
                     const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
                     var val = $(this).val() ? $(this).val().split(',') : [];
-
+                    
                     if (enableProvinceFilter) {
                         // When province filter is enabled, province is already selected separately
                         var kota = val[0] ? val[0].trim() : '',
@@ -457,7 +457,7 @@ jQuery(function ($) {
                                 $('#billing_state').val(provinsiKode).trigger('change');
                             }
                         }
-
+                        
                         $('#billing_city').val(`${kota}, ${kabupaten}, ${kecamatan}`).trigger('change');
                         $('#billing_postcode').val(kodepos).trigger('change');
                     } else {
@@ -483,11 +483,11 @@ jQuery(function ($) {
                     $('#billing_city').removeAttr('readonly');
                 });
             }
-
+            
             // Common field visibility logic for both modes
             $('#billing_city_field').addClass('agenwebsite-hide');
             $('#billing_postcode_field').addClass('agenwebsite-hide');
-
+            
             // Only hide state field if province filter is disabled
             if (!enableProvinceFilter) {
                 $('#billing_state_field').addClass('agenwebsite-hide');
@@ -497,19 +497,19 @@ jQuery(function ($) {
         if ($('#agenwebsite_shipping_city').is('input')) {
             const enableCityPopup = aw_shipping.enable_city_popup === 'yes';
             const enableProvinceFilterShipping = aw_shipping.enable_province_filter === 'yes';
-
+            
             if (enableCityPopup) {
                 // Use popup mode
                 const placeholder = enableProvinceFilterShipping ? 'Klik untuk memilih kota/kecamatan' : 'Klik untuk memilih provinsi/kota/kecamatan';
-
+                
                 $('#agenwebsite_shipping_city').addClass('aw-city-input-trigger')
                     .attr('placeholder', placeholder)
                     .attr('readonly', true)
                     .css('cursor', 'pointer');
-
+                
                 // Remove any existing click handlers to prevent duplicates
                 $('#agenwebsite_shipping_city').off('click.awpopup');
-
+                
                 // Handle change event for popup mode
                 $('#agenwebsite_shipping_city').on('change', function() {
                     const val = $(this).val();
@@ -526,7 +526,7 @@ jQuery(function ($) {
                     cityValue = city ? city.split(",") : [],
                     zipcode = $('#shipping_postcode').val(),
                     currentValue = '';
-
+                
                 // Only build currentValue if we have valid data
                 if (provinceValue && countries && countries[provinceValue] && cityValue.length > 0) {
                     currentValue = countries[provinceValue] + ", " + cityValue[0] + ", " + (cityValue[1] || '') + (cityValue[2] ? ", " + cityValue[2] : "") + (zipcode ? ", " + zipcode : "");
@@ -555,24 +555,24 @@ jQuery(function ($) {
                             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
                             const provinceValue = $('#shipping_state').val();
                             const countries = JSON.parse(aw_country_select_params['countries'])["ID"];
-
+                            
                             let data = {
                                 keyword: params.term,
                                 _wpnonce: aw_shipping._wpnonce
                             };
-
+                            
                             // Add province parameter if province filter is enabled and a province is selected
                             if (enableProvinceFilter && provinceValue && countries[provinceValue]) {
                                 data.province = countries[provinceValue];
                             }
-
+                            
                             return data;
                         },
                         processResults: function (response) {
                             var terms = [];
                             const data = response.data;
                             const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
-
+                            
                             if (data) {
                                 for (let line of data) {
                                     let text;
@@ -600,14 +600,14 @@ jQuery(function ($) {
                 $('#agenwebsite_shipping_city').change(function () {
                     const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
                     var val = $(this).val() ? $(this).val().split(',') : [];
-
+                    
                     if (enableProvinceFilter) {
                         // When province filter is enabled, province is already selected separately
                         var kota = val[0].trim(),
                             kabupaten = val[1].trim(),
                             kecamatan = val[2].trim(),
                             kodepos = val[3].trim();
-
+                        
                         // Get selected data if available
                         const selectedData = $(this).select2('data')[0];
                         if (selectedData && selectedData.data) {
@@ -625,7 +625,7 @@ jQuery(function ($) {
                                 $('#shipping_state').val(provinsiKode).trigger('change');
                             }
                         }
-
+                        
                         $('#shipping_city').val(`${kota}, ${kabupaten}, ${kecamatan}`).trigger('change');
                         $('#shipping_postcode').val(kodepos).trigger('change');
                     } else {
@@ -651,11 +651,11 @@ jQuery(function ($) {
                     $('#shipping_city').removeAttr('readonly');
                 });
             }
-
+            
             // Common field visibility logic for both modes
             $('#shipping_city_field').addClass('agenwebsite-hide');
             $('#shipping_postcode_field').addClass('agenwebsite-hide');
-
+            
             // Only hide state field if province filter is disabled
             if (!enableProvinceFilterShipping) {
                 $('#shipping_state_field').addClass('agenwebsite-hide');
@@ -664,7 +664,7 @@ jQuery(function ($) {
 
         const countryBilling = $('#billing_country').val();
         const enableProvinceFilter = aw_shipping.enable_province_filter === 'yes';
-
+        
         if (countryBilling !== 'ID') {
             $('#agenwebsite_billing_city_field').addClass('agenwebsite-hide');
             $('#billing_city_field').removeClass('agenwebsite-hide');
@@ -706,7 +706,7 @@ jQuery(function ($) {
     } else {
         initAWFields();
     }
-
+    
     // Global event handlers for popup city selection (using event delegation to handle dynamically created fields)
     $(document).on('click focus', '#agenwebsite_billing_city.aw-city-input-trigger', function(e) {
         e.preventDefault();
@@ -715,7 +715,7 @@ jQuery(function ($) {
             awCityPopup.showPopup('agenwebsite_billing_city');
         }
     });
-
+    
     $(document).on('click focus', '#agenwebsite_shipping_city.aw-city-input-trigger', function(e) {
         e.preventDefault();
         e.stopPropagation();
@@ -723,7 +723,7 @@ jQuery(function ($) {
             awCityPopup.showPopup('agenwebsite_shipping_city');
         }
     });
-
+    
     // Also handle clicks on the field wrapper for better UX
     $(document).on('click', '#agenwebsite_billing_city_field', function(e) {
         if (aw_shipping.enable_city_popup === 'yes' && $('#agenwebsite_billing_city').hasClass('aw-city-input-trigger')) {
@@ -732,7 +732,7 @@ jQuery(function ($) {
             awCityPopup.showPopup('agenwebsite_billing_city');
         }
     });
-
+    
     $(document).on('click', '#agenwebsite_shipping_city_field', function(e) {
         if (aw_shipping.enable_city_popup === 'yes' && $('#agenwebsite_shipping_city').hasClass('aw-city-input-trigger')) {
             e.preventDefault();
@@ -740,17 +740,113 @@ jQuery(function ($) {
             awCityPopup.showPopup('agenwebsite_shipping_city');
         }
     });
-
+    
     // Add event listener for province change when province filter is enabled
     if (aw_shipping.enable_province_filter === 'yes') {
         $('#billing_state').on('change', function() {
             // Clear the city field when province changes
             $('#agenwebsite_billing_city').val(null).trigger('change');
         });
-
+        
         $('#shipping_state').on('change', function() {
             // Clear the city field when province changes
             $('#agenwebsite_shipping_city').val(null).trigger('change');
         });
     }
+    
+    // Insurance Module - Handle dynamic insurance selection in cart
+    var awInsurance = {
+        init: function() {
+            // Handle insurance checkbox changes on cart page
+            $(document).on('change', '.aw-cart-insurance-checkbox', function() {
+                var $checkbox = $(this);
+                var cartItemKey = $checkbox.data('cart-item-key');
+                var isChecked = $checkbox.is(':checked');
+                
+                // Show loading state
+                $checkbox.prop('disabled', true);
+                var $row = $checkbox.closest('tr');
+                $row.css('opacity', '0.5');
+                
+                // Send AJAX request to update insurance
+                $.ajax({
+                    url: aw_shipping.ajax_url,
+                    type: 'POST',
+                    data: {
+                        action: 'aw_insurance_update',
+                        cart_item_key: cartItemKey,
+                        insurance_selected: isChecked,
+                        nonce: aw_shipping.nonce
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Reload cart totals
+                            $(document.body).trigger('wc_update_cart');
+                            
+                            // Visual feedback
+                            if (isChecked) {
+                                $checkbox.closest('.aw-insurance-option').addClass('insurance-active');
+                            } else {
+                                $checkbox.closest('.aw-insurance-option').removeClass('insurance-active');
+                            }
+                        } else {
+                            // Revert checkbox state on error
+                            $checkbox.prop('checked', !isChecked);
+                            alert('Gagal memperbarui asuransi. Silakan coba lagi.');
+                        }
+                    },
+                    error: function() {
+                        // Revert checkbox state on error
+                        $checkbox.prop('checked', !isChecked);
+                        alert('Terjadi kesalahan. Silakan coba lagi.');
+                    },
+                    complete: function() {
+                        // Re-enable checkbox
+                        $checkbox.prop('disabled', false);
+                        $row.css('opacity', '1');
+                    }
+                });
+            });
+            
+            // Add visual styling for insurance options
+            this.styleInsuranceOptions();
+        },
+        
+        styleInsuranceOptions: function() {
+            // Add CSS for insurance checkboxes in cart
+            if (!$('#aw-insurance-styles').length) {
+                var styles = `
+                    <style id="aw-insurance-styles">
+                        .aw-insurance-option {
+                            padding: 10px;
+                            border: 1px solid #ddd;
+                            border-radius: 4px;
+                            margin: 5px 0;
+                            transition: all 0.3s ease;
+                        }
+                        .aw-insurance-option.insurance-active {
+                            background: #e8f5e9;
+                            border-color: #4caf50;
+                        }
+                        .aw-cart-insurance-checkbox {
+                            margin-right: 8px;
+                        }
+                        .aw-insurance-label {
+                            cursor: pointer;
+                            font-weight: 500;
+                        }
+                        .aw-insurance-price {
+                            color: #4caf50;
+                            font-weight: bold;
+                            margin-left: 5px;
+                        }
+                    </style>
+                `;
+                $('head').append(styles);
+            }
+        }
+    };
+    
+    // Initialize insurance module
+    awInsurance.init();
 });

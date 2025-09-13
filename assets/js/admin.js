@@ -412,7 +412,8 @@ function initializeLicenseModal() {
     });
     
     // Handle confirmation
-    jQuery(document).on('click', '#aw-confirm-deactivation', function() {        
+    jQuery(document).on('click', '#aw-confirm-deactivation', function() {      
+        jQuery(this).prop('disabled', true);  
         // Set the hidden input value to trigger deactivation
         jQuery('#aw-deactivate-input').val('yes');
         
@@ -456,4 +457,55 @@ function initializeLicenseModal() {
 jQuery(document).ready(function($) {
     console.log('License deactivation modal script loaded');
     initializeLicenseModal();
+    initializeStatusToggle();
 });
+
+// ========================================
+// Status Table Toggle Functionality
+// ========================================
+
+/**
+ * Initialize status table toggle with localStorage persistence
+ */
+function initializeStatusToggle() {
+    const toggleBtn = jQuery('#aw-status-toggle');
+    const statusTable = jQuery('#wc_agenwebsite_status');
+    const toggleIcon = jQuery('#aw-status-toggle-icon');
+    const statusTableBody = statusTable.find('tbody');
+    
+    if (!toggleBtn.length || !statusTable.length) return;
+    
+    // Get saved state from localStorage (default: show)
+    const savedState = localStorage.getItem('aw_status_table_visible');
+    const isVisible = savedState === null ? true : savedState === 'true';
+    
+    // Apply initial state
+    if (!isVisible) {
+        statusTableBody.hide();
+        toggleIcon.removeClass('dashicons-arrow-up-alt2').addClass('dashicons-arrow-down-alt2');
+        toggleBtn.addClass('collapsed');
+    }
+    
+    // Handle toggle click
+    toggleBtn.on('click', function(e) {
+        e.preventDefault();
+        
+        const isCurrentlyVisible = statusTableBody.is(':visible');
+        
+        if (isCurrentlyVisible) {
+            // Hide with smooth animation
+            statusTableBody.slideUp(200, function() {
+                toggleIcon.removeClass('dashicons-arrow-up-alt2').addClass('dashicons-arrow-down-alt2');
+                toggleBtn.addClass('collapsed');
+            });
+            localStorage.setItem('aw_status_table_visible', 'false');
+        } else {
+            // Show with smooth animation
+            statusTableBody.slideDown(200, function() {
+                toggleIcon.removeClass('dashicons-arrow-down-alt2').addClass('dashicons-arrow-up-alt2');
+                toggleBtn.removeClass('collapsed');
+            });
+            localStorage.setItem('aw_status_table_visible', 'true');
+        }
+    });
+}

@@ -112,16 +112,58 @@ class AWShipping_Main extends WC_Shipping_Method
 
         if (empty($api_cost)) return false;
 
+        // Apply shipping subsidies (PRO feature)
+        $shipping_subsidy_obj = null;
+        $subsidy = null;
+        $max_discount_amount = 0;
+        $subsidy_name = '';
+        
+        if (($validation['type'] ?? '') !== 'free' && $country == 'ID' && !empty($state)) {
+            $shipping_subsidy_obj = new AWShipping_Shipping_Subsidy();
+            $subsidy = $shipping_subsidy_obj->get_subsidy_by_destination($state, $city, $district);
+        }
+
         foreach ($api_cost as $line) {
+            $original_price = $line['price'];
+            
+            // Calculate potential discount for session storage (but don't apply to rate)
+            $discount_amount = 0;
+            if ($subsidy && $shipping_subsidy_obj) {
+                $discount_amount = $shipping_subsidy_obj->calculate_discount($subsidy, $original_price);
+                
+                // Track maximum discount for session storage
+                if ($discount_amount > $max_discount_amount) {
+                    $max_discount_amount = $discount_amount;
+                    $subsidy_name = $subsidy['name'] ?? '';
+                }
+            }
+            
             $etd = isset($line['etd']) && !empty($line['etd']) ? ' (' . $line['etd'] . ')' : '';
+            $label = $line['label'] . $etd;
+            
             $rate = apply_filters('woocommerce_agenwebsite_tarif', array(
                 'id' => $this->id . '_' . $line['service_id'],
-                'label' => $line['label'] . $etd,
-                'cost' => $line['price'],
-                'meta_data' => $line
+                'label' => $label,
+                'cost' => $original_price, // Keep original price, discount will be applied as fee
+                'meta_data' => array_merge($line, array(
+                    'original_price' => $original_price,
+                    'discount_amount' => $discount_amount,
+                    'subsidy_applied' => $discount_amount > 0 ? $subsidy['name'] : null
+                ))
             ));
 
             $this->add_rate($rate);
+        }
+        
+        // Store shipping subsidy info in session for separate display
+        if (WC()->session) {
+            if ($max_discount_amount > 0) {
+                WC()->session->set('aw_shipping_subsidy_discount', $max_discount_amount);
+                WC()->session->set('aw_shipping_subsidy_name', $subsidy_name);
+            } else {
+                WC()->session->__unset('aw_shipping_subsidy_discount');
+                WC()->session->__unset('aw_shipping_subsidy_name');
+            }
         }
 
         return true;

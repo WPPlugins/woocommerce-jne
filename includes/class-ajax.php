@@ -38,6 +38,9 @@ if (!class_exists('AWShipping_Ajax')):
                 'save_custom_tariff' => false,
                 'get_custom_tariff' => false,
                 'delete_custom_tariff' => false,
+                'save_shipping_subsidy' => false,
+                'get_shipping_subsidy' => false,
+                'delete_shipping_subsidy' => false,
             );
             foreach ($ajax_event_loop as $ajax_event => $nopriv) {
                 add_action('wp_ajax_agenwebsite_shipping_' . $ajax_event, array(__CLASS__, $ajax_event));
@@ -181,8 +184,16 @@ if (!class_exists('AWShipping_Ajax')):
                 $api = new AWShipping_Api();
 
                 $order_id = sanitize_text_field($_POST['order_id']);
-                $awb = get_post_meta($order_id, '_woocommerce_agenwebsite_tracking_number', true);
-                $courier = get_post_meta($order_id, '_woocommerce_agenwebsite_tracking_courier', true);
+                
+                // Get order object for HPOS compatibility
+                $order = wc_get_order($order_id);
+                if (!$order) {
+                    wp_die();
+                }
+                
+                // Use HPOS-compatible methods to get metadata
+                $awb = $order->get_meta('_woocommerce_agenwebsite_tracking_number');
+                $courier = $order->get_meta('_woocommerce_agenwebsite_tracking_courier');
 
                 if(empty($awb) || empty($courier)){
                     wp_die();
@@ -571,6 +582,171 @@ if (!class_exists('AWShipping_Ajax')):
                 $output['message'] = 'Tarif berhasil dihapus';
             } else {
                 $output['message'] = 'Gagal menghapus tarif';
+            }
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Save shipping subsidy
+         *
+         * @since 2.2.2
+         */
+        public static function save_shipping_subsidy()
+        {
+            check_ajax_referer('aw_shipping_subsidy_ajax', 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat menyimpan subsidi'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            // Check PRO license
+            $validation = aw_shipping_validate_get_license();
+            if (($validation['type'] ?? '') == 'free') {
+                $output['message'] = 'Fitur Subsidi Ongkir hanya tersedia untuk versi PRO';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $subsidy_id = intval($_POST['subsidy_id'] ?? 0);
+            
+            // Check if this is a status-only update
+            $is_status_update = isset($_POST['status']) && !isset($_POST['name']) && !isset($_POST['province']) && !isset($_POST['max_discount']);
+            
+            if ($is_status_update && $subsidy_id > 0) {
+                // Handle status-only update
+                $data = array(
+                    'status' => intval($_POST['status'])
+                );
+            } else {
+                // Handle full update/create
+                $data = array(
+                    'name' => sanitize_text_field($_POST['name'] ?? ''),
+                    'province' => sanitize_text_field($_POST['province'] ?? ''),
+                    'city' => sanitize_text_field($_POST['city'] ?? ''),
+                    'district' => $_POST['district'] ?? array(),
+                    'max_discount' => floatval($_POST['max_discount'] ?? 0),
+                    'status' => intval($_POST['status'] ?? 1)
+                );
+                
+                // Validate required fields for full update
+                if (empty($data['name']) || empty($data['max_discount'])) {
+                    $output['message'] = 'Mohon lengkapi semua field yang diperlukan';
+                    wp_send_json($output);
+                    wp_die();
+                }
+                
+                if ($data['max_discount'] <= 0) {
+                    $output['message'] = 'Maksimal diskon harus lebih dari 0';
+                    wp_send_json($output);
+                    wp_die();
+                }
+            }
+            
+            $shipping_subsidy = new AWShipping_Shipping_Subsidy();
+            
+            if ($subsidy_id > 0) {
+                // Update existing subsidy
+                $result = $shipping_subsidy->update_subsidy($subsidy_id, $data);
+                $output['message'] = $result ? 'Subsidi berhasil diperbarui' : 'Gagal memperbarui subsidi';
+            } else {
+                // Add new subsidy
+                $result = $shipping_subsidy->add_subsidy($data);
+                $output['message'] = $result ? 'Subsidi berhasil ditambahkan' : 'Gagal menambahkan subsidi';
+            }
+            
+            $output['success'] = $result !== false;
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Get single shipping subsidy data
+         *
+         * @since 2.2.2
+         */
+        public static function get_shipping_subsidy()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil data subsidi'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $subsidy_id = intval($_POST['subsidy_id'] ?? 0);
+            
+            if (!$subsidy_id) {
+                $output['message'] = 'ID subsidi tidak valid';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $shipping_subsidy = new AWShipping_Shipping_Subsidy();
+            $subsidy = $shipping_subsidy->get_subsidy($subsidy_id);
+            
+            if ($subsidy) {
+                $output['success'] = true;
+                $output['data'] = $subsidy;
+                $output['message'] = 'Data subsidi berhasil dimuat';
+            } else {
+                $output['message'] = 'Subsidi tidak ditemukan';
+            }
+            
+            wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Delete shipping subsidy
+         *
+         * @since 2.2.2
+         */
+        public static function delete_shipping_subsidy()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+            
+            $output = array(
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat menghapus subsidi'
+            );
+            
+            if (!current_user_can('manage_options')) {
+                $output['message'] = 'Anda tidak memiliki izin untuk mengakses fitur ini';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $subsidy_id = intval($_POST['subsidy_id'] ?? 0);
+            
+            if (!$subsidy_id) {
+                $output['message'] = 'ID subsidi tidak valid';
+                wp_send_json($output);
+                wp_die();
+            }
+            
+            $shipping_subsidy = new AWShipping_Shipping_Subsidy();
+            
+            if ($shipping_subsidy->delete_subsidy($subsidy_id)) {
+                $output['success'] = true;
+                $output['message'] = 'Subsidi berhasil dihapus';
+            } else {
+                $output['message'] = 'Gagal menghapus subsidi';
             }
             
             wp_send_json($output);

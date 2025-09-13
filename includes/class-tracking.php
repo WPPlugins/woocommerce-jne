@@ -32,6 +32,12 @@ if (!class_exists('AWShipping_Tracking')) :
 
             add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts'], 10);
             add_action('woocommerce_order_details_after_order_table', array(&$this, 'view_order'));
+            
+            // Add email hooks
+            add_filter('woocommerce_email_classes', array($this, 'add_shipped_email_class'));
+            
+            // Add email actions for WooCommerce
+            add_filter('woocommerce_email_actions', array($this, 'add_email_actions'));
         }
 
         public function add_meta_box($post_type)
@@ -73,21 +79,34 @@ if (!class_exists('AWShipping_Tracking')) :
                     return $post_id;
             }
 
-            $input = sanitize_text_field($_POST['agenwebsite_awb_number']);
-            update_post_meta($post_id, $this->tracking_meta, $input);
+            // Get order object for HPOS compatibility
+            $order = wc_get_order($post_id);
+            if (!$order) {
+                return $post_id;
+            }
 
+            // Save tracking number using HPOS-compatible methods
+            $input = sanitize_text_field($_POST['agenwebsite_awb_number']);
+            $order->update_meta_data($this->tracking_meta, $input);
+
+            // Save tracking courier using HPOS-compatible methods
             $inputTrackingCourier = sanitize_text_field($_POST['tracking_courier_name']);
-            update_post_meta($post_id, $this->tracking_courier_meta, $inputTrackingCourier);
+            $order->update_meta_data($this->tracking_courier_meta, $inputTrackingCourier);
+            
+            // Save the order
+            $order->save();
 
             return true;
         }
 
-        public function render_meta_box()
+        public function render_meta_box($post_or_order_object)
         {
-            $post_id = isset($_GET['id']) ? absint($_GET['id']) : $_GET['post'];
-            $order = wc_get_order($post_id);
+            // Handle both WP_Post and WC_Order objects for HPOS compatibility
+            $order = ($post_or_order_object instanceof WP_Post) 
+                ? wc_get_order($post_or_order_object->ID) 
+                : $post_or_order_object;
 
-            if (!$order) {
+            if (!$order || !($order instanceof WC_Order)) {
                 echo '<p>Order not found.</p>';
                 return;
             }
@@ -112,7 +131,8 @@ if (!class_exists('AWShipping_Tracking')) :
             $shipping_method = @array_shift($order_shipping_methods);
             $courier = $shipping_method ? $shipping_method->get_meta('courier') : '';
 
-            $selected_courier = get_post_meta($post_id, $this->tracking_courier_meta, true);
+            // Get tracking meta using HPOS-compatible methods
+            $selected_courier = $order->get_meta($this->tracking_courier_meta);
             $selected_courier = !empty($selected_courier) ? $selected_courier : $courier;
 
             $options = aw_shipping_options();
@@ -122,7 +142,8 @@ if (!class_exists('AWShipping_Tracking')) :
             // nonce field for the agenwebsite tracking
             wp_nonce_field($this->tracking_action, $this->tracking_nonce);
 
-            $value_tracking = get_post_meta($post_id, $this->tracking_meta, TRUE);
+            // Get tracking number using HPOS-compatible methods
+            $value_tracking = $order->get_meta($this->tracking_meta);
 
             // Start Wrapper
             echo '<div class="agenwebsite-shipping_wrapper">' . "\n";
@@ -198,8 +219,15 @@ if (!class_exists('AWShipping_Tracking')) :
 
         public function display_tracking_info($order, $show_tracking = false, $to_email = false)
         {
-            $orderid = is_object($order) ? $order->get_id() : $order;
-            $tracking_number = get_post_meta($order->id, $this->tracking_meta, TRUE);
+            // Ensure we have an order object for HPOS compatibility
+            if (!is_object($order)) {
+                $order = wc_get_order($order);
+                if (!$order) return;
+            }
+            
+            $orderid = $order->get_id();
+            // Get tracking number using HPOS-compatible method
+            $tracking_number = $order->get_meta($this->tracking_meta);
 
             // check if tracking number is empty
             if (!$tracking_number) return;
@@ -228,7 +256,8 @@ if (!class_exists('AWShipping_Tracking')) :
             $shipping_method = @array_shift($order_shipping_methods);
             $courier = $shipping_method->get_meta('courier');
 
-            $selected_courier = get_post_meta($orderid, $this->tracking_courier_meta, true);
+            // Get selected courier using HPOS-compatible method
+            $selected_courier = $order->get_meta($this->tracking_courier_meta);
             $selected_courier = !empty($selected_courier) ? $selected_courier : $courier;
 
             $shortcode = array(
@@ -269,6 +298,74 @@ if (!class_exists('AWShipping_Tracking')) :
                 echo $output;
             }
             echo '</div>';
+        }
+        
+        /**
+         * Add shipped email to WooCommerce email classes
+         */
+        public function add_shipped_email_class($email_classes)
+        {
+            // Include the shipped email class
+            require_once dirname(__FILE__) . '/emails/class-wc-email-customer-shipped-order.php';
+            
+            // Add the email class to the list of email classes
+            $email_classes['WC_Email_Customer_Shipped_Order'] = new WC_Email_Customer_Shipped_Order();
+            
+            return $email_classes;
+        }
+        
+        
+        /**
+         * Add email actions for WooCommerce
+         */
+        public function add_email_actions($actions)
+        {
+            $actions[] = 'woocommerce_order_status_shipped';
+            return $actions;
+        }
+        
+        /**
+         * Get email tracking message
+         */
+        public function get_email_tracking_message($order)
+        {
+            $tracking_option = aw_shipping_options();
+            
+            // Get default or custom email message - using same shortcode format
+            $default_message = "Pesanan Anda dengan nomor #[order_number] telah dikirim.\n\nNomor Resi: [agenwebsite_tracking_number]\nKurir: [agenwebsite_tracking_title]\n\nAnda dapat melacak paket Anda dengan mengklik tombol di bawah ini.";
+            
+            $message = isset($tracking_option['tracking_email_message']) 
+                ? $tracking_option['tracking_email_message'] 
+                : $default_message;
+            
+            // Get tracking details
+            $tracking_number = $order->get_meta($this->tracking_meta);
+            $tracking_name = $order->get_shipping_method();
+            $order_shipping_methods = $order->get_shipping_methods();
+            $shipping_method = @array_shift($order_shipping_methods);
+            $courier = $shipping_method ? $shipping_method->get_meta('courier') : '';
+            
+            $selected_courier = $order->get_meta($this->tracking_courier_meta);
+            $selected_courier = !empty($selected_courier) ? $selected_courier : $courier;
+            
+            // Get courier name
+            $master_courier = aw_shipping_data('couriers');
+            $courier_name = $selected_courier;
+            foreach ($master_courier as $c) {
+                if ($c['id'] == $selected_courier) {
+                    $courier_name = $c['title'];
+                    break;
+                }
+            }
+            
+            // Replace shortcodes
+            $shortcode = array(
+                '[order_number]' => $order->get_order_number(),
+                '[agenwebsite_tracking_title]' => $courier_name,
+                '[agenwebsite_tracking_number]' => $tracking_number
+            );
+            
+            return str_replace(array_keys($shortcode), array_values($shortcode), $message);
         }
     }
 

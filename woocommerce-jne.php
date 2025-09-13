@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.1.7
+ * Version:             9.1.8
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+
@@ -71,8 +71,8 @@ function aw_shipping_settings_links($links)
 add_action('wp_enqueue_scripts', 'aw_shipping_enqueue_scripts', 10);
 function aw_shipping_enqueue_scripts()
 {
-    if (is_checkout()) {
-        wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array('select2'), '1.0.0', 'all');
+    if (is_checkout() || is_cart()) {
+        wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array('select2'), '2.2.2', 'all');
         wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping.js', array('jquery', 'select2'), '1.0.1', true);
 
         $options = aw_shipping_options();
@@ -81,7 +81,8 @@ function aw_shipping_enqueue_scripts()
             'public_api_url' => esc_url_raw('https://api-public.agenwebsite.com'),
             '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
             'enable_province_filter' => $options['enable_province_filter'] ?? 'no',
-            'enable_city_popup' => $options['enable_city_popup'] ?? 'yes'
+            'enable_city_popup' => $options['enable_city_popup'] ?? 'yes',
+            'debug' => defined('WP_DEBUG') && WP_DEBUG
         ];
         wp_localize_script('aw-shipping', 'aw_shipping', $localize);
     }
@@ -103,6 +104,7 @@ require_once 'includes/class-check-ongkir.php';
 require_once 'includes/class-tracking.php';
 require_once 'includes/class-instant-courier.php';
 require_once 'includes/class-custom-tariff.php';
+require_once 'includes/class-shipping-subsidy.php';
 
 // Include setup wizard
 if (is_admin()) {
@@ -125,6 +127,9 @@ function aw_shipping_activate()
 
     // Create custom tariffs table
     aw_shipping_create_custom_tariffs_table();
+
+    // Create shipping subsidies table
+    aw_shipping_create_shipping_subsidies_table();
 }
 
 // Create custom tariffs database table
@@ -142,6 +147,31 @@ function aw_shipping_create_custom_tariffs_table() {
         district longtext DEFAULT NULL,
         shipping_cost longtext NOT NULL,
         weight_multiplier tinyint(1) DEFAULT 0,
+        status tinyint(1) DEFAULT 1,
+        created_at datetime DEFAULT CURRENT_TIMESTAMP,
+        updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY province_city_district (province, city(100))
+    ) $charset_collate;";
+
+    require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+    dbDelta($sql);
+}
+
+// Create shipping subsidies database table
+function aw_shipping_create_shipping_subsidies_table() {
+    global $wpdb;
+
+    $table_name = $wpdb->prefix . 'awshipping_shipping_subsidies';
+    $charset_collate = $wpdb->get_charset_collate();
+
+    $sql = "CREATE TABLE IF NOT EXISTS $table_name (
+        id int(11) NOT NULL AUTO_INCREMENT,
+        name varchar(255) NOT NULL,
+        province varchar(255) NOT NULL,
+        city varchar(255) DEFAULT NULL,
+        district longtext DEFAULT NULL,
+        max_discount decimal(10,2) NOT NULL DEFAULT 0.00,
         status tinyint(1) DEFAULT 1,
         created_at datetime DEFAULT CURRENT_TIMESTAMP,
         updated_at datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

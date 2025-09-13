@@ -362,7 +362,7 @@ body.modal-open {
     -webkit-backdrop-filter: blur(4px);
     opacity: 0;
     transition: opacity var(--aw-transition-normal) var(--aw-animation-smooth);
-    z-index: 999;
+    z-index: 9999;
 }
 
 .modal-instant-courier-wrapper.aw-fade-in {

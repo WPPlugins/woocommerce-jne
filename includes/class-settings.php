@@ -290,7 +290,14 @@ if (!class_exists('AWShipping_Settings')) :
                                     id="wc_agenwebsite_status" cellspacing="0">
                                 <thead>
                                 <tr>
-                                    <th colspan="3">Status Produk AgenWebsite</th>
+                                    <th colspan="3">
+                                        <div class="aw-status-header">
+                                            <span class="aw-status-title">Status Produk AgenWebsite</span>
+                                            <button type="button" class="aw-status-toggle" id="aw-status-toggle" title="Hide/Show Status">
+                                                <span class="dashicons dashicons-arrow-up-alt2" id="aw-status-toggle-icon"></span>
+                                            </button>
+                                        </div>
+                                    </th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -304,7 +311,6 @@ if (!class_exists('AWShipping_Settings')) :
                                 <tr class="aw-modification-compact">
                                     <td colspan="3">
                                         <div class="modification-inline">
-                                            <span class="mod-icon">🚀</span>
                                             <span class="mod-text">Butuh modifikasi ecommerce, pembuatan fitur baru, atau custom shipping? Tim developer kami siap membantu wujudkan kebutuhan toko online Anda!</span>
                                             <a href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=settings-consult" target="_blank" class="mod-link">Konsultasi Sekarang →</a>
                                         </div>
@@ -328,12 +334,13 @@ if (!class_exists('AWShipping_Settings')) :
                 else:
                     ?>
                     <?php 
-                    // Determine main section (Settings, Custom Tarif, Integration, Support)
                     $main_section = 'settings'; // Default
                     if ($tab == 'integration') {
                         $main_section = 'integration';
                     } elseif ($tab == 'custom_tarif') {
                         $main_section = 'custom_tarif';
+                    } elseif ($tab == 'subsidi_ongkir') {
+                        $main_section = 'subsidi_ongkir';
                     }
                     // Settings includes all shipping options
                     $settings_tabs = ['general', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
@@ -349,15 +356,16 @@ if (!class_exists('AWShipping_Settings')) :
                             <span class="dashicons dashicons-admin-settings"></span>
                             Pengaturan
                         </a>
-                        <?php
-                        $validation = aw_shipping_validate_get_license();
-                        if (($validation['type'] ?? '') !== 'free') : ?>
                         <a class="aw-top-nav-item <?php echo($main_section == 'custom_tarif' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
                             <span class="dashicons dashicons-tag"></span>
                             Tarif Custom
                         </a>
-                        <?php endif; ?>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'subsidi_ongkir' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=subsidi_ongkir'); ?>">
+                            <span class="dashicons dashicons-money"></span>
+                            Subsidi Ongkir
+                        </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'integration' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=integration'); ?>">
                             <span class="dashicons dashicons-admin-plugins"></span>
@@ -472,6 +480,11 @@ if (!class_exists('AWShipping_Settings')) :
                             <?php 
                             $is_premium = true;
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php'; 
+                            ?>
+                        <?php elseif ($tab === 'subsidi_ongkir') : ?>
+                            <?php 
+                            $is_premium = true;
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php'; 
                             ?>
                         <?php elseif ($tab === 'integration') : ?>
                             <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-integration.php'; ?>
@@ -735,6 +748,17 @@ if (!class_exists('AWShipping_Settings')) :
                         'default' => 'no',
                         'description' => 'Dengan mencentang ini, maka semua produk yang ada akan diasuransikan dan pengaturan di metapost akan diabaikan.',
                     ],
+                    'insurance_force_selection' => [
+                        'id' => 'insurance_force_selection',
+                        'title' => 'Mode Asuransi',
+                        'type' => 'select',
+                        'default' => 'optional',
+                        'options' => [
+                            'optional' => 'Opsional - Pengguna dapat memilih',
+                            'forced' => 'Wajib - Otomatis ditambahkan',
+                        ],
+                        'description' => 'Pilih apakah asuransi wajib atau opsional untuk produk.',
+                    ],
                     'insurance_label' => [
                         'id' => 'insurance_label',
                         'title' => 'Label Asuransi',
@@ -796,7 +820,15 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'textarea',
                         'default' => 'Pesanan Anda dikirimkan melalui: <strong>[agenwebsite_tracking_title]</strong> <br/>Nomor resi untuk pesanan Anda: <strong>[agenwebsite_tracking_number]</strong>',
                         'description' => 'Deskripsi ditampilkan di bagian my-account, view order, dan email ketika order complete <br/><code>[agenwebsite_tracking_title]</code> = Judul AgenWebsite Tracking<br/><code>[agenwebsite_tracking_number]</code> = Menampilkan kode agenwebsite tracking<br/>',
-                    ]
+                    ],
+                    'tracking_email_message' => [
+                        'id' => 'tracking_email_message',
+                        'title' => 'Pesan Email Pengiriman',
+                        'type' => 'textarea',
+                        'default' => 'Pesanan Anda dengan nomor <strong>#[order_number]</strong> telah kami kirimkan melalui <strong>[agenwebsite_tracking_title]</strong>.<br/>Nomor resi: <strong>[agenwebsite_tracking_number]</strong>',
+                        'description' => 'Pesan yang akan ditampilkan di email notifikasi ketika status pesanan berubah menjadi "Shipped".<br/>Variabel yang tersedia:<br/><code>[order_number]</code> = Nomor pesanan<br/><code>[agenwebsite_tracking_title]</code> = Nama kurir<br/><code>[agenwebsite_tracking_number]</code> = Nomor resi',
+                        'css' => 'width: 100%; height: 150px;',
+                    ],
                 ];
             }
             return $options;
