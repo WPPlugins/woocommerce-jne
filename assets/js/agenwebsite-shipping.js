@@ -846,7 +846,556 @@ jQuery(function ($) {
             }
         }
     };
-    
+
     // Initialize insurance module
     awInsurance.init();
+
+    // Shipping Display Enhancement Module
+    const awShippingDisplay = {
+        displayMode: aw_shipping.display_mode || 'by_speed',
+        licenseType: aw_shipping.license_type || 'free',
+
+        init: function() {
+            // Initialize on checkout update
+            $(document.body).on('updated_checkout', () => {
+                this.enhanceShippingDisplay();
+            });
+
+            // Also run on initial load if shipping methods exist
+            if ($('.woocommerce-shipping-methods').length > 0) {
+                this.enhanceShippingDisplay();
+            }
+        },
+
+        enhanceShippingDisplay: function() {
+            const $shippingMethods = $('.woocommerce-shipping-methods');
+            if (!$shippingMethods.length) return;
+
+            // Check if already enhanced to avoid duplication
+            if ($shippingMethods.hasClass('aw-enhanced')) return;
+
+            // PRO feature: Enhanced display modes
+            // Free license always uses flat display
+            let effectiveDisplayMode = this.displayMode;
+
+            if (this.licenseType === 'free') {
+                // Free license: no enhanced display modes
+                effectiveDisplayMode = 'flat';
+
+                // Add a notice for free users if they selected a PRO feature
+                if (this.displayMode !== 'flat' && aw_shipping.debug) {
+                    console.log('AgenWebsite Shipping: Enhanced display modes are available in PRO version only.');
+                }
+            }
+
+            // Add header label row
+            this.addShippingHeaderRow($shippingMethods);
+
+            if (effectiveDisplayMode === 'grouped') {
+                this.groupByCourier($shippingMethods);
+            } else if (effectiveDisplayMode === 'by_speed') {
+                this.enhanceSpeedDisplay($shippingMethods);
+            } else if (effectiveDisplayMode === 'by_price') {
+                this.enhancePriceDisplay($shippingMethods);
+            }
+            // For 'flat' mode or free license, keep the default WooCommerce display
+
+            $shippingMethods.addClass('aw-enhanced');
+        },
+
+        addShippingHeaderRow: function($container) {
+            // Add header row at the top of shipping methods
+            const headerHtml = `
+                <li class="aw-shipping-header-row">
+                    <div class="aw-shipping-label-header">
+                        <span class="aw-shipping-title">Pilih Metode Pengiriman</span>
+                    </div>
+                </li>
+            `;
+            $container.prepend(headerHtml);
+        },
+
+        groupByCourier: function($container) {
+            const $rates = $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row');
+            const groups = {};
+
+            // Group rates by courier
+            $rates.each(function() {
+                const $this = $(this);
+                const $label = $this.find('label');
+                const labelText = $label.text();
+
+                let courier = 'Other';
+
+                // Pattern-based courier detection
+                if (/\b(JNE|jne)\b/i.test(labelText)) {
+                    courier = 'JNE';
+                } else if (/\b(POS|pos|Pos Indonesia)\b/i.test(labelText)) {
+                    courier = 'POS';
+                } else if (/\b(TIKI|tiki)\b/i.test(labelText)) {
+                    courier = 'TIKI';
+                } else if (/\b(Sicepat|sicepat|SICEPAT|SiCepat)\b/i.test(labelText)) {
+                    courier = 'SICEPAT';
+                } else if (/\b(JNT|jnt|J&T|J\&T)\b/i.test(labelText)) {
+                    courier = 'JNT';
+                } else if (/\b(Anteraja|anteraja|ANTERAJA|AnterAja)\b/i.test(labelText)) {
+                    courier = 'ANTERAJA';
+                } else if (/\b(Paxel|paxel|PAXEL)\b/i.test(labelText)) {
+                    courier = 'PAXEL';
+                } else if (/\b(GoSend|gosend|GOSEND|Go-Send)\b/i.test(labelText)) {
+                    courier = 'GOSEND';
+                } else if (/\b(GrabExpress|grabexpress|Grab|GRAB)\b/i.test(labelText)) {
+                    courier = 'GRABEXPRESS';
+                } else if (/\b(Ninja|ninja|NINJA|NinjaExpress)\b/i.test(labelText)) {
+                    courier = 'NINJA';
+                } else if (/\b(Lion|lion|LION|Lion Parcel)\b/i.test(labelText)) {
+                    courier = 'LION';
+                } else if (/\b(ID Express|IDexpress|IDEXPRESS|IDE)\b/i.test(labelText)) {
+                    courier = 'IDE';
+                } else if (/\b(RPX|rpx)\b/i.test(labelText)) {
+                    courier = 'RPX';
+                } else if (/\b(SAP|sap|SAP Express)\b/i.test(labelText)) {
+                    courier = 'SAP';
+                } else if (/\b(Wahana|wahana|WAHANA)\b/i.test(labelText)) {
+                    courier = 'WAHANA';
+                }
+
+                if (!groups[courier]) {
+                    groups[courier] = [];
+                }
+
+                // Clean label text (remove any [COURIER] prefix if exists)
+                const cleanedLabel = labelText.replace(/\[.*?\]\s*/, '');
+                if (cleanedLabel !== labelText) {
+                    $label.contents().filter(function() {
+                        return this.nodeType === 3; // Text node
+                    }).first().replaceWith(cleanedLabel);
+                }
+
+                groups[courier].push($this.detach());
+            });
+
+            // Clear container (except header and footer)
+            $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row').remove();
+            $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
+
+            // Build grouped display
+            let hasAnySelected = $container.find('input[type="radio"]:checked').length > 0;
+
+            Object.keys(groups).forEach((courier, index) => {
+                // Check if this group has the selected shipping option
+                let hasSelected = false;
+                groups[courier].forEach($item => {
+                    if ($item.find('input[type="radio"]:checked').length > 0) {
+                        hasSelected = true;
+                    }
+                });
+
+                // Open group with selected item, or first group if nothing selected
+                const isActive = hasSelected;
+
+                // Create courier group container
+                const $group = $('<div class="aw-courier-group"></div>');
+
+                // Add courier header
+                const $header = $(`
+                    <div class="aw-courier-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}">
+                        <span class="aw-courier-name">${courier}</span>
+                        <span class="aw-courier-count">(${groups[courier].length} layanan)</span>
+                        <span class="aw-courier-toggle"></span>
+                    </div>
+                `);
+
+                // Add services container
+                const $services = $('<ul class="aw-courier-services"></ul>');
+                if (!isActive) {
+                    $services.hide();
+                }
+
+                // Add all services to container
+                groups[courier].forEach(item => {
+                    $services.append(item);
+                });
+
+                // Find cheapest and mark it
+                let cheapestPrice = Infinity;
+                let $cheapestItem = null;
+
+                groups[courier].forEach($item => {
+                    const priceText = $item.find('.woocommerce-Price-amount').text();
+                    // Parse Indonesian currency format properly
+                    let cleanPrice = priceText.replace(/[^0-9.,]/g, ''); // Remove currency symbols
+                    cleanPrice = cleanPrice.replace(/\./g, ''); // Remove dots (thousand separators)
+                    cleanPrice = cleanPrice.replace(',', '.'); // Convert comma to dot for decimal
+                    const price = parseFloat(cleanPrice) || 0;
+
+                    if (price < cheapestPrice) {
+                        cheapestPrice = price;
+                        $cheapestItem = $item;
+                    }
+                });
+
+                if ($cheapestItem) {
+                    $cheapestItem.addClass('aw-cheapest-in-group');
+                }
+
+                // Build group
+                $group.append($header);
+                $group.append($services);
+                // Insert before footer if exists, otherwise append
+                const $footer = $container.find('.aw-shipping-footer-row');
+                if ($footer.length) {
+                    $footer.before($group);
+                } else {
+                    $container.append($group);
+                }
+
+                // Add click handler for expand/collapse
+                $header.on('click', function() {
+                    const $clickedHeader = $(this);
+                    const $clickedServices = $clickedHeader.next('.aw-courier-services');
+
+                    $clickedHeader.toggleClass('active');
+                    $clickedServices.slideToggle(200);
+                });
+
+                // Update header state when a shipping option is selected
+                $services.find('input[type="radio"]').on('change', function() {
+                    // Remove has-selected from all headers
+                    $container.find('.aw-courier-group-header').removeClass('has-selected');
+                    // Add has-selected to this group's header
+                    $header.addClass('has-selected');
+                });
+            });
+        },
+
+        enhanceSpeedDisplay: function($container) {
+            const $rates = $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row');
+            const speedGroups = {
+                'INSTANT': [],
+                'SAME DAY': [],
+                'EXPRESS': [],
+                'REGULAR': [],
+                'KARGO': []
+            };
+
+            // Group rates by speed category
+            $rates.each(function() {
+                const $this = $(this);
+                const $label = $this.find('label');
+                const labelText = $label.text();
+
+                let speedGroup = 'REGULAR'; // Default
+
+                // Pattern-based detection only (no groupMatch)
+
+                // Check for Kargo/Cargo services (highest priority)
+                if (/\b(cargo|kargo|trucking|jtr)\b/i.test(labelText)) {
+                    speedGroup = 'KARGO';
+                }
+                // Instant patterns: hours-based delivery
+                else if (/\b(?:\d+\s*)?(?:hours?|jam)\b/i.test(labelText)) {
+                    speedGroup = 'INSTANT';
+                }
+                // Same Day patterns: 0 days, 0-1 days, or "same day" text
+                else if (/\b(same\s*day)\b/i.test(labelText) ||
+                         /\b0\s*(?:days?|hari)\b/i.test(labelText) ||
+                         /\b0-1\s*(?:days?|hari)\b/i.test(labelText)) {
+                    speedGroup = 'SAME DAY';
+                }
+                // Express/Next Day patterns: exactly 1 day (NOT 1-2 or 1-3), or "next day" text
+                else if (/\b(next\s*day)\b/i.test(labelText) ||
+                         (/\b1\s*(?:days?|hari)\b/i.test(labelText) &&
+                          !/\b1-[23]\s*(?:days?|hari)\b/i.test(labelText))) {
+                    speedGroup = 'EXPRESS';
+                }
+                // Regular: everything else (1-5 days, 2-5 days, etc.)
+                else {
+                    speedGroup = 'REGULAR';
+                }
+
+                if (!speedGroups[speedGroup]) {
+                    speedGroups[speedGroup] = [];
+                }
+
+                // Clean label text (remove any [GROUP] prefix if exists)
+                const cleanedLabel = labelText.replace(/\[.*?\]\s*/, '');
+                if (cleanedLabel !== labelText) {
+                    $label.contents().filter(function() {
+                        return this.nodeType === 3; // Text node
+                    }).first().replaceWith(cleanedLabel);
+                }
+
+                // Add appropriate class based on speed
+                if (speedGroup === 'INSTANT') {
+                    $this.addClass('aw-instant');
+                } else if (speedGroup === 'SAME DAY') {
+                    $this.addClass('aw-same-day');
+                } else if (speedGroup === 'EXPRESS') {
+                    $this.addClass('aw-express');
+                } else if (speedGroup === 'KARGO') {
+                    $this.addClass('aw-kargo');
+                } else {
+                    $this.addClass('aw-regular');
+                }
+
+                speedGroups[speedGroup].push($this.detach());
+            });
+
+            // Clear container (except header and footer)
+            $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row').remove();
+            $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
+
+            // Build grouped display
+            const groupLabels = {
+                'INSTANT': 'Instan',
+                'SAME DAY': 'Sameday',
+                'EXPRESS': 'Express',
+                'REGULAR': 'Regular',
+                'KARGO': 'Kargo/Trucking'
+            };
+
+            // Order of groups to display
+            const groupOrder = ['INSTANT', 'SAME DAY', 'EXPRESS', 'REGULAR', 'KARGO'];
+
+            let groupIndex = 0;
+            let hasAnySelected = $container.find('input[type="radio"]:checked').length > 0;
+
+            for (const group of groupOrder) {
+                const items = speedGroups[group];
+                if (!items || items.length === 0) continue;
+
+                // Check if this group has the selected shipping option
+                let hasSelected = false;
+                items.forEach($item => {
+                    if ($item.find('input[type="radio"]:checked').length > 0) {
+                        hasSelected = true;
+                    }
+                });
+
+                // Open group with selected item, or first group if nothing selected
+                const isActive = hasSelected;
+
+                // Create speed group container
+                const $group = $('<div class="aw-speed-group"></div>');
+
+                // Add group header
+                const $header = $(`
+                    <div class="aw-speed-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}">
+                        <span class="aw-speed-name">${groupLabels[group] || group}</span>
+                        <span class="aw-speed-count">(${items.length} opsi)</span>
+                        <span class="aw-speed-toggle"></span>
+                    </div>
+                `);
+
+                // Add services container
+                const $services = $('<ul class="aw-speed-services"></ul>');
+                if (!isActive) {
+                    $services.hide();
+                }
+
+                // Add all services to container
+                items.forEach(item => {
+                    $services.append(item);
+                });
+
+                // Build group
+                $group.append($header);
+                $group.append($services);
+                // Insert before footer if exists, otherwise append
+                const $footer = $container.find('.aw-shipping-footer-row');
+                if ($footer.length) {
+                    $footer.before($group);
+                } else {
+                    $container.append($group);
+                }
+
+                // Add click handler for expand/collapse
+                $header.on('click', function() {
+                    const $clickedHeader = $(this);
+                    const $clickedServices = $clickedHeader.next('.aw-speed-services');
+
+                    $clickedHeader.toggleClass('active');
+                    $clickedServices.slideToggle(200);
+                });
+
+                // Update header state when a shipping option is selected
+                $services.find('input[type="radio"]').on('change', function() {
+                    // Remove has-selected from all headers
+                    $container.find('.aw-speed-group-header').removeClass('has-selected');
+                    // Add has-selected to this group's header
+                    $header.addClass('has-selected');
+                });
+
+                groupIndex++;
+            }
+        },
+
+        enhancePriceDisplay: function($container) {
+            const $rates = $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row');
+            const priceGroups = {
+                'HEMAT': [],
+                'STANDAR': [],
+                'PRIORITAS': []
+            };
+
+            let lowestPrice = Infinity;
+            let $cheapestItem = null;
+
+            // Group rates by price category
+            $rates.each(function() {
+                const $this = $(this);
+                const $label = $this.find('label');
+                const labelText = $label.text();
+                const priceText = $this.find('.woocommerce-Price-amount').text();
+
+                // Parse Indonesian currency format: Remove all non-numeric except dots/commas
+                // Then remove dots (thousand separators) and convert comma to dot for decimals
+                let cleanPrice = priceText.replace(/[^0-9.,]/g, ''); // Remove currency symbols and text
+                cleanPrice = cleanPrice.replace(/\./g, ''); // Remove dots (thousand separators)
+                cleanPrice = cleanPrice.replace(',', '.'); // Replace comma with dot for decimal
+                const price = parseFloat(cleanPrice) || 0;
+
+                // Track cheapest
+                if (price < lowestPrice) {
+                    lowestPrice = price;
+                    $cheapestItem = $this;
+                }
+
+                // Determine price group based on price value
+                let priceGroup = 'STANDAR';
+                if (price < 10000) {
+                    priceGroup = 'HEMAT';
+                } else if (price >= 10000 && price <= 20000) {
+                    priceGroup = 'STANDAR';
+                } else if (price > 20000) {
+                    priceGroup = 'PRIORITAS';
+                }
+
+                if (!priceGroups[priceGroup]) {
+                    priceGroups[priceGroup] = [];
+                }
+
+                // Clean label text (remove any [GROUP] prefix if exists)
+                const cleanedLabel = labelText.replace(/\[.*?\]\s*/, '');
+                if (cleanedLabel !== labelText) {
+                    $label.contents().filter(function() {
+                        return this.nodeType === 3; // Text node
+                    }).first().replaceWith(cleanedLabel);
+                }
+
+                priceGroups[priceGroup].push($this.detach());
+            });
+
+            // Clear container (except header and footer)
+            $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row').remove();
+            $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
+
+            // Build grouped display
+            const groupLabels = {
+                'HEMAT': 'Ekonomis (< Rp10.000)',
+                'STANDAR': 'Standar (Rp10.000 - Rp20.000)',
+                'PRIORITAS': 'Prioritas (> Rp20.000)'
+            };
+
+            const groupColors = {
+                'HEMAT': '#10b981',
+                'STANDAR': '#3b82f6',
+                'PRIORITAS': '#f59e0b'
+            };
+
+            let groupIndex = 0;
+            let hasAnySelected = $container.find('input[type="radio"]:checked').length > 0;
+
+            for (const [group, items] of Object.entries(priceGroups)) {
+                if (items.length === 0) continue;
+
+                // Check if this group has the selected shipping option
+                let hasSelected = false;
+                items.forEach($item => {
+                    if ($item.find('input[type="radio"]:checked').length > 0) {
+                        hasSelected = true;
+                    }
+                });
+
+                // Open group with selected item, or first group if nothing selected
+                const isActive = hasSelected;
+                const groupColor = groupColors[group] || '#666';
+
+                // Create price group container
+                const $group = $('<div class="aw-price-group"></div>');
+
+                // Add group header with color indicator
+                const $header = $(`
+                    <div class="aw-price-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}" style="border-left: 4px solid ${groupColor};">
+                        <span class="aw-price-name">${groupLabels[group] || group}</span>
+                        <span class="aw-price-count">(${items.length} opsi)</span>
+                        <span class="aw-price-toggle"></span>
+                    </div>
+                `);
+
+                // Add services container
+                const $services = $('<ul class="aw-price-services"></ul>');
+                if (!isActive) {
+                    $services.hide();
+                }
+
+                // Add all services to container
+                items.forEach($item => {
+                    $services.append($item);
+                });
+
+                // Build group
+                $group.append($header);
+                $group.append($services);
+                // Insert before footer if exists, otherwise append
+                const $footer = $container.find('.aw-shipping-footer-row');
+                if ($footer.length) {
+                    $footer.before($group);
+                } else {
+                    $container.append($group);
+                }
+
+                // Add click handler for expand/collapse
+                $header.on('click', function() {
+                    const $clickedHeader = $(this);
+                    const $clickedServices = $clickedHeader.next('.aw-price-services');
+
+                    $clickedHeader.toggleClass('active');
+                    $clickedServices.slideToggle(200);
+                });
+
+                // Update header state when a shipping option is selected
+                $services.find('input[type="radio"]').on('change', function() {
+                    // Remove has-selected from all headers
+                    $container.find('.aw-price-group-header').removeClass('has-selected');
+                    // Add has-selected to this group's header
+                    $header.addClass('has-selected');
+                });
+
+                groupIndex++;
+            }
+        }
+    };
+
+    // Initialize shipping display enhancement
+    awShippingDisplay.init();
+
+    // Hide the Shipping <th> header and adjust colspan
+    function hideShippingTableHeader() {
+        // Find and hide the Shipping th header
+        $('tr.woocommerce-shipping-totals > th:first-child, .shop_table tr.shipping > th').hide();
+
+        // Set colspan on td to span full width
+        $('tr.woocommerce-shipping-totals > td, .shop_table tr.shipping > td').attr('colspan', '2');
+
+        // Also handle dynamic updates
+        $(document.body).on('updated_checkout updated_shipping_method', function() {
+            $('tr.woocommerce-shipping-totals > th:first-child').hide();
+            $('tr.woocommerce-shipping-totals > td').attr('colspan', '2');
+        });
+    }
+
+    // Run on page load
+    hideShippingTableHeader();
 });

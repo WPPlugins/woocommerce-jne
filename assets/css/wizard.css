@@ -87,7 +87,7 @@ body.aw-setup * {
 }
 
 .aw-setup-wizard-steps li.done:not(:last-child):after {
-    background: var(--aw-success-color);
+    background: var(--aw-primary-color);
 }
 
 .aw-setup-wizard-steps .step-number {
@@ -112,8 +112,8 @@ body.aw-setup * {
 }
 
 .aw-setup-wizard-steps li.done .step-number {
-    background: var(--aw-success-color);
-    border-color: var(--aw-success-color);
+    background: var(--aw-primary-color);
+    border-color: var(--aw-primary-color);
     color: #fff;
 }
 

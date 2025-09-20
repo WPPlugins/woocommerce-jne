@@ -35,7 +35,6 @@ class AWShipping_Main extends WC_Shipping_Method
      */
     public function init()
     {
-
     }
 
     public function calculate_shipping($package = array())

@@ -22,10 +22,8 @@ if (!defined('ABSPATH')) {
                 <h3><?php esc_html_e('License Exclusive', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
                     <span class="amount">
-                        <del><?php esc_html_e('Rp 468.000', 'agenwebsite-shipping'); ?></del><br/>
                         <?php esc_html_e('Rp 279.000', 'agenwebsite-shipping'); ?>
                     </span><br/>
-                    <span class="period"><?php esc_html_e('DISCOUNT 40%!', 'agenwebsite-shipping'); ?></span>
                 </p>
             </div>
             <div class="aw-wizard-license-features">
@@ -34,31 +32,37 @@ if (!defined('ABSPATH')) {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Semua fitur trial', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🚚 Multi-Kurir Unlimited (Semua Kurir)', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Unlimited transaksi', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('⚡ Kurir Instant & Same-Day', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Update seumur hidup', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🌏 Pengiriman Internasional', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Support premium 24/7', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('📦 Tracking Paket Real-time', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Garansi uang kembali 30 hari', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🎁 Subsidi Ongkir & Tarif Custom', 'agenwebsite-shipping'); ?>
+                    </li>
+                    <li>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <?php esc_html_e('✨ Support Premium 1 Tahun', 'agenwebsite-shipping'); ?>
                     </li>
                 </ul>
             </div>
@@ -83,31 +87,37 @@ if (!defined('ABSPATH')) {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Semua kurir tersedia', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🚚 Semua Kurir Tersedia', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Kurir instant (GoSend, Grab)', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('⚡ Kurir Instant (GoSend, Grab)', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Pengiriman internasional', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🌏 Pengiriman Internasional', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Tracking otomatis', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('📦 Tracking Otomatis Real-time', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Support prioritas', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('💎 Display Mode Premium', 'agenwebsite-shipping'); ?>
+                    </li>
+                    <li>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <?php esc_html_e('🎁 Subsidi Ongkir Fleksibel', 'agenwebsite-shipping'); ?>
                     </li>
                 </ul>
             </div>
@@ -115,9 +125,6 @@ if (!defined('ABSPATH')) {
                 <button type="button" class="aw-button aw-button-primary aw-select-license" data-license-type="trial">
                     <?php esc_html_e('Mulai Trial Sekarang', 'agenwebsite-shipping'); ?>
                 </button>
-                <p class="aw-wizard-license-note">
-                    <?php esc_html_e('Tanpa kartu kredit', 'agenwebsite-shipping'); ?>
-                </p>
             </div>
         </div>
 
@@ -126,7 +133,6 @@ if (!defined('ABSPATH')) {
                 <h3><?php esc_html_e('Gratis Selamanya', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
                     <span class="amount"><?php esc_html_e('Rp 0', 'agenwebsite-shipping'); ?></span><br/>
-                    <span class="period"><?php esc_html_e('selamanya', 'agenwebsite-shipping'); ?></span>
                 </p>
             </div>
             <div class="aw-wizard-license-features">
@@ -135,33 +141,46 @@ if (!defined('ABSPATH')) {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('1 Kurir pilihan', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('⚠️ Hanya 1 Kurir (Terbatas)', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Update tarif otomatis', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('✓ Update Tarif Dasar', 'agenwebsite-shipping'); ?>
                     </li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        <?php esc_html_e('Support dasar', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('✓ Perhitungan Berat Dasar', 'agenwebsite-shipping'); ?>
+                    </li>
+                    <li>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <?php esc_html_e('✓ Calculate Shipping di Cart', 'agenwebsite-shipping'); ?>
                     </li>
                     <li class="aw-wizard-feature-limited">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
                             <line x1="6" y1="6" x2="18" y2="18"></line>
                         </svg>
-                        <?php esc_html_e('Tanpa kurir instant', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🔒 Tanpa Kurir Instant', 'agenwebsite-shipping'); ?>
                     </li>
                     <li class="aw-wizard-feature-limited">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
                             <line x1="6" y1="6" x2="18" y2="18"></line>
                         </svg>
-                        <?php esc_html_e('Tanpa pengiriman internasional', 'agenwebsite-shipping'); ?>
+                        <?php esc_html_e('🔒 Tanpa Tracking Paket', 'agenwebsite-shipping'); ?>
+                    </li>
+                    <li class="aw-wizard-feature-limited">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        <?php esc_html_e('🔒 Tanpa Subsidi Ongkir', 'agenwebsite-shipping'); ?>
                     </li>
                 </ul>
             </div>

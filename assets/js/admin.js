@@ -509,3 +509,59 @@ function initializeStatusToggle() {
         }
     });
 }
+
+// Display Mode License Check with Modal
+jQuery(document).ready(function($) {
+    const licenseType = aw_shipping.license_type || 'free';
+    const displayModeSelect = $('#display_mode');
+    const displayModeModal = $('#aw-display-mode-modal');
+    let modalShown = false;
+
+    if (displayModeSelect.length && licenseType === 'free') {
+        // Initialize modal close handlers
+        displayModeModal.find('#aw-display-mode-cancel, .aw-modal-overlay').on('click', function(e) {
+            e.preventDefault();
+            closeDisplayModeModal();
+        });
+
+        // Monitor display mode changes for free license users
+        displayModeSelect.on('change', function() {
+            const selectedValue = $(this).val();
+            const proModes = ['by_speed', 'grouped', 'by_price'];
+
+            if (proModes.includes(selectedValue) && !modalShown) {
+                // Show modal for PRO features
+                showDisplayModeModal();
+                modalShown = true;
+
+                // Automatically revert to flat mode after showing modal
+                setTimeout(function() {
+                    displayModeSelect.val('flat');
+                    // Don't close modal immediately, let user read
+                }, 500);
+            }
+        });
+
+        // Check initial value
+        const initialValue = displayModeSelect.val();
+        if (initialValue && initialValue !== 'flat') {
+            displayModeSelect.val('flat');
+        }
+    }
+
+    // Helper functions for display mode modal
+    function showDisplayModeModal() {
+        displayModeModal.fadeIn(300);
+        $('body').css('overflow', 'hidden');
+    }
+
+    function closeDisplayModeModal() {
+        displayModeModal.fadeOut(300);
+        $('body').css('overflow', 'auto');
+        // Reset flag after closing so modal can be shown again if needed
+        setTimeout(function() {
+            modalShown = false;
+        }, 1000);
+    }
+});
+

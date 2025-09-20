@@ -2776,3 +2776,219 @@
         text-align: center;
     }
 }
+
+/* Display Mode PRO Feature Modal */
+.aw-feature-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100000;
+}
+
+.aw-feature-modal .aw-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+}
+
+.aw-feature-modal .aw-modal-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 16px;
+    max-width: 600px;
+    width: 90%;
+    padding: 32px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: modalFadeIn 0.3s ease;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+.aw-feature-modal .aw-modal-icon {
+    margin-bottom: 20px;
+}
+
+.aw-feature-modal .aw-upgrade-popup-icon {
+    font-size: 48px;
+    display: block;
+    margin: 0 auto;
+}
+
+.aw-feature-modal .aw-modal-body {
+    text-align: center;
+}
+
+.aw-feature-modal .aw-modal-body h3 {
+    margin: 0 0 16px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.aw-feature-modal .aw-modal-description {
+    margin: 0 0 16px;
+    font-size: 16px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.aw-feature-modal .aw-modal-current-license {
+    margin: 0 0 24px;
+    font-size: 14px;
+    color: #475569;
+}
+
+.aw-feature-modal .aw-license-badge-free {
+    color: #dc2626;
+    font-weight: 600;
+    background: #fef2f2;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+/* Upgrade Box */
+.aw-feature-modal .aw-modal-upgrade-box {
+    background: #f0f9ff;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.aw-feature-modal .aw-upgrade-benefits h4 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.aw-feature-modal .aw-upgrade-benefits ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+}
+
+.aw-feature-modal .aw-upgrade-benefits li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 14px;
+    color: #475569;
+}
+
+.aw-feature-modal .aw-upgrade-benefits li svg {
+    flex-shrink: 0;
+}
+
+/* Modal Actions */
+.aw-feature-modal .aw-modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin: 24px 0;
+}
+
+.aw-feature-modal .aw-modal-actions .aw-button {
+    min-width: 180px;
+}
+
+.aw-feature-modal .aw-modal-tip {
+    margin: 20px 0 0;
+    font-size: 13px;
+    color: #64748b;
+    font-style: italic;
+}
+
+/* License Deactivation Modal (Additional styles) */
+.aw-license-modal .aw-modal-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 16px;
+    max-width: 600px;
+    width: 90%;
+    padding: 0;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.aw-license-modal .aw-modal-header {
+    padding: 24px;
+    border-bottom: 1px solid #e5e7eb;
+    position: relative;
+}
+
+.aw-license-modal .aw-modal-header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.aw-license-modal .aw-modal-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: none;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.aw-license-modal .aw-modal-close:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.aw-license-modal .aw-modal-body {
+    padding: 24px;
+}
+
+.aw-license-modal .aw-modal-footer {
+    padding: 20px 24px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+/* Responsive for Display Mode Modal */
+@media (max-width: 640px) {
+    .aw-feature-modal .aw-modal-container,
+    .aw-license-modal .aw-modal-container {
+        padding: 24px;
+        width: 95%;
+    }
+
+    .aw-feature-modal .aw-modal-actions {
+        flex-direction: column;
+    }
+
+    .aw-feature-modal .aw-modal-actions .aw-button {
+        width: 100%;
+        min-width: auto;
+    }
+}

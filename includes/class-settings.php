@@ -68,14 +68,23 @@ if (!class_exists('AWShipping_Settings')) :
                 wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.21', 'all');
                 wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.21', true);
 
+                // Get license type
+                $license_data = get_option('aw_shipping_license', '');
+                $license_type = 'free';
+                if (!empty($license_data) && is_array($license_data) && isset($license_data['type'])) {
+                    $license_type = $license_data['type'];
+                }
+
                 $args = array(
                     'ajax_url' => admin_url('admin-ajax.php'),
                     '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
                     'active_license' => !empty(aw_shipping_license()) ? true : false,
+                    'license_type' => $license_type,
                     'i18n' => array(
                         // Removed old Google Maps API key test strings
                         'preview_updated' => __('Preview updated!', 'agenwebsite-shipping'),
-                        'changes_pending' => __('You have unsaved changes', 'agenwebsite-shipping')
+                        'changes_pending' => __('You have unsaved changes', 'agenwebsite-shipping'),
+                        'pro_feature_notice' => __('Mode tampilan lanjutan hanya tersedia untuk lisensi PRO. Silakan upgrade lisensi Anda.', 'agenwebsite-shipping')
                     )
                 );
                 wp_localize_script('aw-shipping-admin', 'aw_shipping', $args);
@@ -385,6 +394,13 @@ if (!class_exists('AWShipping_Settings')) :
                         <div class="aw-settings-container">
                             <!-- Left Sidebar Navigation -->
                             <div class="aw-sidebar">
+                                <?php
+                                // Determine if PRO badges should be shown
+                                $license_validation = aw_shipping_validate_get_license();
+                                $show_pro_badge = empty($license_validation) ||
+                                                 (is_array($license_validation) &&
+                                                  (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
+                                ?>
                                 <ul class="aw-sidebar-menu">
                                     <li class="<?php echo($tab == 'general' ? 'active' : ''); ?>">
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
@@ -399,7 +415,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-globe"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INTERNATIONAL <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-title">INTERNATIONAL<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Opsi pengiriman global</span>
                                             </div>
                                         </a>
@@ -408,7 +424,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-bolt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INSTANT <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-title">INSTANT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Pengiriman hari yang sama</span>
                                             </div>
                                         </a>
@@ -417,7 +433,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=insurance'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-shield-alt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">ASURANSI <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-title">ASURANSI<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Lindungi pengiriman</span>
                                             </div>
                                         </a>
@@ -426,7 +442,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=check_ongkir'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-calculator"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">CEK ONGKIR TAB <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-title">CEK ONGKIR TAB<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Kalkulator ongkir</span>
                                             </div>
                                         </a>
@@ -435,7 +451,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-map-marker-alt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">TRACKING <span class="aw-pro-badge">PRO</span></span>
+                                                <span class="aw-menu-title">TRACKING<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Lacak paket</span>
                                             </div>
                                         </a>
@@ -504,21 +520,21 @@ if (!class_exists('AWShipping_Settings')) :
                             <span class="dashicons dashicons-no-alt"></span>
                         </button>
                     </div>
-                    
+
                     <div class="aw-modal-body">
                         <div class="aw-warning-content">
                             <p class="aw-warning-title">Apakah Anda yakin ingin menonaktifkan lisensi?</p>
                             <p class="aw-warning-description">
-                                Tindakan ini akan menonaktifkan semua fitur premium AgenWebsite Shipping. 
+                                Tindakan ini akan menonaktifkan semua fitur premium AgenWebsite Shipping.
                                 Plugin akan tetap terinstal namun hanya dapat digunakan dalam mode terbatas.
                             </p>
-                            
+
                             <div class="aw-reactivation-note">
                                 <p><strong>Catatan:</strong> Anda dapat mengaktifkan kembali lisensi kapan saja dengan memasukkan kode lisensi yang sama.</p>
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="aw-modal-footer">
                         <button type="button" class="aw-button aw-button-secondary" id="aw-cancel-deactivation">
                             <span class="dashicons dashicons-arrow-left-alt"></span>
@@ -528,6 +544,74 @@ if (!class_exists('AWShipping_Settings')) :
                             <span class="dashicons dashicons-dismiss"></span>
                             Ya, Nonaktifkan Lisensi
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Display Mode PRO Feature Modal -->
+            <div id="aw-display-mode-modal" class="aw-feature-modal" style="display: none;">
+                <div class="aw-modal-overlay"></div>
+                <div class="aw-modal-container">
+                    <div class="aw-modal-icon">
+                        <div class="aw-upgrade-popup-icon">⚠️</div>
+                    </div>
+                    <div class="aw-modal-body text-center">
+                        <h3><?php esc_html_e('Fitur Premium Terbatas', 'agenwebsite-shipping'); ?></h3>
+                        <p class="aw-modal-description">
+                            <?php esc_html_e('Mode tampilan lanjutan hanya tersedia untuk lisensi PRO.', 'agenwebsite-shipping'); ?>
+                        </p>
+                        <p class="aw-modal-current-license">
+                            <?php esc_html_e('Lisensi Anda saat ini:', 'agenwebsite-shipping'); ?>
+                            <strong class="aw-license-badge-free">FREE</strong>
+                        </p>
+
+                        <div class="aw-modal-upgrade-box">
+                            <div class="aw-upgrade-benefits">
+                                <h4><?php esc_html_e('Upgrade ke PRO untuk mendapatkan:', 'agenwebsite-shipping'); ?></h4>
+                                <ul>
+                                    <li>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        <?php esc_html_e('Mode tampilan berdasarkan kecepatan pengiriman', 'agenwebsite-shipping'); ?>
+                                    </li>
+                                    <li>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        <?php esc_html_e('Mode tampilan berdasarkan kurir', 'agenwebsite-shipping'); ?>
+                                    </li>
+                                    <li>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        <?php esc_html_e('Mode tampilan berdasarkan harga', 'agenwebsite-shipping'); ?>
+                                    </li>
+                                    <li>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                        <?php esc_html_e('Pengalaman checkout yang lebih optimal', 'agenwebsite-shipping'); ?>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="aw-modal-actions">
+                            <button type="button" class="aw-button aw-button-primary" onclick="window.open('https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=display-mode', '_blank')">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                </svg>
+                                <?php esc_html_e('Upgrade ke PRO', 'agenwebsite-shipping'); ?>
+                            </button>
+                            <button type="button" class="aw-button aw-button-secondary" id="aw-display-mode-cancel">
+                                <?php esc_html_e('Tetap dengan Mode Sederhana', 'agenwebsite-shipping'); ?>
+                            </button>
+                        </div>
+
+                        <p class="aw-modal-tip">
+                            <?php esc_html_e('💡 Tips: Mode Daftar Sederhana tetap memberikan pengalaman checkout yang baik', 'agenwebsite-shipping'); ?>
+                        </p>
                     </div>
                 </div>
             </div>
@@ -605,6 +689,21 @@ if (!class_exists('AWShipping_Settings')) :
                         'label' => 'Gunakan popup untuk pemilihan kota/kecamatan alih-alih dropdown select2.',
                         'default' => 'yes',
                         'description' => 'Ketika diaktifkan, pemilihan kota akan menggunakan popup dengan pencarian yang lebih user-friendly, terutama untuk mobile.',
+                    ],
+                    'display_mode' => [
+                        'id' => 'display_mode',
+                        'title' => 'Mode Tampilan Ongkir',
+                        'type' => 'select',
+                        'default' => 'by_speed',
+                        'options' => [
+                            'by_speed' => 'Urutkan berdasarkan Kecepatan Pengiriman' . ($validation['type'] == 'free' ? ' (PRO)' : ''),
+                            'grouped' => 'Kelompokkan berdasarkan Kurir' . ($validation['type'] == 'free' ? ' (PRO)' : ''),
+                            'by_price' => 'Urutkan berdasarkan Harga' . ($validation['type'] == 'free' ? ' (PRO)' : ''),
+                            'flat' => 'Daftar Sederhana (Default)',
+                        ],
+                        'description' => $validation['type'] == 'free'
+                            ? 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout. <strong>Mode tampilan lanjutan (Kecepatan, Kurir, Harga) hanya tersedia untuk lisensi PRO.</strong> Lisensi FREE hanya dapat menggunakan mode Daftar Sederhana.'
+                            : 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout.',
                     ],
                     'currency_converter_enable' => [
                         'id' => 'currency_converter_enable',
