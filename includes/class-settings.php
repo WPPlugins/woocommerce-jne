@@ -150,6 +150,21 @@ if (!class_exists('AWShipping_Settings')) :
                             }
                         }
                     }
+                    if (!empty($post_options['services_international'])) {
+                        foreach ($post_options['services_international'] as $key => $service) {
+                            if (!isset($service['enable'])) {
+                                $post_options['services_international'][$key]['enable'] = '0';
+                            }
+                        }
+                    }
+                    if (!empty($post_options['services_instant'])) {
+                        foreach ($post_options['services_instant'] as $key => $service) {
+                            if (!isset($service['enable'])) {
+                                $post_options['services_instant'][$key]['enable'] = '0';
+                            }
+                        }
+                    }
+
 
                     if (isset($_POST['deaktivasi']) && $_POST['deaktivasi'] == 'yes') {
                         $post_options['license'] = '';
@@ -679,7 +694,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Aktifkan Filter Provinsi',
                         'type' => 'checkbox',
                         'label' => 'Tampilkan field provinsi dan filter hasil berdasarkan provinsi (kecuali kota).',
-                        'default' => 'no',
+                        'default' => 'yes',
                         'description' => 'Ketika diaktifkan, field provinsi akan ditampilkan dan hasil pencarian akan difilter berdasarkan provinsi yang dipilih.',
                     ],
                     'enable_city_popup' => [
@@ -872,6 +887,13 @@ if (!class_exists('AWShipping_Settings')) :
                         'default' => 'Produk ini di asuransikan seharga {harga}.',
                         'description' => 'Teks ini akan muncul dihalaman produk yang wajib diasuransikan. Gunakan <code>{harga}</code> untuk menampilkan harga asuransi.',
                     ],
+                    'insurance_checkout_label' => [
+                        'id' => 'insurance_checkout_label',
+                        'title' => 'Label Asuransi di Checkout',
+                        'type' => 'text',
+                        'default' => 'Asuransi Pengiriman',
+                        'description' => 'Label yang akan muncul untuk biaya asuransi di halaman checkout dan cart.',
+                    ],
                     'insurance_formula' => [
                         'id' => 'insurance_formula',
                         'title' => 'Formula Asuransi',
@@ -906,6 +928,57 @@ if (!class_exists('AWShipping_Settings')) :
                 ];
             } else if ($type == 'tracking') {
                 $options = [
+                    // Email Settings Section
+                    'tracking_email_title' => [
+                        'id' => 'tracking_email_title',
+                        'title' => 'Pengaturan Email Pengiriman',
+                        'type' => 'title',
+                        'description' => 'Konfigurasi email notifikasi yang dikirim ke pelanggan saat pesanan dikirim'
+                    ],
+                    'tracking_email_enabled' => [
+                        'id' => 'tracking_email_enabled',
+                        'title' => 'Aktifkan Email Pengiriman',
+                        'type' => 'checkbox',
+                        'label' => 'Kirim email notifikasi ke pelanggan saat pesanan dikirim',
+                        'default' => 'yes',
+                        'description' => 'Aktifkan untuk mengirim email otomatis kepada pelanggan ketika status pesanan berubah menjadi "Shipped" dan nomor resi telah dimasukkan.',
+                    ],
+                    'tracking_email_subject' => [
+                        'id' => 'tracking_email_subject',
+                        'title' => 'Subjek Email',
+                        'type' => 'text',
+                        'default' => 'Pesanan Anda #{order_number} telah dikirim',
+                        'description' => 'Subjek email yang dikirim ke pelanggan. Gunakan <code>{order_number}</code> untuk nomor pesanan dan <code>{order_date}</code> untuk tanggal pesanan.',
+                    ],
+                    'tracking_email_heading' => [
+                        'id' => 'tracking_email_heading',
+                        'title' => 'Judul Email',
+                        'type' => 'text',
+                        'default' => 'Pesanan Anda telah dikirim',
+                        'description' => 'Judul yang muncul di bagian atas email. Gunakan <code>{order_number}</code> untuk nomor pesanan dan <code>{order_date}</code> untuk tanggal pesanan.',
+                    ],
+                    'tracking_email_message' => [
+                        'id' => 'tracking_email_message',
+                        'title' => 'Pesan Email Pengiriman',
+                        'type' => 'textarea',
+                        'default' => 'Pesanan Anda dengan nomor <strong>#[order_number]</strong> telah kami kirimkan melalui <strong>[agenwebsite_tracking_title]</strong>.<br/>Nomor resi: <strong>[agenwebsite_tracking_number]</strong>',
+                        'description' => 'Pesan yang akan ditampilkan di email notifikasi ketika status pesanan berubah menjadi "Shipped".<br/>Variabel yang tersedia:<br/><code>[order_number]</code> = Nomor pesanan<br/><code>[agenwebsite_tracking_title]</code> = Nama kurir<br/><code>[agenwebsite_tracking_number]</code> = Nomor resi',
+                        'css' => 'width: 100%; height: 150px;',
+                    ],
+                    'tracking_email_additional_content' => [
+                        'id' => 'tracking_email_additional_content',
+                        'title' => 'Konten Tambahan Email',
+                        'type' => 'textarea',
+                        'default' => 'Terima kasih telah berbelanja di toko kami!',
+                        'description' => 'Teks tambahan yang muncul di bagian bawah email setelah detail pesanan.',
+                    ],
+                    // Frontend Display Section
+                    'tracking_frontend_title' => [
+                        'id' => 'tracking_frontend_title',
+                        'title' => 'Tampilan Frontend',
+                        'type' => 'title',
+                        'description' => 'Konfigurasi tampilan tracking di halaman my-account dan view order'
+                    ],
                     'tracking_button' => [
                         'id' => 'tracking_button',
                         'title' => 'Button Tracking',
@@ -919,14 +992,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'textarea',
                         'default' => 'Pesanan Anda dikirimkan melalui: <strong>[agenwebsite_tracking_title]</strong> <br/>Nomor resi untuk pesanan Anda: <strong>[agenwebsite_tracking_number]</strong>',
                         'description' => 'Deskripsi ditampilkan di bagian my-account, view order, dan email ketika order complete <br/><code>[agenwebsite_tracking_title]</code> = Judul AgenWebsite Tracking<br/><code>[agenwebsite_tracking_number]</code> = Menampilkan kode agenwebsite tracking<br/>',
-                    ],
-                    'tracking_email_message' => [
-                        'id' => 'tracking_email_message',
-                        'title' => 'Pesan Email Pengiriman',
-                        'type' => 'textarea',
-                        'default' => 'Pesanan Anda dengan nomor <strong>#[order_number]</strong> telah kami kirimkan melalui <strong>[agenwebsite_tracking_title]</strong>.<br/>Nomor resi: <strong>[agenwebsite_tracking_number]</strong>',
-                        'description' => 'Pesan yang akan ditampilkan di email notifikasi ketika status pesanan berubah menjadi "Shipped".<br/>Variabel yang tersedia:<br/><code>[order_number]</code> = Nomor pesanan<br/><code>[agenwebsite_tracking_title]</code> = Nama kurir<br/><code>[agenwebsite_tracking_number]</code> = Nomor resi',
-                        'css' => 'width: 100%; height: 150px;',
                     ],
                 ];
             }

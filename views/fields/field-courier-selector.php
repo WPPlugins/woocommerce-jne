@@ -48,9 +48,9 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
             $is_selected = in_array($courier_id, $selected_couriers);
             
             // Get logo path
-            $logo_filename = 'logo-' . strtolower($courier_id) . '.png';
-            $logo_path = aw_shipping_plugin_url() . '/assets/images/' . $logo_filename;
-            $logo_file = aw_shipping_plugin_path() . '/assets/images/' . $logo_filename;
+            $logo_filename = strtolower($courier_id) . '.png';
+            $logo_path = aw_shipping_plugin_url() . '/assets/images/couriers/' . $logo_filename;
+            $logo_file = aw_shipping_plugin_path() . '/assets/images/couriers/' . $logo_filename;
             $has_logo = file_exists($logo_file);
             ?>
             <div class="aw-courier-card <?php echo $is_selected ? 'selected' : ''; ?>" 

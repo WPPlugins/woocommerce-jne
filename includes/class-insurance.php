@@ -22,10 +22,22 @@ if (!class_exists('AWShipping_Insurance')) :
             add_filter('woocommerce_get_cart_item_from_session', array(&$this, 'get_cart_item_from_session'), 10, 2);
             add_filter('woocommerce_get_item_data', array(&$this, 'get_item_data'), 10, 2);
             add_action('woocommerce_new_order_item', array(&$this, 'add_order_item_meta'), 10, 2);
-            
+
             // Add AJAX handler for insurance selection
             add_action('wp_ajax_aw_insurance_update', array(&$this, 'ajax_update_insurance'));
             add_action('wp_ajax_nopriv_aw_insurance_update', array(&$this, 'ajax_update_insurance'));
+
+            // Add insurance as fee at checkout instead of modifying product price
+            add_action('woocommerce_cart_calculate_fees', array(&$this, 'add_insurance_fee_to_checkout'));
+
+            // Save insurance data to order meta
+            add_action('woocommerce_checkout_create_order', array(&$this, 'save_insurance_to_order_meta'), 10, 2);
+
+            // Display insurance in order details
+            add_action('woocommerce_order_details_after_order_table', array(&$this, 'display_insurance_in_order'));
+
+            // Add insurance to order emails
+            add_action('woocommerce_email_after_order_table', array(&$this, 'display_insurance_in_email'), 10, 3);
         }
 
         public function asuransi_is($post_id)
@@ -59,11 +71,23 @@ if (!class_exists('AWShipping_Insurance')) :
             /** @var array $asuransi_is */
             $asuransi_is = $this->asuransi_is($post->ID);
 
-            $product = new WC_Product($post->ID);
+            $product = wc_get_product($post->ID);
+
+            // Validate product exists and is valid
+            if (!$product || !$product->exists()) {
+                return;
+            }
+
+            // For variable products, skip insurance display on main form
+            // (it will be handled per variation)
+            if ($product->is_type('variable')) {
+                return;
+            }
+
             $product_price = $product->get_price();
             $asuransi_price = $this->get_asuransi_price($product_price);
             $asuransi_price_formatted = wc_price($asuransi_price);
-            
+
             $is_forced = $this->is_forced_insurance();
 
             if ($asuransi_is && $asuransi_price > 0) {
@@ -94,8 +118,13 @@ if (!class_exists('AWShipping_Insurance')) :
         {
             $asuransi_is = $this->asuransi_is($product_id);
             $is_forced = $this->is_forced_insurance();
-            
-            $product = new WC_Product($product_id);
+
+            $product = wc_get_product($product_id);
+
+            // Validate product exists
+            if (!$product || !$product->exists()) {
+                return $cart_item_meta;
+            }
 
             if ($asuransi_is) {
                 // For forced insurance, always add it
@@ -121,11 +150,8 @@ if (!class_exists('AWShipping_Insurance')) :
                 $cart_item['agenwebsite_asuransi'] = true;
                 $cart_item['agenwebsite_asuransi_price'] = $values['agenwebsite_asuransi_price'];
                 $cart_item['agenwebsite_asuransi_type'] = $values['agenwebsite_asuransi_type'] ?? 'forced';
-                
-                // Add insurance price to product price
-                $insurance_per_item = $cart_item['agenwebsite_asuransi_price'] / $cart_item['quantity'];
-                $original_price = $cart_item['data']->get_price();
-                $cart_item['data']->set_price($original_price + $insurance_per_item);
+
+                // Don't modify product price - insurance will be added as a separate fee at checkout
             }
 
             return $cart_item;
@@ -145,17 +171,6 @@ if (!class_exists('AWShipping_Insurance')) :
             }
 
             return $item_data;
-        }
-
-        public function add_cart_item($cart_item)
-        {
-            if (!empty($cart_item['agenwebsite_asuransi']) && !empty($cart_item['agenwebsite_asuransi_price'])) {
-                $insurance_per_item = $cart_item['agenwebsite_asuransi_price'] / $cart_item['quantity'];
-                $original_price = $cart_item['data']->get_price();
-                $cart_item['data']->set_price($original_price + $insurance_per_item);
-            }
-
-            return $cart_item;
         }
 
         public function add_order_item_meta($item_id, $cart_item)
@@ -205,6 +220,219 @@ if (!class_exists('AWShipping_Insurance')) :
             }
             
             wp_send_json_error('Invalid request');
+        }
+
+        /**
+         * Add insurance as a fee at checkout instead of modifying product prices
+         */
+        public function add_insurance_fee_to_checkout()
+        {
+            if (!is_checkout() && !is_cart()) {
+                return;
+            }
+
+            $total_insurance = 0;
+            $has_forced = false;
+            $has_optional = false;
+
+            // Calculate total insurance from all cart items
+            foreach (WC()->cart->get_cart() as $cart_item_key => $cart_item) {
+                if (!empty($cart_item['agenwebsite_asuransi']) && !empty($cart_item['agenwebsite_asuransi_price'])) {
+                    $total_insurance += $cart_item['agenwebsite_asuransi_price'];
+
+                    if (($cart_item['agenwebsite_asuransi_type'] ?? 'forced') == 'forced') {
+                        $has_forced = true;
+                    } else {
+                        $has_optional = true;
+                    }
+                }
+            }
+
+            if ($total_insurance > 0) {
+                $options = aw_shipping_options();
+                $fee_label = $options['insurance_checkout_label'] ?? 'Asuransi Pengiriman';
+
+                // Add type indicator if mixed or forced
+                if ($has_forced && $has_optional) {
+                    $fee_label .= ' (Wajib & Opsional)';
+                } elseif ($has_forced) {
+                    $fee_label .= ' (Wajib)';
+                }
+
+                // Add insurance as a fee
+                WC()->cart->add_fee($fee_label, $total_insurance, true);
+            }
+        }
+
+        /**
+         * Save insurance data to order meta
+         */
+        public function save_insurance_to_order_meta($order, $data)
+        {
+            $total_insurance = 0;
+            $insurance_items = array();
+
+            // Collect insurance data from cart items
+            foreach (WC()->cart->get_cart() as $cart_item_key => $cart_item) {
+                if (!empty($cart_item['agenwebsite_asuransi']) && !empty($cart_item['agenwebsite_asuransi_price'])) {
+                    $product = $cart_item['data'];
+                    $product_name = $product->get_name();
+
+                    $insurance_items[] = array(
+                        'product_id' => $cart_item['product_id'],
+                        'product_name' => $product_name,
+                        'insurance_price' => $cart_item['agenwebsite_asuransi_price'],
+                        'insurance_type' => $cart_item['agenwebsite_asuransi_type'] ?? 'forced',
+                        'quantity' => $cart_item['quantity']
+                    );
+
+                    $total_insurance += $cart_item['agenwebsite_asuransi_price'];
+                }
+            }
+
+            if ($total_insurance > 0) {
+                // Save total insurance amount
+                $order->update_meta_data('_agenwebsite_insurance_total', $total_insurance);
+
+                // Save detailed insurance items
+                $order->update_meta_data('_agenwebsite_insurance_items', $insurance_items);
+
+                // Save insurance status
+                $order->update_meta_data('_agenwebsite_has_insurance', 'yes');
+
+                // Add order note
+                $order->add_order_note(sprintf(
+                    __('Asuransi pengiriman ditambahkan: %s', 'agenwebsite-shipping'),
+                    wc_price($total_insurance)
+                ));
+            }
+        }
+
+        /**
+         * Display insurance details in order page
+         */
+        public function display_insurance_in_order($order)
+        {
+            $insurance_total = $order->get_meta('_agenwebsite_insurance_total');
+            $insurance_items = $order->get_meta('_agenwebsite_insurance_items');
+
+            if ($insurance_total && $insurance_items) {
+                ?>
+                <div class="agenwebsite-insurance-order-details">
+                    <h2><?php _e('Detail Asuransi Pengiriman', 'agenwebsite-shipping'); ?></h2>
+                    <table class="woocommerce-table woocommerce-table--insurance-details shop_table">
+                        <thead>
+                            <tr>
+                                <th><?php _e('Produk', 'agenwebsite-shipping'); ?></th>
+                                <th><?php _e('Tipe Asuransi', 'agenwebsite-shipping'); ?></th>
+                                <th><?php _e('Jumlah', 'agenwebsite-shipping'); ?></th>
+                                <th><?php _e('Harga Asuransi', 'agenwebsite-shipping'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($insurance_items as $item) : ?>
+                                <tr>
+                                    <td><?php echo esc_html($item['product_name']); ?></td>
+                                    <td><?php echo $item['insurance_type'] == 'forced' ? __('Wajib', 'agenwebsite-shipping') : __('Opsional', 'agenwebsite-shipping'); ?></td>
+                                    <td><?php echo esc_html($item['quantity']); ?></td>
+                                    <td><?php echo wc_price($item['insurance_price']); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="3"><?php _e('Total Asuransi', 'agenwebsite-shipping'); ?></th>
+                                <th><?php echo wc_price($insurance_total); ?></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <?php
+            }
+        }
+
+        /**
+         * Display insurance details in order emails
+         */
+        public function display_insurance_in_email($order, $sent_to_admin, $plain_text)
+        {
+            $insurance_total = $order->get_meta('_agenwebsite_insurance_total');
+            $insurance_items = $order->get_meta('_agenwebsite_insurance_items');
+
+            if ($insurance_total && $insurance_items) {
+                if ($plain_text) {
+                    echo "\n" . __('Detail Asuransi Pengiriman', 'agenwebsite-shipping') . "\n";
+                    echo "----------------------------------------\n";
+
+                    foreach ($insurance_items as $item) {
+                        $type = $item['insurance_type'] == 'forced' ? __('Wajib', 'agenwebsite-shipping') : __('Opsional', 'agenwebsite-shipping');
+                        echo sprintf(
+                            "%s - %s - Qty: %s - %s\n",
+                            $item['product_name'],
+                            $type,
+                            $item['quantity'],
+                            wc_price($item['insurance_price'])
+                        );
+                    }
+
+                    echo sprintf("\n" . __('Total Asuransi: %s', 'agenwebsite-shipping'), wc_price($insurance_total)) . "\n";
+                    echo "----------------------------------------\n";
+                } else {
+                    ?>
+                    <div style="margin-bottom: 40px;">
+                        <h2><?php _e('Detail Asuransi Pengiriman', 'agenwebsite-shipping'); ?></h2>
+                        <table cellspacing="0" cellpadding="6" style="width: 100%; border: 1px solid #eee;" border="1">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:left; border: 1px solid #eee;"><?php _e('Produk', 'agenwebsite-shipping'); ?></th>
+                                    <th style="text-align:left; border: 1px solid #eee;"><?php _e('Tipe', 'agenwebsite-shipping'); ?></th>
+                                    <th style="text-align:left; border: 1px solid #eee;"><?php _e('Qty', 'agenwebsite-shipping'); ?></th>
+                                    <th style="text-align:left; border: 1px solid #eee;"><?php _e('Asuransi', 'agenwebsite-shipping'); ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($insurance_items as $item) : ?>
+                                    <tr>
+                                        <td style="text-align:left; border: 1px solid #eee;"><?php echo esc_html($item['product_name']); ?></td>
+                                        <td style="text-align:left; border: 1px solid #eee;">
+                                            <?php echo $item['insurance_type'] == 'forced' ? __('Wajib', 'agenwebsite-shipping') : __('Opsional', 'agenwebsite-shipping'); ?>
+                                        </td>
+                                        <td style="text-align:left; border: 1px solid #eee;"><?php echo esc_html($item['quantity']); ?></td>
+                                        <td style="text-align:left; border: 1px solid #eee;"><?php echo wc_price($item['insurance_price']); ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th colspan="3" style="text-align:left; border: 1px solid #eee;">
+                                        <strong><?php _e('Total Asuransi', 'agenwebsite-shipping'); ?></strong>
+                                    </th>
+                                    <th style="text-align:left; border: 1px solid #eee;">
+                                        <strong><?php echo wc_price($insurance_total); ?></strong>
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <?php
+                }
+            }
+        }
+
+        /**
+         * Get total insurance amount for current cart
+         */
+        public function get_cart_insurance_total()
+        {
+            $total = 0;
+
+            foreach (WC()->cart->get_cart() as $cart_item) {
+                if (!empty($cart_item['agenwebsite_asuransi']) && !empty($cart_item['agenwebsite_asuransi_price'])) {
+                    $total += $cart_item['agenwebsite_asuransi_price'];
+                }
+            }
+
+            return $total;
         }
 
     }

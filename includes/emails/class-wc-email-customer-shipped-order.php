@@ -53,7 +53,10 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
          */
         public function get_default_subject()
         {
-            return __('Pesanan Anda #{order_number} telah dikirim', 'agenwebsite-shipping');
+            $tracking_option = aw_shipping_options();
+            return isset($tracking_option['tracking_email_subject']) && !empty($tracking_option['tracking_email_subject'])
+                ? $tracking_option['tracking_email_subject']
+                : __('Pesanan Anda #{order_number} telah dikirim', 'agenwebsite-shipping');
         }
         
         /**
@@ -61,7 +64,10 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
          */
         public function get_default_heading()
         {
-            return __('Pesanan Anda telah dikirim', 'agenwebsite-shipping');
+            $tracking_option = aw_shipping_options();
+            return isset($tracking_option['tracking_email_heading']) && !empty($tracking_option['tracking_email_heading'])
+                ? $tracking_option['tracking_email_heading']
+                : __('Pesanan Anda telah dikirim', 'agenwebsite-shipping');
         }
         
         /**
@@ -137,7 +143,10 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
          */
         public function get_default_additional_content()
         {
-            return __('Terima kasih telah berbelanja di toko kami!', 'agenwebsite-shipping');
+            $tracking_option = aw_shipping_options();
+            return isset($tracking_option['tracking_email_additional_content']) && !empty($tracking_option['tracking_email_additional_content'])
+                ? $tracking_option['tracking_email_additional_content']
+                : __('Terima kasih telah berbelanja di toko kami!', 'agenwebsite-shipping');
         }
         
         /**

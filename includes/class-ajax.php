@@ -144,14 +144,24 @@ if (!class_exists('AWShipping_Ajax')):
 
             $tujuan['provinsi'] = $data_split[0];
             $tujuan['kota'] = $data_split[1];
-            $tujuan['kecamatan'] = $data_split[2];
-            $tujuan['kodepos'] = $_POST['agenwebsite_billing_postcode'] ?? '';
+            $tujuan['kecamatan'] = isset($data_split[2]) ? $data_split[2] : '';
+            $tujuan['district'] = isset($data_split[3]) ? $data_split[3] : '';
+            $tujuan['kodepos'] = isset($data_split[4]) ? $data_split[4] : '';
 
             $cost = aw_shipping_get_costs($tujuan['provinsi'], $tujuan['kota'], $tujuan['kecamatan'], $tujuan['kodepos'], $tujuan['weight'], $options['courier']);
 
+            // Add courier logos to each service
+            foreach ($cost as $key => &$service) {
+                // Extract courier name from the service
+                $courier_id = strtolower($service['courier']);
+
+                // Generate logo URL
+                $service['courier_logo'] = aw_shipping_plugin_url() . '/assets/images/couriers/' . $courier_id . '.png';
+            }
+
             $cekongkir['tujuan'] = $tujuan;
             $cekongkir['layanan'] = $cost;
-            $cekongkir['id'] = ($_POST['type'] == 'widget') ? 'widget' : 'shortcode';
+            $cekongkir['id'] = (isset($_POST['type']) && $_POST['type'] == 'widget') ? 'widget' : 'tab';
 
             $template_path = 'checkongkir/tabs-result.php';
 

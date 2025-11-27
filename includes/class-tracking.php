@@ -249,7 +249,7 @@ if (!class_exists('AWShipping_Tracking')) :
 
             $tracking_option = aw_shipping_options();
 
-            $message = $tracking_option['tracking_message'];
+            $message = $tracking_option['tracking_message'] ?? 'Pesanan Anda dikirimkan melalui: <strong>[agenwebsite_tracking_title]</strong> <br/>Nomor resi untuk pesanan Anda: <strong>[agenwebsite_tracking_number]</strong>';
 
             $tracking_name = $order->get_shipping_method();
             $order_shipping_methods = $order->get_shipping_methods();

@@ -6,19 +6,17 @@ jQuery(function ($) {
     if ($('#agenwebsite_billing_city').is('select')) {
         $('#agenwebsite_billing_city').select2({
             width: '100%',
-            placeholder: "Masukkan nama kota atau kecamatan",
+            placeholder: "Masukkan nama provinsi, kota atau kecamatan",
             minimumInputLength: 3,
             ajax: {
-                url: aw_shipping.ajax_url,
+                url: `${aw_shipping.public_api_url}/v1/shipping/search`,
                 type: 'POST',
                 dataType: 'json',
                 delay: 500,
                 cache: true,
-                data: function (term, page) {
+                data: function (params) {
                     return {
-                        q: term,
-                        page: page,
-                        action: 'agenwebsite_shipping_search_data',
+                        keyword: params.term,
                         _wpnonce: aw_shipping._wpnonce
                     };
                 },
@@ -27,10 +25,11 @@ jQuery(function ($) {
                     const data = response.data;
                     if (data) {
                         for (let line of data) {
-                            const text = `${line.province}, ${line.city}, ${line.district}`;
+                            const text = `${line.province}, ${line.city}, ${line.district}, ${line.subdistrict}, ${line.zipcode}`;
                             terms.push({
                                 id: text,
-                                text: text
+                                text: text,
+                                data: line
                             });
                         }
                     }
