@@ -17,16 +17,43 @@ jQuery(function ($) {
         createPopup: function () {
             if ($('#aw-city-popup-overlay').length) return;
 
+            const searchPosition = aw_shipping.city_popup_search_position || 'top';
+
+            let headerHtml = '';
+            let bodyEndHtml = '';
+
+            const i18n = aw_shipping.i18n || {};
+            const popupTitle = i18n.popup_title || 'Pilih Lokasi';
+            const popupSearch = i18n.popup_search || 'Ketik nama kota atau kecamatan...';
+
+            if (searchPosition === 'bottom') {
+                // Search input at bottom of body (after results)
+                headerHtml = `
+                    <div class="aw-city-popup-header aw-search-bottom">
+                        <h3 class="aw-city-popup-title">${popupTitle}</h3>
+                        <button type="button" class="aw-city-popup-close">&times;</button>
+                    </div>
+                `;
+                bodyEndHtml = `<input type="text" class="aw-city-search-input aw-search-in-body" placeholder="${popupSearch}" autocomplete="off">`;
+            } else {
+                // Search input in header (default/top)
+                headerHtml = `
+                    <div class="aw-city-popup-header">
+                        <h3 class="aw-city-popup-title">${popupTitle}</h3>
+                        <button type="button" class="aw-city-popup-close">&times;</button>
+                        <input type="text" class="aw-city-search-input" placeholder="${popupSearch}" autocomplete="off">
+                    </div>
+                `;
+                bodyEndHtml = '';
+            }
+
             const popupHtml = `
                 <div id="aw-city-popup-overlay" class="aw-city-popup-overlay">
                     <div class="aw-city-popup">
-                        <div class="aw-city-popup-header">
-                            <h3 class="aw-city-popup-title">Pilih Lokasi</h3>
-                            <button type="button" class="aw-city-popup-close">&times;</button>
-                            <input type="text" class="aw-city-search-input" placeholder="Ketik nama kota atau kecamatan..." autocomplete="off">
-                        </div>
+                        ${headerHtml}
                         <div class="aw-city-popup-body">
                             <ul class="aw-city-results"></ul>
+                            ${bodyEndHtml}
                         </div>
                     </div>
                 </div>
@@ -146,17 +173,20 @@ jQuery(function ($) {
                 },
                 error: function () {
                     self.isLoading = false;
-                    self.showError('Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.');
+                    const i18n = aw_shipping.i18n || {};
+                    self.showError(i18n.popup_error || 'Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.');
                 }
             });
         },
 
         // Show loading state
         showLoading: function () {
+            const i18n = aw_shipping.i18n || {};
+            const loadingText = i18n.popup_loading || 'Mencari lokasi...';
             const loadingHtml = `
                 <li class="aw-city-loading">
                     <div class="aw-city-loading-spinner"></div>
-                    Mencari lokasi...
+                    ${loadingText}
                 </li>
             `;
             $('.aw-city-results').html(loadingHtml);
@@ -175,9 +205,11 @@ jQuery(function ($) {
         // Display search results
         displayResults: function (data) {
             if (!data || data.length === 0) {
+                const i18n = aw_shipping.i18n || {};
+                const noResultsText = i18n.popup_no_results || 'Tidak ada hasil yang ditemukan. Coba dengan kata kunci lain.';
                 const noResultsHtml = `
                     <li class="aw-city-no-results">
-                        Tidak ada hasil yang ditemukan. Coba dengan kata kunci lain.
+                        ${noResultsText}
                     </li>
                 `;
                 $('.aw-city-results').html(noResultsHtml);
@@ -263,8 +295,26 @@ jQuery(function ($) {
                     $('#shipping_city').val(`${data.city}, ${data.district}, ${data.subdistrict}`).trigger('change');
                 }
                 $('#shipping_postcode').val(data.zipcode).trigger('change');
+            } else if (this.currentField === 'aw_cart_city') {
+                // Cart page city field handling
+                // Update hidden fields for WooCommerce shipping calculator
+                $('#aw_cart_city_value').val(`${data.city}, ${data.district}, ${data.subdistrict}`);
+                $('#aw_cart_state_value').val(provinsiKode);
+                $('#aw_cart_postcode_value').val(data.zipcode);
+
+                // Also update WooCommerce's default shipping calculator fields if they exist
+                $('input[name="calc_shipping_city"]').val(`${data.city}, ${data.district}, ${data.subdistrict}`);
+                $('select[name="calc_shipping_state"]').val(provinsiKode);
+                $('input[name="calc_shipping_postcode"]').val(data.zipcode);
+
+                // Trigger cart shipping calculation update
+                $('button[name="calc_shipping"]').trigger('click');
             }
-            $('body').trigger('update_checkout', { update_shipping_method: true });
+
+            // Trigger checkout update for checkout pages
+            if (this.currentField.includes('billing') || this.currentField.includes('shipping')) {
+                $('body').trigger('update_checkout', { update_shipping_method: true });
+            }
 
             this.closePopup();
         }
@@ -742,6 +792,24 @@ jQuery(function ($) {
         }
     });
 
+    // Cart page city popup event handlers
+    $(document).on('click focus', '#aw_cart_city.aw-city-input-trigger', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (aw_shipping.enable_city_popup === 'yes') {
+            awCityPopup.showPopup('aw_cart_city');
+        }
+    });
+
+    // Also handle clicks on the cart city field wrapper for better UX
+    $(document).on('click', '#aw_cart_city_field', function (e) {
+        if (aw_shipping.enable_city_popup === 'yes' && $('#aw_cart_city').hasClass('aw-city-input-trigger')) {
+            e.preventDefault();
+            e.stopPropagation();
+            awCityPopup.showPopup('aw_cart_city');
+        }
+    });
+
     // Add event listener for province change when province filter is enabled
     if (aw_shipping.enable_province_filter === 'yes') {
         $('#billing_state').on('change', function () {
@@ -764,6 +832,10 @@ jQuery(function ($) {
     // Insurance Module - Handle dynamic insurance selection in cart
     var awInsurance = {
         init: function () {
+            const i18n = aw_shipping.i18n || {};
+            const insuranceError = i18n.insurance_error || 'Gagal memperbarui asuransi. Silakan coba lagi.';
+            const generalError = i18n.general_error || 'Terjadi kesalahan. Silakan coba lagi.';
+
             // Handle insurance checkbox changes on cart page
             $(document).on('change', '.aw-cart-insurance-checkbox', function () {
                 var $checkbox = $(this);
@@ -799,13 +871,13 @@ jQuery(function ($) {
                         } else {
                             // Revert checkbox state on error
                             $checkbox.prop('checked', !isChecked);
-                            alert('Gagal memperbarui asuransi. Silakan coba lagi.');
+                            alert(insuranceError);
                         }
                     },
                     error: function () {
                         // Revert checkbox state on error
                         $checkbox.prop('checked', !isChecked);
-                        alert('Terjadi kesalahan. Silakan coba lagi.');
+                        alert(generalError);
                     },
                     complete: function () {
                         // Re-enable checkbox
@@ -912,10 +984,12 @@ jQuery(function ($) {
 
         addShippingHeaderRow: function ($container) {
             // Add header row at the top of shipping methods
+            const i18n = aw_shipping.i18n || {};
+            const headerText = i18n.shipping_header || 'Pilih Metode Pengiriman';
             const headerHtml = `
                 <li class="aw-shipping-header-row">
                     <div class="aw-shipping-label-header">
-                        <span class="aw-shipping-title">Pilih Metode Pengiriman</span>
+                        <span class="aw-shipping-title">${headerText}</span>
                     </div>
                 </li>
             `;
@@ -987,6 +1061,8 @@ jQuery(function ($) {
             $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
 
             // Build grouped display
+            const i18n = aw_shipping.i18n || {};
+            const serviceCount = i18n.service_count || 'layanan';
             let hasAnySelected = $container.find('input[type="radio"]:checked').length > 0;
 
             Object.keys(groups).forEach((courier, index) => {
@@ -1008,7 +1084,7 @@ jQuery(function ($) {
                 const $header = $(`
                     <div class="aw-courier-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}">
                         <span class="aw-courier-name">${courier}</span>
-                        <span class="aw-courier-count">(${groups[courier].length} layanan)</span>
+                        <span class="aw-courier-count">(${groups[courier].length} ${serviceCount})</span>
                         <span class="aw-courier-toggle"></span>
                     </div>
                 `);
@@ -1154,13 +1230,15 @@ jQuery(function ($) {
             $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
 
             // Build grouped display
+            const i18n = aw_shipping.i18n || {};
             const groupLabels = {
-                'INSTANT': 'Instan',
-                'SAME DAY': 'Sameday',
-                'EXPRESS': 'Express',
-                'REGULAR': 'Regular',
-                'KARGO': 'Kargo/Trucking'
+                'INSTANT': i18n.speed_instant || 'Instan',
+                'SAME DAY': i18n.speed_sameday || 'Sameday',
+                'EXPRESS': i18n.speed_express || 'Express',
+                'REGULAR': i18n.speed_regular || 'Regular',
+                'KARGO': i18n.speed_kargo || 'Kargo/Trucking'
             };
+            const optionCount = i18n.option_count || 'opsi';
 
             // Order of groups to display
             const groupOrder = ['INSTANT', 'SAME DAY', 'EXPRESS', 'REGULAR', 'KARGO'];
@@ -1190,7 +1268,7 @@ jQuery(function ($) {
                 const $header = $(`
                     <div class="aw-speed-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}">
                         <span class="aw-speed-name">${groupLabels[group] || group}</span>
-                        <span class="aw-speed-count">(${items.length} opsi)</span>
+                        <span class="aw-speed-count">(${items.length} ${optionCount})</span>
                         <span class="aw-speed-toggle"></span>
                     </div>
                 `);
@@ -1299,11 +1377,13 @@ jQuery(function ($) {
             $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
 
             // Build grouped display
+            const i18n = aw_shipping.i18n || {};
             const groupLabels = {
-                'HEMAT': 'Ekonomis (< Rp10.000)',
-                'STANDAR': 'Standar (Rp10.000 - Rp20.000)',
-                'PRIORITAS': 'Prioritas (> Rp20.000)'
+                'HEMAT': i18n.price_cheap || 'Ekonomis (< Rp10.000)',
+                'STANDAR': i18n.price_standard || 'Standar (Rp10.000 - Rp20.000)',
+                'PRIORITAS': i18n.price_priority || 'Prioritas (> Rp20.000)'
             };
+            const optionCount = i18n.option_count || 'opsi';
 
             const groupColors = {
                 'HEMAT': '#10b981',
@@ -1336,7 +1416,7 @@ jQuery(function ($) {
                 const $header = $(`
                     <div class="aw-price-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}" style="border-left: 4px solid ${groupColor};">
                         <span class="aw-price-name">${groupLabels[group] || group}</span>
-                        <span class="aw-price-count">(${items.length} opsi)</span>
+                        <span class="aw-price-count">(${items.length} ${optionCount})</span>
                         <span class="aw-price-toggle"></span>
                     </div>
                 `);

@@ -1,0 +1,250 @@
+<?php
+/**
+ * Quick Rate Modal - Select shipping rate and create AWB
+ * Beautiful minimalist design following everpro pattern
+ *
+ * @var bool $is_free Whether the license is free
+ */
+if (!defined('ABSPATH')) {
+    exit;
+}
+?>
+<div id="aw-rate-modal" class="aw-modal" style="display: none;">
+    <div class="aw-modal-overlay"></div>
+    <div class="aw-modal-container aw-modal-large">
+        <!-- Modal Header -->
+        <div class="aw-modal-header">
+            <h2><?php esc_html_e('Buat AWB Pengiriman', 'agenwebsite-shipping'); ?></h2>
+            <button type="button" class="aw-modal-close" data-dismiss="modal" aria-label="Close">
+                <span>&times;</span>
+            </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="aw-modal-body">
+            <!-- Loading State -->
+            <div class="aw-loading" id="aw-quick-loading">
+                <div class="aw-spinner"></div>
+                <p><?php esc_html_e('Memuat data pesanan...', 'agenwebsite-shipping'); ?></p>
+            </div>
+
+            <!-- Main Content (hidden until loaded) -->
+            <div id="aw-quick-content" style="display: none;">
+                <!-- Order Preview Section -->
+                <div class="aw-section aw-order-preview" id="aw-order-preview">
+                    <!-- Content populated via JavaScript -->
+                </div>
+
+                <!-- Shipping Rates Section -->
+                <div class="aw-section aw-rates-section" id="aw-rates-section" style="display: none;">
+                    <h4 class="aw-section-title">
+                        <span class="dashicons dashicons-car"></span>
+                        <?php esc_html_e('Pilih Layanan Pengiriman', 'agenwebsite-shipping'); ?>
+                    </h4>
+
+                    <div class="aw-rates-loading" id="aw-rates-loading" style="display: none;">
+                        <div class="aw-spinner-small"></div>
+                        <span><?php esc_html_e('Mengambil tarif pengiriman...', 'agenwebsite-shipping'); ?></span>
+                    </div>
+
+                    <div class="aw-rates-list" id="aw-rates-list">
+                        <!-- Rates populated via JavaScript -->
+                    </div>
+
+                    <div class="aw-rates-empty" id="aw-rates-empty" style="display: none;">
+                        <span class="dashicons dashicons-warning"></span>
+                        <p><?php esc_html_e('Tidak ada tarif tersedia untuk rute ini.', 'agenwebsite-shipping'); ?></p>
+                    </div>
+                </div>
+
+                <!-- Hidden shipment options -->
+                <input type="hidden" id="aw-shipment-type" name="shipment_type" value="PICKUP">
+
+                <!-- Pickup Times Section -->
+                <div class="aw-section aw-pickup-times-wrapper" id="aw-pickup-times-wrapper" style="display: none;">
+                    <h4 class="aw-section-title">
+                        <span class="dashicons dashicons-calendar-alt"></span>
+                        <?php esc_html_e('Jadwal Penjemputan', 'agenwebsite-shipping'); ?>
+                    </h4>
+
+                    <div class="aw-pickup-times-loading" id="aw-pickup-times-loading" style="display: none;">
+                        <div class="aw-spinner-small"></div>
+                        <span><?php esc_html_e('Memuat jadwal...', 'agenwebsite-shipping'); ?></span>
+                    </div>
+
+                    <div class="aw-pickup-times-content" id="aw-pickup-times-content" style="display: none;">
+                        <div class="aw-form-group">
+                            <label for="aw-pickup-date"><?php esc_html_e('Tanggal Penjemputan', 'agenwebsite-shipping'); ?></label>
+                            <select id="aw-pickup-date" name="pickup_date" class="aw-select aw-pickup-date-select">
+                                <!-- Options populated via JavaScript -->
+                            </select>
+                        </div>
+
+                        <div class="aw-form-group">
+                            <label class="aw-pickup-time-label"><?php esc_html_e('Waktu Penjemputan', 'agenwebsite-shipping'); ?></label>
+                            <div class="aw-time-slots-grid" id="aw-time-slots-grid">
+                                <!-- Time slots populated via JavaScript -->
+                            </div>
+                        </div>
+
+                        <div class="aw-notice aw-notice-info">
+                            <span class="dashicons dashicons-info"></span>
+                            <span><?php esc_html_e('Kurir akan datang dalam rentang waktu yang dipilih.', 'agenwebsite-shipping'); ?></span>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="aw-selected-pickup-time" name="pickup_time" value="">
+                </div>
+
+                <!-- Payment Type Selection Section -->
+                <div class="aw-section aw-payment-type-section" id="aw-payment-type-section" style="display: none;">
+                    <h4 class="aw-section-title">
+                        <span class="dashicons dashicons-money-alt"></span>
+                        <?php esc_html_e('Metode Pembayaran', 'agenwebsite-shipping'); ?>
+                    </h4>
+
+                    <div class="aw-payment-options">
+                        <label class="aw-payment-option selected" data-payment-type="balance">
+                            <input type="radio" name="payment_type_radio" value="balance" checked>
+                            <div class="aw-payment-option-content">
+                                <div class="aw-payment-option-header">
+                                    <span class="dashicons dashicons-portfolio"></span>
+                                    <span class="aw-payment-option-title"><?php esc_html_e('Saldo', 'agenwebsite-shipping'); ?></span>
+                                </div>
+                                <span class="aw-payment-option-desc"><?php esc_html_e('Bayar menggunakan saldo akun Anda', 'agenwebsite-shipping'); ?></span>
+                            </div>
+                        </label>
+
+                        <label class="aw-payment-option" data-payment-type="pay_now">
+                            <input type="radio" name="payment_type_radio" value="pay_now">
+                            <div class="aw-payment-option-content">
+                                <div class="aw-payment-option-header">
+                                    <span class="dashicons dashicons-money"></span>
+                                    <span class="aw-payment-option-title"><?php esc_html_e('Bayar Langsung', 'agenwebsite-shipping'); ?></span>
+                                </div>
+                                <span class="aw-payment-option-desc"><?php esc_html_e('Bayar langsung via payment gateway', 'agenwebsite-shipping'); ?></span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Hidden input for form submission -->
+                    <input type="hidden" id="aw-payment-type" name="payment_type" value="balance">
+                </div>
+
+
+                <!-- Cost Summary Section -->
+                <div class="aw-section aw-cost-summary" id="aw-cost-summary" style="display: none;">
+                    <h4 class="aw-section-title">
+                        <span class="dashicons dashicons-calculator"></span>
+                        <?php esc_html_e('Ringkasan Biaya', 'agenwebsite-shipping'); ?>
+                    </h4>
+
+                    <!-- Balance Info Row (shown only when payment_type is 'balance') -->
+                    <div class="aw-balance-info-row" id="aw-balance-info-row" style="display: none;">
+                        <div class="aw-balance-display">
+                            <div class="aw-balance-header">
+                                <span class="aw-balance-icon">
+                                    <span class="dashicons dashicons-portfolio"></span>
+                                </span>
+                                <span class="aw-balance-title"><?php esc_html_e('Saldo Tersedia', 'agenwebsite-shipping'); ?></span>
+                                <button type="button" class="aw-btn-refresh-balance" id="aw-refresh-balance" title="<?php esc_attr_e('Refresh saldo', 'agenwebsite-shipping'); ?>">
+                                    <span class="dashicons dashicons-update"></span>
+                                </button>
+                            </div>
+                            <button type="button" class="aw-btn-topup-inline" id="aw-btn-topup-inline">
+                                <span class="dashicons dashicons-plus-alt2"></span>
+                                <?php esc_html_e('Topup', 'agenwebsite-shipping'); ?>
+                            </button>
+                            <div class="aw-balance-amount" id="aw-available-balance">
+                                <span class="aw-balance-loading">
+                                    <span class="aw-spinner-small"></span>
+                                    <?php esc_html_e('Memuat...', 'agenwebsite-shipping'); ?>
+                                </span>
+                                <span class="aw-balance-value" style="display: none;">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="aw-cost-breakdown">
+                        <div class="aw-cost-row">
+                            <span class="aw-cost-label"><?php esc_html_e('Ongkos Kirim', 'agenwebsite-shipping'); ?></span>
+                            <span class="aw-cost-value" id="aw-shipping-cost">-</span>
+                        </div>
+                        <?php if ($is_free): ?>
+                        <div class="aw-cost-row aw-cost-fee">
+                            <span class="aw-cost-label"><?php esc_html_e('Biaya Admin (10%)', 'agenwebsite-shipping'); ?></span>
+                            <span class="aw-cost-value" id="aw-admin-fee">-</span>
+                        </div>
+                        <?php endif; ?>
+                        <div class="aw-cost-row aw-cost-total">
+                            <span class="aw-cost-label"><?php esc_html_e('Total Pembayaran', 'agenwebsite-shipping'); ?></span>
+                            <span class="aw-cost-value" id="aw-total-cost">-</span>
+                        </div>
+
+                        <!-- Remaining Balance Row (shown only when payment_type is 'balance') -->
+                        <div class="aw-cost-row aw-cost-remaining" id="aw-remaining-balance-row" style="display: none;">
+                            <span class="aw-cost-label"><?php esc_html_e('Sisa Saldo', 'agenwebsite-shipping'); ?></span>
+                            <span class="aw-cost-value" id="aw-remaining-balance">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Insufficient Balance Warning -->
+                    <div class="aw-balance-warning" id="aw-balance-warning" style="display: none;">
+                        <span class="dashicons dashicons-warning"></span>
+                        <span class="aw-balance-warning-text"><?php esc_html_e('Saldo tidak cukup. Silakan topup terlebih dahulu.', 'agenwebsite-shipping'); ?></span>
+                    </div>
+                </div>
+
+                <!-- Inline Topup Section (shown when user clicks topup button) -->
+                <div class="aw-section aw-inline-topup" id="aw-inline-topup" style="display: none;">
+                    <h4 class="aw-section-title">
+                        <span class="dashicons dashicons-plus-alt"></span>
+                        <?php esc_html_e('Topup Saldo', 'agenwebsite-shipping'); ?>
+                        <button type="button" class="aw-close-inline-topup" id="aw-close-inline-topup">
+                            <span class="dashicons dashicons-no-alt"></span>
+                        </button>
+                    </h4>
+
+                    <div class="aw-topup-options">
+                        <p class="aw-topup-label"><?php esc_html_e('Pilih nominal topup:', 'agenwebsite-shipping'); ?></p>
+                        <div class="aw-quick-topup-grid">
+                            <button type="button" class="aw-quick-topup-option" data-amount="50000">Rp 50.000</button>
+                            <button type="button" class="aw-quick-topup-option" data-amount="100000">Rp 100.000</button>
+                            <button type="button" class="aw-quick-topup-option" data-amount="200000">Rp 200.000</button>
+                            <button type="button" class="aw-quick-topup-option" data-amount="500000">Rp 500.000</button>
+                        </div>
+
+                        <div class="aw-custom-topup-row">
+                            <label for="aw-inline-custom-amount"><?php esc_html_e('Atau masukkan nominal lain:', 'agenwebsite-shipping'); ?></label>
+                            <div class="aw-custom-topup-input">
+                                <span class="aw-currency-prefix">Rp</span>
+                                <input type="number" id="aw-inline-custom-amount" min="10000" step="1000" placeholder="<?php esc_attr_e('Minimum 10.000', 'agenwebsite-shipping'); ?>">
+                            </div>
+                        </div>
+
+                        <div class="aw-topup-action">
+                            <button type="button" class="aw-button aw-button-primary aw-btn aw-btn-primary" id="aw-inline-topup-btn">
+                                <span class="dashicons dashicons-plus"></span>
+                                <?php esc_html_e('Topup Sekarang', 'agenwebsite-shipping'); ?>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Message -->
+            <div class="aw-error-message" id="aw-quick-error" style="display: none;"></div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="aw-modal-footer">
+            <button type="button" class="aw-btn aw-button aw-btn-secondary" data-dismiss="modal">
+                <?php esc_html_e('Batal', 'agenwebsite-shipping'); ?>
+            </button>
+            <button type="button" class="aw-button aw-button-primary aw-btn aw-btn-primary" id="aw-create-awb-btn" disabled>
+                <span class="dashicons dashicons-clipboard"></span>
+                <?php esc_html_e('Buat AWB', 'agenwebsite-shipping'); ?>
+            </button>
+        </div>
+    </div>
+</div>

@@ -146,7 +146,7 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
             </div>
             
             <div class="aw-courier-modal-actions">
-                <button type="button" class="aw-button aw-button-primary" onclick="window.open('https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=multiple-courier', '_blank')">
+                <button type="button" class="aw-button aw-button-primary aw-btn aw-btn-primary" onclick="window.open('https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=multiple-courier', '_blank')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                     </svg>

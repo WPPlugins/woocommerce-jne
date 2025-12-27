@@ -1,0 +1,68 @@
+{
+    "language_name": "Bahasa Indonesia",
+    "language_code": "id",
+
+    "checkout": {
+        "lang_city_label": "Kota / Kecamatan",
+        "lang_city_label_full": "Provinsi / Kota / Kecamatan",
+        "lang_city_placeholder": "Klik untuk memilih kota/kecamatan",
+        "lang_city_placeholder_full": "Klik untuk memilih provinsi/kota/kecamatan",
+        "lang_cart_city_label": "Kota Tujuan",
+        "lang_total_weight": "Total berat"
+    },
+
+    "popup": {
+        "lang_popup_title": "Pilih Lokasi",
+        "lang_popup_search": "Ketik nama kota atau kecamatan...",
+        "lang_popup_loading": "Mencari lokasi...",
+        "lang_popup_no_results": "Tidak ada hasil yang ditemukan. Coba dengan kata kunci lain.",
+        "lang_popup_error": "Terjadi kesalahan saat mencari lokasi. Silakan coba lagi."
+    },
+
+    "shipping": {
+        "lang_shipping_header": "Pilih Metode Pengiriman",
+        "lang_speed_instant": "Instan",
+        "lang_speed_sameday": "Sameday",
+        "lang_speed_express": "Express",
+        "lang_speed_regular": "Regular",
+        "lang_speed_kargo": "Kargo/Trucking",
+        "lang_price_cheap": "Ekonomis (< Rp10.000)",
+        "lang_price_standard": "Standar (Rp10.000 - Rp20.000)",
+        "lang_price_priority": "Prioritas (> Rp20.000)",
+        "lang_service_count": "layanan",
+        "lang_option_count": "opsi"
+    },
+
+    "insurance": {
+        "lang_insurance_label": "Asuransi Pengiriman",
+        "lang_insurance_product": "Asuransi Produk",
+        "lang_insurance_required": "Wajib",
+        "lang_insurance_optional": "Opsional",
+        "lang_insurance_error": "Gagal memperbarui asuransi. Silakan coba lagi."
+    },
+
+    "tracking": {
+        "lang_tracking_button": "Lacak Resi",
+        "lang_tracking_label": "Nomor Resi",
+        "lang_tracking_error": "Terjadi kesalahan silahkan coba kembali."
+    },
+
+    "other": {
+        "lang_subsidy_label": "Subsidi Ongkir",
+        "lang_general_error": "Terjadi kesalahan. Silakan coba lagi."
+    },
+
+    "email": {
+        "lang_email_greeting": "Halo %s,",
+        "lang_email_order_number": "Nomor Pesanan:",
+        "lang_email_order_date": "Tanggal Pesanan:",
+        "lang_email_courier": "Kurir Pengiriman:",
+        "lang_email_tracking_number": "Nomor Resi:",
+        "lang_email_tracking_instruction": "Anda dapat melacak status pengiriman pesanan Anda kapan saja dengan mengklik tombol di atas atau menggunakan nomor resi yang telah kami berikan.",
+        "lang_email_contact_message": "Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami.",
+        "lang_email_shipping_details": "DETAIL PENGIRIMAN",
+        "lang_email_track_order": "LACAK PESANAN ANDA",
+        "lang_email_click_link": "Klik link berikut untuk melacak pesanan Anda: %s",
+        "lang_email_order_details": "DETAIL PESANAN"
+    }
+}

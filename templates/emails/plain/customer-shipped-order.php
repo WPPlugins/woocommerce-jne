@@ -13,12 +13,16 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Get tracking options early for use throughout template
+$tracking_option = aw_shipping_options();
+
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n";
 echo esc_html(wp_strip_all_tags($email_heading));
 echo "\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
 
 /* translators: %s: Customer first name */
-echo sprintf(esc_html__('Halo %s,', 'agenwebsite-shipping'), esc_html($order->get_billing_first_name())) . "\n\n";
+$greeting = $tracking_option['lang_email_greeting'] ?? __('Halo %s,', 'agenwebsite-shipping');
+echo sprintf(esc_html($greeting), esc_html($order->get_billing_first_name())) . "\n\n";
 
 // Get tracking instance
 $tracking_meta = '_woocommerce_agenwebsite_tracking_number';
@@ -43,8 +47,7 @@ foreach ($master_courier as $c) {
     }
 }
 
-// Get tracking option for custom message
-$tracking_option = aw_shipping_options();
+// Get custom email message
 $email_message = isset($tracking_option['tracking_email_message']) 
     ? $tracking_option['tracking_email_message'] 
     : "Pesanan Anda dengan nomor #[order_number] telah kami kirimkan melalui [agenwebsite_tracking_title]. Nomor resi: [agenwebsite_tracking_number]";
@@ -58,14 +61,21 @@ $email_message = str_replace(
 
 echo esc_html(wp_strip_all_tags($email_message)) . "\n\n";
 
+// Get customizable labels
+$label_shipping_details = $tracking_option['lang_email_shipping_details'] ?? __('DETAIL PENGIRIMAN', 'agenwebsite-shipping');
+$label_order_number = $tracking_option['lang_email_order_number'] ?? __('Nomor Pesanan:', 'agenwebsite-shipping');
+$label_order_date = $tracking_option['lang_email_order_date'] ?? __('Tanggal Pesanan:', 'agenwebsite-shipping');
+$label_courier = $tracking_option['lang_email_courier'] ?? __('Kurir Pengiriman:', 'agenwebsite-shipping');
+$label_tracking_number = $tracking_option['lang_email_tracking_number'] ?? __('Nomor Resi:', 'agenwebsite-shipping');
+
 echo "----------------------------------------\n";
-echo esc_html__('DETAIL PENGIRIMAN', 'agenwebsite-shipping') . "\n";
+echo esc_html($label_shipping_details) . "\n";
 echo "----------------------------------------\n\n";
 
-echo esc_html__('Nomor Pesanan:', 'agenwebsite-shipping') . ' ' . $order->get_order_number() . "\n";
-echo esc_html__('Tanggal Pesanan:', 'agenwebsite-shipping') . ' ' . wc_format_datetime($order->get_date_created()) . "\n";
-echo esc_html__('Kurir Pengiriman:', 'agenwebsite-shipping') . ' ' . $courier_name . "\n";
-echo esc_html__('Nomor Resi:', 'agenwebsite-shipping') . ' ' . $tracking_number . "\n\n";
+echo esc_html($label_order_number) . ' ' . $order->get_order_number() . "\n";
+echo esc_html($label_order_date) . ' ' . wc_format_datetime($order->get_date_created()) . "\n";
+echo esc_html($label_courier) . ' ' . $courier_name . "\n";
+echo esc_html($label_tracking_number) . ' ' . $tracking_number . "\n\n";
 
 // Generate guest order view URL
 $order_key = $order->get_order_key();
@@ -79,26 +89,33 @@ $tracking_url = add_query_arg(array(
     'track' => 'true'
 ), $view_order_url);
 
+// Get customizable tracking labels
+$label_track_order = $tracking_option['lang_email_track_order'] ?? __('LACAK PESANAN ANDA', 'agenwebsite-shipping');
+$label_click_link = $tracking_option['lang_email_click_link'] ?? __('Klik link berikut untuk melacak pesanan Anda: %s', 'agenwebsite-shipping');
+$tracking_instruction = $tracking_option['lang_email_tracking_instruction'] ?? __('Anda dapat melacak status pengiriman pesanan Anda kapan saja dengan menggunakan link di atas atau menggunakan nomor resi yang telah kami berikan.', 'agenwebsite-shipping');
+$contact_message = $tracking_option['lang_email_contact_message'] ?? __('Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami.', 'agenwebsite-shipping');
+
 echo "----------------------------------------\n";
-echo esc_html__('LACAK PESANAN ANDA', 'agenwebsite-shipping') . "\n";
+echo esc_html($label_track_order) . "\n";
 echo "----------------------------------------\n\n";
 
-$button_text = isset($tracking_option['tracking_button']) 
-    ? $tracking_option['tracking_button'] 
+$button_text = isset($tracking_option['tracking_button'])
+    ? $tracking_option['tracking_button']
     : 'Lacak Pesanan Saya';
 
-echo sprintf(esc_html__('Klik link berikut untuk melacak pesanan Anda: %s', 'agenwebsite-shipping'), $tracking_url) . "\n\n";
+echo sprintf(esc_html($label_click_link), $tracking_url) . "\n\n";
 
-echo esc_html__('Anda dapat melacak status pengiriman pesanan Anda kapan saja dengan menggunakan link di atas atau menggunakan nomor resi yang telah kami berikan.', 'agenwebsite-shipping') . "\n\n";
+echo esc_html($tracking_instruction) . "\n\n";
 
-echo esc_html__('Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami.', 'agenwebsite-shipping') . "\n\n";
+echo esc_html($contact_message) . "\n\n";
 
 if ($additional_content) {
     echo esc_html(wp_strip_all_tags(wptexturize($additional_content))) . "\n\n";
 }
 
+$label_order_details = $tracking_option['lang_email_order_details'] ?? __('DETAIL PESANAN', 'agenwebsite-shipping');
 echo "\n----------------------------------------\n";
-echo esc_html__('DETAIL PESANAN', 'agenwebsite-shipping');
+echo esc_html($label_order_details);
 echo "\n----------------------------------------\n\n";
 
 do_action('woocommerce_email_order_details', $order, $sent_to_admin, $plain_text, $email);

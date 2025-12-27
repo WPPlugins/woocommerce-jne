@@ -214,7 +214,7 @@ if (!defined('ABSPATH')) {
                                class="regular-text" 
                                placeholder="<?php esc_attr_e('Masukkan kode lisensi Anda', 'agenwebsite-shipping'); ?>"
                                autocomplete="off">
-                        <button type="button" id="activate-existing-license" class="aw-button aw-button-primary">
+                        <button type="button" id="activate-existing-license" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                             <?php esc_html_e('Aktivasi Lisensi', 'agenwebsite-shipping'); ?>
                         </button>
                     </div>

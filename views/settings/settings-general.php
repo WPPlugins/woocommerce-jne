@@ -1082,11 +1082,27 @@ if ($disabled_section) : ?>
                         <?php if (!empty($line['description'])) : ?>
                             <p class="field-description">
                                 <?php if (isset($line['required']) && $line['required']) : ?>
-                                    <strong class="required-text">Required:</strong> 
+                                    <strong class="required-text">Required:</strong>
                                 <?php endif; ?>
                                 <?php echo $line['description']; ?>
                             </p>
                         <?php endif; ?>
+                        <?php
+                        // Show warning if zipcode field and shipper postcode is different
+                        if ($key === 'zipcode') :
+                            $awb_settings = isset($data['awb']) ? $data['awb'] : array();
+                            $shipper_postcode = isset($awb_settings['shipper']['postcode']) ? $awb_settings['shipper']['postcode'] : '';
+                            if (!empty($shipper_postcode) && !empty($value) && $shipper_postcode !== $value) : ?>
+                                <div class="aw-postcode-mismatch-warning">
+                                    <span class="dashicons dashicons-warning"></span>
+                                    <span class="warning-text">
+                                        Kode Pos Asal Pengiriman (<strong><?php echo esc_html($value); ?></strong>) berbeda dengan Kode Pos pengirim (<strong><?php echo esc_html($shipper_postcode); ?></strong>) di pengaturan Informasi Pengirim.
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_shipper'); ?>">Ubah pengaturan Informasi Pengirim</a>
+                                    </span>
+                                </div>
+                            <?php endif;
+                        endif;
+                        ?>
                         <?php if (isset($line['preview']) && $line['preview']) : ?>
                             <small class="preview-indicator">🎨 This setting affects the frontend preview above</small>
                         <?php endif; ?>
@@ -1109,6 +1125,6 @@ if ($disabled_section) : ?>
         <input type="hidden" name="page" value="agenwebsite_shipping">
         <input type="hidden" name="action" value="save">
         <input type="hidden" name="tab" value="<?php echo $tab; ?>"/>
-        <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary" style="margin: 10px;" value="Save Changes">
+        <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary aw-btn aw-btn-primary" style="margin: 10px;" value="Save Changes">
     <?php endif; ?>
 </form>

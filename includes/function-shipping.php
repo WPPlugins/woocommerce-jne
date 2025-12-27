@@ -51,11 +51,106 @@ function aw_shipping_validate_get_license()
 
 function aw_shipping_data($type)
 {
+    // Map courier types to API categories
+    $courier_category_map = [
+        'couriers' => 'domestic',
+        'courier-instant' => 'instant',
+        'courier-international' => 'international',
+    ];
+
+    // Map service types to API categories
+    $service_category_map = [
+        'services' => 'domestic',
+        'services-instant' => 'instant',
+        'services-international' => 'international',
+    ];
+
+    // For courier types, try to fetch from API first
+    if (isset($courier_category_map[$type])) {
+        $category = $courier_category_map[$type];
+        $cache_key = 'aw_shipping_couriers_' . $category;
+
+        // Check transient cache first (24h TTL)
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        // Fetch from API
+        $api = new AWShipping_Api();
+        $response = $api->remote_post('couriers', [], ['category' => $category]);
+
+        if ($response['status'] === 'success' && !empty($response['result'])) {
+            set_transient($cache_key, $response['result'], DAY_IN_SECONDS);
+            return $response['result'];
+        }
+
+        // Fallback to static JSON if API fails
+        $file = aw_shipping_plugin_path() . '/data/' . $type . '.json';
+        if (file_exists($file)) {
+            return json_decode(file_get_contents($file), true);
+        }
+
+        return [];
+    }
+
+    // For service types, try to fetch from API first
+    if (isset($service_category_map[$type])) {
+        $category = $service_category_map[$type];
+        $cache_key = 'aw_shipping_services_' . $category;
+
+        // Check transient cache first (24h TTL)
+        $cached = get_transient($cache_key);
+        if ($cached !== false) {
+            return $cached;
+        }
+
+        // Fetch from API
+        $api = new AWShipping_Api();
+        $response = $api->remote_post('services', [], ['category' => $category]);
+
+        if ($response['status'] === 'success' && !empty($response['result'])) {
+            set_transient($cache_key, $response['result'], DAY_IN_SECONDS);
+            return $response['result'];
+        }
+
+        // Fallback to static JSON if API fails
+        $file = aw_shipping_plugin_path() . '/data/' . $type . '.json';
+        if (file_exists($file)) {
+            return json_decode(file_get_contents($file), true);
+        }
+
+        return [];
+    }
+
+    // Original behavior for other types (origins, lang)
     $file = aw_shipping_plugin_path() . '/data/' . $type . '.json';
     if (file_exists($file)) {
         return json_decode(file_get_contents($file), true);
     }
     return [];
+}
+
+/**
+ * Clear services cache for all categories
+ * Call this when services need to be refreshed from API
+ */
+function aw_shipping_clear_services_cache()
+{
+    delete_transient('aw_shipping_services_domestic');
+    delete_transient('aw_shipping_services_instant');
+    delete_transient('aw_shipping_services_international');
+}
+
+/**
+ * Clear couriers cache for all categories
+ * Call this when couriers need to be refreshed from API
+ */
+function aw_shipping_clear_couriers_cache()
+{
+    delete_transient('aw_shipping_couriers_domestic');
+    delete_transient('aw_shipping_couriers_instant');
+    delete_transient('aw_shipping_couriers_international');
 }
 
 function aw_shipping_help_tip($tip, $float = 'none')

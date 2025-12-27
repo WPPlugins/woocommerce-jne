@@ -76,6 +76,16 @@ class AWShipping_Setup_Wizard {
                 'view' => array($this, 'services_step'),
                 'handler' => array($this, 'services_save'),
             ),
+            'smart-analysis' => array(
+                'name' => __('Fitur Resi', 'agenwebsite-shipping'),
+                'view' => array($this, 'smart_analysis_step'),
+                'handler' => '',
+            ),
+            'analysis-result' => array(
+                'name' => __('Status Aktivasi', 'agenwebsite-shipping'),
+                'view' => array($this, 'analysis_result_step'),
+                'handler' => '',
+            ),
         );
         
         $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : current(array_keys($this->steps));
@@ -124,6 +134,16 @@ class AWShipping_Setup_Wizard {
                     'view' => array($this, 'services_step'),
                     'handler' => array($this, 'services_save'),
                 ),
+                'smart-analysis' => array(
+                    'name' => __('Fitur Resi', 'agenwebsite-shipping'),
+                    'view' => array($this, 'smart_analysis_step'),
+                    'handler' => '',
+                ),
+                'analysis-result' => array(
+                    'name' => __('Status Aktivasi', 'agenwebsite-shipping'),
+                    'view' => array($this, 'analysis_result_step'),
+                    'handler' => '',
+                ),
             );
         }
         
@@ -139,6 +159,7 @@ class AWShipping_Setup_Wizard {
         wp_localize_script('aw-wizard', 'aw_wizard', array(
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('aw-wizard-nonce'),
+            'shipping_nonce' => wp_create_nonce('aw_shipping_nonce'),
             'steps' => array_keys($this->steps),
             'current_step' => $this->step,
             'i18n' => array(
@@ -255,7 +276,7 @@ class AWShipping_Setup_Wizard {
                     <?php esc_html_e('Plugin tidak dapat digunakan tanpa lisensi yang valid. Silakan selesaikan setup wizard untuk mengaktifkan plugin.', 'agenwebsite-shipping'); ?>
                 </p>
                 <p>
-                    <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary">
+                    <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                         <?php esc_html_e('Mulai Setup Wizard', 'agenwebsite-shipping'); ?>
                     </a>
                 </p>
@@ -281,7 +302,7 @@ class AWShipping_Setup_Wizard {
                 <?php esc_html_e('Mari selesaikan konfigurasi shipping Anda. Hanya butuh 1 menit.', 'agenwebsite-shipping'); ?>
             </p>
             <p>
-                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary">
+                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                     <?php esc_html_e('Jalankan Setup Wizard', 'agenwebsite-shipping'); ?>
                 </a>
                 <a href="<?php echo esc_url(add_query_arg('aw-hide-setup-notice', '1')); ?>" class="aw-button">
@@ -323,7 +344,23 @@ class AWShipping_Setup_Wizard {
         $wizard = $this;
         include aw_shipping_plugin_path() . '/views/admin/wizard/step-services.php';
     }
-    
+
+    /**
+     * Smart analysis step - analyze store products and orders
+     */
+    public function smart_analysis_step() {
+        $wizard = $this;
+        include aw_shipping_plugin_path() . '/views/admin/wizard/step-smart-analysis.php';
+    }
+
+    /**
+     * Analysis result step - show analysis outcome
+     */
+    public function analysis_result_step() {
+        $wizard = $this;
+        include aw_shipping_plugin_path() . '/views/admin/wizard/step-analysis-result.php';
+    }
+
     /**
      * Save license selection
      */
@@ -375,7 +412,7 @@ class AWShipping_Setup_Wizard {
         }
         
         if ($has_error) {
-            wp_redirect(add_query_arg('step', 'setup', remove_query_arg('save_step')));
+            wp_redirect(admin_url('index.php?page=aw-setup&step=setup'));
             exit;
         }
         
@@ -421,18 +458,18 @@ class AWShipping_Setup_Wizard {
             // License validation failed
             $error_message = isset($validation['message']) ? $validation['message'] : 'Kode lisensi tidak valid';
             set_transient('aw_wizard_license_error', $error_message, 60);
-            wp_redirect(add_query_arg('step', 'setup', remove_query_arg('save_step')));
+            wp_redirect(admin_url('index.php?page=aw-setup&step=setup'));
             exit;
         }
     }
-    
+
     /**
      * Save services configuration
      */
     public function services_save() {
         if (!isset($_POST['services'])) {
             set_transient('aw_wizard_services_error', 'Harap pilih minimal satu layanan', 60);
-            wp_redirect(add_query_arg('step', 'services', remove_query_arg('save_step')));
+            wp_redirect(admin_url('index.php?page=aw-setup&step=services'));
             exit;
         }
         
@@ -459,19 +496,16 @@ class AWShipping_Setup_Wizard {
         // Ensure at least one service is enabled
         if (empty($services)) {
             set_transient('aw_wizard_services_error', 'Harap aktifkan minimal satu layanan pengiriman', 60);
-            wp_redirect(add_query_arg('step', 'services', remove_query_arg('save_step')));
+            wp_redirect(admin_url('index.php?page=aw-setup&step=services'));
             exit;
         }
         
         // Save the services
         $options['services'] = $services;
         update_option('aw_shipping_settings', $options);
-        
-        // Mark wizard as completed
-        update_option('aw_shipping_wizard_completed', true);
-        
-        // Redirect to plugin settings page
-        wp_redirect(admin_url('admin.php?page=agenwebsite_shipping&wizard_completed=1'));
+
+        // Redirect to next step (smart-analysis)
+        wp_redirect($this->get_next_step_link());
         exit;
     }
     
@@ -482,14 +516,16 @@ class AWShipping_Setup_Wizard {
         $keys = array_keys($this->steps);
         $current_index = array_search($this->step, $keys);
         $next_index = $current_index + 1;
-        
+
         if (isset($keys[$next_index])) {
-            return add_query_arg('step', $keys[$next_index], remove_query_arg('save_step'));
+            // Use clean base URL to avoid HTML entity encoding issues
+            $base_url = admin_url('index.php?page=aw-setup');
+            return add_query_arg('step', $keys[$next_index], $base_url);
         }
-        
+
         // Mark wizard as completed
         update_option('aw_shipping_wizard_completed', true);
-        
+
         return admin_url('admin.php?page=agenwebsite_shipping');
     }
     

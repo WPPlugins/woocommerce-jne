@@ -50,7 +50,7 @@ $license_code = $current_options['license'] ?? '';
         <?php endif; ?>
         
         <div class="aw-redirect-actions">
-            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>" class="aw-button aw-button-primary">
+            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                 <span class="dashicons dashicons-admin-home"></span>
                 Ke Halaman Utama
             </a>

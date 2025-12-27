@@ -442,9 +442,7 @@
     display: flex;
     gap: 0;
     background: #fff;
-    border: 1px solid #e5e5e5;
     min-height: 600px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 /* Left Sidebar - Ultra Thin Design */
@@ -2990,5 +2988,350 @@
     .aw-feature-modal .aw-modal-actions .aw-button {
         width: 100%;
         min-width: auto;
+    }
+}
+
+/* =============================================
+   Diagnostic Tab Styles
+   ============================================= */
+.aw-diagnostic-container {
+    max-width: 900px;
+    margin: 20px 0;
+}
+
+.aw-diagnostic-container .aw-section-header {
+    margin-bottom: 25px;
+}
+
+.aw-diagnostic-container .aw-section-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.aw-diagnostic-container .aw-section-header h2 .dashicons {
+    color: #f60;
+}
+
+.aw-diagnostic-section {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+}
+
+.aw-diagnostic-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.aw-diagnostic-section h3 .dashicons {
+    color: #2271b1;
+}
+
+.aw-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.aw-status-success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.aw-status-error {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.aw-record-count {
+    font-weight: 500;
+    color: #50575e;
+}
+
+.aw-info-box {
+    display: flex;
+    gap: 12px;
+    background: #f0f6fc;
+    border: 1px solid #c8d7e1;
+    border-left: 4px solid #2271b1;
+    padding: 15px;
+    border-radius: 4px;
+}
+
+.aw-info-box > .dashicons {
+    color: #2271b1;
+    flex-shrink: 0;
+}
+
+.aw-info-box p {
+    margin: 5px 0 0;
+    color: #50575e;
+}
+
+.aw-spin {
+    animation: aw-spin 1s linear infinite;
+}
+
+@keyframes aw-spin {
+    100% { transform: rotate(360deg); }
+}
+
+/* =============================================
+   Locked Settings Styles (Customize Checkout)
+   ============================================= */
+.aw-locked-settings {
+    position: relative;
+}
+
+.aw-setting-locked {
+    opacity: 0.7;
+}
+
+.aw-setting-locked input:disabled,
+.aw-setting-locked select:disabled {
+    cursor: not-allowed;
+    background-color: #f7f7f7;
+}
+
+.aw-pro-lock-icon {
+    display: inline-block;
+    margin-left: 6px;
+    color: #dba617;
+    vertical-align: middle;
+}
+
+.aw-pro-lock-icon .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.aw-pro-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px !important;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+    border: 1px solid #ffc107;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #856404;
+}
+
+.aw-pro-notice .dashicons {
+    color: #ffc107;
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Upgrade Banner for Customize Checkout */
+.aw-upgrade-banner {
+    background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+    border: 1px solid #ffc107;
+    border-left: 4px solid #f60;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 25px;
+}
+
+.aw-upgrade-content {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.aw-upgrade-icon {
+    flex-shrink: 0;
+}
+
+.aw-upgrade-icon .dashicons {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    color: #f60;
+}
+
+.aw-upgrade-text {
+    flex: 1;
+    min-width: 250px;
+}
+
+.aw-upgrade-text h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.aw-upgrade-text p {
+    margin: 0 0 12px;
+    color: #50575e;
+}
+
+.aw-premium-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.aw-premium-features .feature-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 15px;
+    font-size: 12px;
+    color: #1d2327;
+}
+
+.aw-premium-features .feature-item .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: #1a7f37;
+}
+
+.aw-upgrade-action {
+    flex-shrink: 0;
+    text-align: center;
+}
+
+.aw-upgrade-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: #f60;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.aw-upgrade-btn:hover {
+    background: #e55b00;
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(255, 102, 0, 0.3);
+}
+
+.aw-upgrade-note {
+    margin: 8px 0 0;
+    font-size: 11px;
+    color: #666;
+}
+
+/* Section Title Wrapper for Customize Checkout */
+.section-title-wrapper h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.section-title-wrapper h3 .dashicons {
+    color: #f60;
+}
+
+.section-title-wrapper .section-description {
+    margin: 8px 0 0;
+    color: #50575e;
+}
+
+
+/* ========================================
+   Postcode Mismatch Warning
+   ======================================== */
+.aw-postcode-mismatch-warning {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-left: 4px solid #ffc107;
+    color: #856404;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin-top: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.aw-postcode-mismatch-warning .dashicons {
+    color: #e0a800;
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.aw-postcode-mismatch-warning .warning-text {
+    flex: 1;
+}
+
+.aw-postcode-mismatch-warning strong {
+    font-weight: 600;
+}
+
+.aw-postcode-mismatch-warning a {
+    color: #856404;
+    text-decoration: underline;
+    font-weight: 500;
+}
+
+.aw-postcode-mismatch-warning a:hover {
+    color: #533f03;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .aw-upgrade-content {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .aw-upgrade-action {
+        width: 100%;
+    }
+
+    .aw-upgrade-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .aw-premium-features {
+        justify-content: center;
     }
 }

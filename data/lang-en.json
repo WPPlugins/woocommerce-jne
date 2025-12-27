@@ -1,0 +1,68 @@
+{
+    "language_name": "English",
+    "language_code": "en",
+
+    "checkout": {
+        "lang_city_label": "City / District",
+        "lang_city_label_full": "Province / City / District",
+        "lang_city_placeholder": "Click to select city/district",
+        "lang_city_placeholder_full": "Click to select province/city/district",
+        "lang_cart_city_label": "Destination City",
+        "lang_total_weight": "Total weight"
+    },
+
+    "popup": {
+        "lang_popup_title": "Select Location",
+        "lang_popup_search": "Type city or district name...",
+        "lang_popup_loading": "Searching locations...",
+        "lang_popup_no_results": "No results found. Try different keywords.",
+        "lang_popup_error": "An error occurred while searching. Please try again."
+    },
+
+    "shipping": {
+        "lang_shipping_header": "Select Shipping Method",
+        "lang_speed_instant": "Instant",
+        "lang_speed_sameday": "Same Day",
+        "lang_speed_express": "Express",
+        "lang_speed_regular": "Regular",
+        "lang_speed_kargo": "Cargo/Trucking",
+        "lang_price_cheap": "Economy (< Rp10,000)",
+        "lang_price_standard": "Standard (Rp10,000 - Rp20,000)",
+        "lang_price_priority": "Priority (> Rp20,000)",
+        "lang_service_count": "services",
+        "lang_option_count": "options"
+    },
+
+    "insurance": {
+        "lang_insurance_label": "Shipping Insurance",
+        "lang_insurance_product": "Product Insurance",
+        "lang_insurance_required": "Required",
+        "lang_insurance_optional": "Optional",
+        "lang_insurance_error": "Failed to update insurance. Please try again."
+    },
+
+    "tracking": {
+        "lang_tracking_button": "Track Shipment",
+        "lang_tracking_label": "Tracking Number",
+        "lang_tracking_error": "An error occurred. Please try again."
+    },
+
+    "other": {
+        "lang_subsidy_label": "Shipping Subsidy",
+        "lang_general_error": "An error occurred. Please try again."
+    },
+
+    "email": {
+        "lang_email_greeting": "Hello %s,",
+        "lang_email_order_number": "Order Number:",
+        "lang_email_order_date": "Order Date:",
+        "lang_email_courier": "Shipping Courier:",
+        "lang_email_tracking_number": "Tracking Number:",
+        "lang_email_tracking_instruction": "You can track the shipping status of your order anytime by clicking the button above or using the tracking number we have provided.",
+        "lang_email_contact_message": "If you have any questions about your order, please contact us.",
+        "lang_email_shipping_details": "SHIPPING DETAILS",
+        "lang_email_track_order": "TRACK YOUR ORDER",
+        "lang_email_click_link": "Click the following link to track your order: %s",
+        "lang_email_order_details": "ORDER DETAILS"
+    }
+}

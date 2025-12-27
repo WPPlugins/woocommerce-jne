@@ -28,6 +28,7 @@ if (!class_exists('AWShipping_Tracking')) :
             add_action('woocommerce_process_shop_order_meta', array($this, 'save'), 1);
 
             add_action('init', array(&$this, 'register_shipped_order_status'));
+            add_action('init', array(&$this, 'register_waiting_awb_order_status'));
             add_filter('wc_order_statuses', array(&$this, 'add_shipped_status'));
 
             add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts'], 10);
@@ -117,7 +118,6 @@ if (!class_exists('AWShipping_Tracking')) :
 
             if ($is_free) {
                 echo '<div class="aw-premium-feature-notice">';
-                echo '<div class="aw-premium-icon">🔒</div>';
                 echo '<div class="aw-premium-content">';
                 echo '<h4>Premium Feature</h4>';
                 echo '<p>Package tracking is available in the <strong>PRO version</strong>. Upgrade to unlock advanced tracking capabilities and provide better customer experience.</p>';
@@ -148,9 +148,12 @@ if (!class_exists('AWShipping_Tracking')) :
             // Start Wrapper
             echo '<div class="agenwebsite-shipping_wrapper">' . "\n";
 
+            $options = aw_shipping_options();
+            $tracking_label = $options['lang_tracking_label'] ?? __('Nomor Resi', 'agenwebsite-shipping');
+
             echo '<div class="form-wrap"><div class="form-field">' . "\n";
             // Create meta box content
-            echo '<label for="agenwebsite_awb_number">' . __('Nomor Resi', 'agenwebsite-shipping') . '</label>' . "\n";
+            echo '<label for="agenwebsite_awb_number">' . esc_html($tracking_label) . '</label>' . "\n";
             echo '<input type="text" name="agenwebsite_awb_number" id="agenwebsite_awb_number" value="' . esc_attr($value_tracking) . '" placeholder="Masukkan nomor resi" />' . "\n";
 
             echo '</div></div>' . "\n";
@@ -185,6 +188,18 @@ if (!class_exists('AWShipping_Tracking')) :
             ));
         }
 
+        public function register_waiting_awb_order_status()
+        {
+            register_post_status('wc-waiting_awb', array(
+                'label' => 'Menunggu Resi',
+                'public' => true,
+                'exclude_from_search' => false,
+                'show_in_admin_all_list' => true,
+                'show_in_admin_status_list' => true,
+                'label_count' => _n_noop('Menunggu Resi <span class="count">(%s)</span>', 'Menunggu Resi <span class="count">(%s)</span>')
+            ));
+        }
+
         public function add_shipped_status($order_statuses)
         {
             $new_order_statuses = array();
@@ -192,6 +207,7 @@ if (!class_exists('AWShipping_Tracking')) :
             foreach ($order_statuses as $key => $status) {
                 $new_order_statuses[$key] = $status;
                 if ('wc-on-hold' === $key) {
+                    $new_order_statuses['wc-waiting_awb'] = 'Menunggu Resi';
                     $new_order_statuses['wc-shipped'] = 'Shipped';
                 }
             }
@@ -287,7 +303,7 @@ if (!class_exists('AWShipping_Tracking')) :
             }
 
             if ($to_email) {
-                $button = __('Lacak Resi', 'agenwebsite-shipping');
+                $button = $tracking_option['lang_tracking_button'] ?? __('Lacak Resi', 'agenwebsite-shipping');
                 ob_start();
                 wc_get_template('tracking/agenwebsite-tracking-button.php', array(
                     'button' => $button,

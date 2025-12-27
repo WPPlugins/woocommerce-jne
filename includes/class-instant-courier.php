@@ -620,10 +620,10 @@ if (!class_exists('AWShippingInstantCourier')) :
                 <strong>Coordinates:</strong>
                 <span id="agenwebsite-instant-coords"><?php echo esc_html($default_latitude . ', ' . $default_longitude); ?></span>
                 <button type="button" id="copy-coords-btn" class="button button-small">
-                    <span class="dashicons dashicons-clipboard"></span> Copy
+                    Copy
                 </button>
                 <span id="copy-feedback" style="display: none">
-                    <span class="dashicons dashicons-yes"></span> Copied!
+                    Copied!
                 </span>
             </div>
 

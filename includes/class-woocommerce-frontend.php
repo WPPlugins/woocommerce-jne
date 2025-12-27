@@ -23,10 +23,13 @@ if (!class_exists('AWShipping_WooFrontend')) :
             add_filter('woocommerce_checkout_fields', array($this, 'one_checkout_fields'), 10);
 
             add_action('woocommerce_review_order_before_shipping', array(&$this, 'show_total_weight'));
-            
+
+            // Cart page city popup integration
+            add_action('woocommerce_before_shipping_calculator', array(&$this, 'render_cart_city_popup_field'));
+
             // Apply shipping subsidy as cart fee (negative amount for discount)
             add_action('woocommerce_cart_calculate_fees', array(&$this, 'apply_shipping_subsidy_fee'));
-            
+
             // Clear session on order completion
             add_action('woocommerce_thankyou', array(&$this, 'clear_shipping_subsidy_session'));
             add_action('woocommerce_order_status_completed', array(&$this, 'clear_shipping_subsidy_session'));
@@ -56,17 +59,17 @@ if (!class_exists('AWShipping_WooFrontend')) :
 
             $enable = $options['enable'] ?? 'no';
             $enable_province_filter = $options['enable_province_filter'] ?? 'no';
-            
+
             if ($enable) {
                 // Adjust field labels based on province filter setting
                 if ($enable_province_filter === 'yes') {
                     // When province filter is enabled, update the city field label
-                    $city_label = __('Kota / Kecamatan', 'agenwebsite-shipping');
-                    $city_placeholder = 'Tulis nama kota atau kecamatan';
+                    $city_label = $options['lang_city_label'] ?? __('Kota / Kecamatan', 'agenwebsite-shipping');
+                    $city_placeholder = $options['lang_city_placeholder'] ?? 'Klik untuk memilih kota/kecamatan';
                 } else {
                     // Default label when province filter is disabled
-                    $city_label = __('Provinsi / Kota / Kecamatan', 'agenwebsite-shipping');
-                    $city_placeholder = 'Tulis Nama Alamat / Kota / Kecamatan tujuan pengiriman';
+                    $city_label = $options['lang_city_label_full'] ?? __('Provinsi / Kota / Kecamatan', 'agenwebsite-shipping');
+                    $city_placeholder = $options['lang_city_placeholder_full'] ?? 'Klik untuk memilih provinsi/kota/kecamatan';
                 }
                 
                 $fields['billing']['agenwebsite_billing_city'] = array(
@@ -96,13 +99,74 @@ if (!class_exists('AWShipping_WooFrontend')) :
             $total_weight = aw_shipping_calculate_weight();
             $weight_unit = get_option('woocommerce_weight_unit');
             $total_weight['weight'] = ($weight_unit == 'g' ? ($total_weight['weight'] * 1000) : $total_weight['weight']);
+            $weight_label = $options['lang_total_weight'] ?? __('Total weight', 'agenwebsite-shipping');
 
             if ((array_key_exists('virtual', $total_weight) && $total_weight['virtual'] !== 'yes') || $total_weight['weight'] !== 0 && $total_weight_is_display == 'yes') {
                 echo '<tr>' . "\n";
-                echo '<th>' . __('Total weight', 'agenwebsite-shipping') . '</th>' . "\n";
+                echo '<th>' . esc_html($weight_label) . '</th>' . "\n";
                 echo '<td>' . $total_weight['weight'] . apply_filters('woocommerce_agenwebsite_weight_unit', $weight_unit) . '</td>' . "\n";
                 echo '</tr>' . "\n";
             }
+        }
+
+        /**
+         * Render city popup field for cart page
+         *
+         * @return void
+         * @since 2.2.5
+         */
+        public function render_cart_city_popup_field()
+        {
+            $options = aw_shipping_options();
+            $enable = $options['enable'] ?? 'no';
+            $enable_city_popup = $options['enable_city_popup'] ?? 'yes';
+
+            if ($enable !== 'yes' || $enable_city_popup !== 'yes') {
+                return;
+            }
+
+            // Get current shipping destination from WC customer
+            $customer = WC()->customer;
+            $current_city = '';
+            $current_state = '';
+            $current_postcode = '';
+
+            if ($customer) {
+                $current_city = $customer->get_shipping_city();
+                $current_state = $customer->get_shipping_state();
+                $current_postcode = $customer->get_shipping_postcode();
+            }
+
+            // Build display value if city is set
+            $display_value = '';
+            if (!empty($current_city)) {
+                $display_value = $current_city;
+                if (!empty($current_postcode)) {
+                    $display_value .= ', ' . $current_postcode;
+                }
+            }
+
+            $enable_province_filter = $options['enable_province_filter'] ?? 'no';
+            $placeholder = $enable_province_filter === 'yes'
+                ? ($options['lang_city_placeholder'] ?? __('Klik untuk memilih kota/kecamatan', 'agenwebsite-shipping'))
+                : ($options['lang_city_placeholder_full'] ?? __('Klik untuk memilih provinsi/kota/kecamatan', 'agenwebsite-shipping'));
+            $cart_city_label = $options['lang_cart_city_label'] ?? __('Kota Tujuan', 'agenwebsite-shipping');
+
+            ?>
+            <div class="aw-cart-city-field-wrapper" id="aw_cart_city_field">
+                <label for="aw_cart_city"><?php echo esc_html($cart_city_label); ?></label>
+                <input type="text"
+                       id="aw_cart_city"
+                       class="aw-city-input-trigger aw-cart-city-input"
+                       placeholder="<?php echo esc_attr($placeholder); ?>"
+                       value="<?php echo esc_attr($display_value); ?>"
+                       readonly>
+                <!-- Hidden fields to store the actual values -->
+                <input type="hidden" id="aw_cart_city_value" name="calc_shipping_city" value="<?php echo esc_attr($current_city); ?>">
+                <input type="hidden" id="aw_cart_state_value" name="calc_shipping_state" value="<?php echo esc_attr($current_state); ?>">
+                <input type="hidden" id="aw_cart_postcode_value" name="calc_shipping_postcode" value="<?php echo esc_attr($current_postcode); ?>">
+            </div>
+            <?php
         }
 
         /**
@@ -153,7 +217,9 @@ if (!class_exists('AWShipping_WooFrontend')) :
                 }
 
                 // Create fee label
-                $fee_label = __('Subsidi Ongkir', 'agenwebsite-shipping');
+                $options = aw_shipping_options();
+                $subsidy_label = $options['lang_subsidy_label'] ?? __('Subsidi Ongkir', 'agenwebsite-shipping');
+                $fee_label = $subsidy_label;
                 if (!empty($subsidy_name)) {
                     $fee_label .= ' - ' . esc_html($subsidy_name);
                 }

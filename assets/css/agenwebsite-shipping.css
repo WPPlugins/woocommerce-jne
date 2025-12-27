@@ -95,10 +95,11 @@
 }
 
 .aw-city-popup-title {
-    margin: 0 0 15px 0;
+    margin: 0;
     font-size: 18px;
     font-weight: 600;
     color: #333;
+    margin: 0 0 10px;
 }
 
 .aw-city-popup-close {
@@ -255,10 +256,102 @@
         height: 100vh;
         transform: translateX(-50%);
     }
-    
+
     .aw-city-popup-overlay.show .aw-city-popup {
         transform: translateX(-50%) scale(1);
     }
+}
+
+/* =============================================
+   Cart Page City Popup Field Styles
+   ============================================= */
+.aw-cart-city-field-wrapper {
+    margin-bottom: 15px;
+    padding: 15px;
+    background: #f9f9f9;
+    border: 1px solid #e1e1e1;
+    border-radius: 4px;
+}
+
+.aw-cart-city-field-wrapper label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+}
+
+.aw-cart-city-input {
+    width: 100%;
+    padding: 12px 40px 12px 15px;
+    border: 1px solid #d1d8dd;
+    border-radius: 3px;
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
+
+.aw-cart-city-input:hover {
+    border-color: #999;
+}
+
+.aw-cart-city-input:focus {
+    border-color: #4a90e2;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1);
+}
+
+.aw-cart-city-input::placeholder {
+    color: #999;
+}
+
+/* Cart City Input Trigger Icon */
+.aw-cart-city-input.aw-city-input-trigger {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+/* Mobile adjustments for cart city field */
+@media (max-width: 768px) {
+    .aw-cart-city-field-wrapper {
+        padding: 12px;
+    }
+
+    .aw-cart-city-input {
+        padding: 10px 35px 10px 12px;
+        font-size: 16px; /* Prevents zoom on iOS */
+    }
+}
+
+/* =============================================
+   Popup Search Position Variants
+   ============================================= */
+.aw-city-popup-header.aw-search-bottom {
+    padding-bottom: 15px;
+}
+
+.aw-city-popup-header.aw-search-bottom + .aw-city-popup-body {
+    position: relative;
+    padding-top: 0;
+    padding-bottom: 60px;
+}
+
+.aw-city-search-input.aw-search-in-body {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: block;
+    margin: 0;
+    width: 100%;
+    padding: 15px 20px;
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    border-radius: 0;
+    background: #fff;
+    box-sizing: border-box;
 }
 
 /* =============================================

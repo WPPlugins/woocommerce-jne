@@ -41,6 +41,9 @@ if (!class_exists('AWShipping_Ajax')):
                 'save_shipping_subsidy' => false,
                 'get_shipping_subsidy' => false,
                 'delete_shipping_subsidy' => false,
+                'recreate_table' => false,
+                'refresh_cache' => false,
+                'refresh_all_cache' => false,
             );
             foreach ($ajax_event_loop as $ajax_event => $nopriv) {
                 add_action('wp_ajax_agenwebsite_shipping_' . $ajax_event, array(__CLASS__, $ajax_event));
@@ -758,8 +761,164 @@ if (!class_exists('AWShipping_Ajax')):
             } else {
                 $output['message'] = 'Gagal menghapus subsidi';
             }
-            
+
             wp_send_json($output);
+            wp_die();
+        }
+
+        /**
+         * Recreate database table
+         *
+         * @since 2.2.5
+         */
+        public static function recreate_table()
+        {
+            check_ajax_referer('aw_diagnostic_nonce', 'nonce');
+
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(['message' => 'Anda tidak memiliki izin untuk melakukan aksi ini']);
+                wp_die();
+            }
+
+            $table = sanitize_text_field($_POST['table'] ?? '');
+
+            $allowed_tables = ['custom_tariffs', 'shipping_subsidies'];
+
+            if (!in_array($table, $allowed_tables)) {
+                wp_send_json_error(['message' => 'Tabel tidak valid']);
+                wp_die();
+            }
+
+            // Call existing functions from agenwebsite-shipping.php
+            if ($table === 'custom_tariffs') {
+                aw_shipping_create_custom_tariffs_table();
+                $message = 'Tabel Custom Tariffs berhasil di-reinitialize';
+            } else {
+                aw_shipping_create_shipping_subsidies_table();
+                $message = 'Tabel Shipping Subsidies berhasil di-reinitialize';
+            }
+
+            wp_send_json_success(['message' => $message]);
+            wp_die();
+        }
+
+        /**
+         * Refresh single cache (couriers or services for a specific category)
+         *
+         * @since 2.2.6
+         */
+        public static function refresh_cache()
+        {
+            check_ajax_referer('aw_diagnostic_nonce', 'nonce');
+
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(['message' => 'Anda tidak memiliki izin untuk melakukan aksi ini']);
+                wp_die();
+            }
+
+            $type = sanitize_text_field($_POST['type'] ?? '');
+            $category = sanitize_text_field($_POST['category'] ?? '');
+
+            $allowed_types = ['couriers', 'services'];
+            $allowed_categories = ['domestic', 'instant', 'international'];
+
+            if (!in_array($type, $allowed_types) || !in_array($category, $allowed_categories)) {
+                wp_send_json_error(['message' => 'Parameter tidak valid']);
+                wp_die();
+            }
+
+            // Delete the transient cache
+            $transient_name = 'aw_shipping_' . $type . '_' . $category;
+            delete_transient($transient_name);
+
+            // Map category to type key for aw_shipping_data
+            $type_map = [
+                'couriers' => [
+                    'domestic' => 'couriers',
+                    'instant' => 'courier-instant',
+                    'international' => 'courier-international'
+                ],
+                'services' => [
+                    'domestic' => 'services',
+                    'instant' => 'services-instant',
+                    'international' => 'services-international'
+                ]
+            ];
+
+            // Fetch fresh data from API (this will re-cache it)
+            $data_type = $type_map[$type][$category];
+            $result = aw_shipping_data($data_type);
+
+            $count = is_array($result) ? count($result) : 0;
+            $type_label = $type === 'couriers' ? 'kurir' : 'layanan';
+            $category_labels = [
+                'domestic' => 'domestik',
+                'instant' => 'instant',
+                'international' => 'internasional'
+            ];
+
+            $message = sprintf(
+                'Cache %s %s berhasil di-refresh. %d data ditemukan.',
+                $type_label,
+                $category_labels[$category],
+                $count
+            );
+
+            wp_send_json_success(['message' => $message, 'count' => $count]);
+            wp_die();
+        }
+
+        /**
+         * Refresh all cache (both couriers and services for all categories)
+         *
+         * @since 2.2.6
+         */
+        public static function refresh_all_cache()
+        {
+            check_ajax_referer('aw_diagnostic_nonce', 'nonce');
+
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(['message' => 'Anda tidak memiliki izin untuk melakukan aksi ini']);
+                wp_die();
+            }
+
+            // Clear all caches
+            aw_shipping_clear_couriers_cache();
+            aw_shipping_clear_services_cache();
+
+            // Refresh all data
+            $results = [
+                'couriers_domestic' => aw_shipping_data('couriers'),
+                'couriers_instant' => aw_shipping_data('courier-instant'),
+                'couriers_international' => aw_shipping_data('courier-international'),
+                'services_domestic' => aw_shipping_data('services'),
+                'services_instant' => aw_shipping_data('services-instant'),
+                'services_international' => aw_shipping_data('services-international'),
+            ];
+
+            $total_couriers = 0;
+            $total_services = 0;
+
+            foreach ($results as $key => $data) {
+                $count = is_array($data) ? count($data) : 0;
+                if (strpos($key, 'couriers') === 0) {
+                    $total_couriers += $count;
+                } else {
+                    $total_services += $count;
+                }
+            }
+
+            $message = sprintf(
+                'Semua cache berhasil di-refresh. Total: %d kurir dan %d layanan.',
+                $total_couriers,
+                $total_services
+            );
+
+            wp_send_json_success([
+                'message' => $message,
+                'total_couriers' => $total_couriers,
+                'total_services' => $total_services
+            ]);
             wp_die();
         }
     }

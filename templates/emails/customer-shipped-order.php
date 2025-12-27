@@ -15,8 +15,14 @@ if (!defined('ABSPATH')) {
 
 do_action('woocommerce_email_header', $email_heading, $email); ?>
 
-<?php /* translators: %s: Customer first name */ ?>
-<p><?php printf(esc_html__('Halo %s,', 'agenwebsite-shipping'), esc_html($order->get_billing_first_name())); ?></p>
+<?php
+// Get tracking options early for use throughout template
+$tracking_option = aw_shipping_options();
+
+/* translators: %s: Customer first name */
+$greeting = $tracking_option['lang_email_greeting'] ?? __('Halo %s,', 'agenwebsite-shipping');
+?>
+<p><?php printf(esc_html($greeting), esc_html($order->get_billing_first_name())); ?></p>
 
 <?php
 // Get tracking instance
@@ -43,8 +49,7 @@ foreach ($master_courier as $c) {
     }
 }
 
-// Get tracking option for custom message
-$tracking_option = aw_shipping_options();
+// Get custom email message
 $email_message = isset($tracking_option['tracking_email_message']) 
     ? $tracking_option['tracking_email_message'] 
     : "Pesanan Anda dengan nomor <strong>#[order_number]</strong> telah kami kirimkan melalui <strong>[agenwebsite_tracking_title]</strong>.<br/>Nomor resi: <strong>[agenwebsite_tracking_number]</strong>";
@@ -61,11 +66,18 @@ $email_message = str_replace(
     <?php echo wpautop(wp_kses_post($email_message)); ?>
 </div>
 
+<?php
+// Get customizable labels
+$label_order_number = $tracking_option['lang_email_order_number'] ?? __('Nomor Pesanan:', 'agenwebsite-shipping');
+$label_order_date = $tracking_option['lang_email_order_date'] ?? __('Tanggal Pesanan:', 'agenwebsite-shipping');
+$label_courier = $tracking_option['lang_email_courier'] ?? __('Kurir Pengiriman:', 'agenwebsite-shipping');
+$label_tracking_number = $tracking_option['lang_email_tracking_number'] ?? __('Nomor Resi:', 'agenwebsite-shipping');
+?>
 <table class="td" cellspacing="0" cellpadding="6" style="width: 100%; font-family: 'Helvetica Neue', Helvetica, Roboto, Arial, sans-serif; margin-bottom: 30px;" border="1">
     <tbody>
         <tr>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5;">
-                <strong><?php esc_html_e('Nomor Pesanan:', 'agenwebsite-shipping'); ?></strong>
+                <strong><?php echo esc_html($label_order_number); ?></strong>
             </td>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5;">
                 <?php echo esc_html($order->get_order_number()); ?>
@@ -73,7 +85,7 @@ $email_message = str_replace(
         </tr>
         <tr>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5;">
-                <strong><?php esc_html_e('Tanggal Pesanan:', 'agenwebsite-shipping'); ?></strong>
+                <strong><?php echo esc_html($label_order_date); ?></strong>
             </td>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5;">
                 <?php echo esc_html(wc_format_datetime($order->get_date_created())); ?>
@@ -81,7 +93,7 @@ $email_message = str_replace(
         </tr>
         <tr>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5;">
-                <strong><?php esc_html_e('Kurir Pengiriman:', 'agenwebsite-shipping'); ?></strong>
+                <strong><?php echo esc_html($label_courier); ?></strong>
             </td>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5;">
                 <?php echo esc_html($courier_name); ?>
@@ -89,7 +101,7 @@ $email_message = str_replace(
         </tr>
         <tr>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5; background-color: #f8f8f8;">
-                <strong><?php esc_html_e('Nomor Resi:', 'agenwebsite-shipping'); ?></strong>
+                <strong><?php echo esc_html($label_tracking_number); ?></strong>
             </td>
             <td class="td" style="text-align:left; padding: 12px; border: 1px solid #e5e5e5; background-color: #f8f8f8; font-size: 16px; font-weight: bold; color: #2271b1;">
                 <?php echo esc_html($tracking_number); ?>
@@ -123,12 +135,16 @@ $tracking_url = add_query_arg(array(
     </a>
 </div>
 
+<?php
+$tracking_instruction = $tracking_option['lang_email_tracking_instruction'] ?? __('Anda dapat melacak status pengiriman pesanan Anda kapan saja dengan mengklik tombol di atas atau menggunakan nomor resi yang telah kami berikan.', 'agenwebsite-shipping');
+$contact_message = $tracking_option['lang_email_contact_message'] ?? __('Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami.', 'agenwebsite-shipping');
+?>
 <p style="margin-top: 20px;">
-    <?php esc_html_e('Anda dapat melacak status pengiriman pesanan Anda kapan saja dengan mengklik tombol di atas atau menggunakan nomor resi yang telah kami berikan.', 'agenwebsite-shipping'); ?>
+    <?php echo esc_html($tracking_instruction); ?>
 </p>
 
 <p style="margin-top: 20px;">
-    <?php esc_html_e('Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami.', 'agenwebsite-shipping'); ?>
+    <?php echo esc_html($contact_message); ?>
 </p>
 
 <?php

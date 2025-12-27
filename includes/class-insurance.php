@@ -161,10 +161,13 @@ if (!class_exists('AWShipping_Insurance')) :
         {
             if (!empty($cart_item['agenwebsite_asuransi'])) {
                 $price = $cart_item['agenwebsite_asuransi_price'];
-                $type_label = ($cart_item['agenwebsite_asuransi_type'] ?? 'forced') == 'forced' ? ' (Wajib)' : '';
-                
+                $options = aw_shipping_options();
+                $required_label = $options['lang_insurance_required'] ?? __('Wajib', 'agenwebsite-shipping');
+                $insurance_label = $options['lang_insurance_label'] ?? __('Asuransi Pengiriman', 'agenwebsite-shipping');
+                $type_label = ($cart_item['agenwebsite_asuransi_type'] ?? 'forced') == 'forced' ? ' (' . $required_label . ')' : '';
+
                 $item_data[] = array(
-                    'name' => sprintf(__('Asuransi Pengiriman%s', 'agenwebsite-shipping'), $type_label),
+                    'name' => $insurance_label . $type_label,
                     'value' => wc_price($price),
                     'display' => wc_price($price)
                 );
@@ -176,8 +179,11 @@ if (!class_exists('AWShipping_Insurance')) :
         public function add_order_item_meta($item_id, $cart_item)
         {
             if (!empty($cart_item['agenwebsite_asuransi'])) {
-                $type_label = ($cart_item['agenwebsite_asuransi_type'] ?? 'forced') == 'forced' ? ' (Wajib)' : '';
-                wc_add_order_item_meta($item_id, __('Asuransi Produk' . $type_label, 'agenwebsite-shipping'), wc_price($cart_item['agenwebsite_asuransi_price']));
+                $options = aw_shipping_options();
+                $required_label = $options['lang_insurance_required'] ?? __('Wajib', 'agenwebsite-shipping');
+                $product_label = $options['lang_insurance_product'] ?? __('Asuransi Produk', 'agenwebsite-shipping');
+                $type_label = ($cart_item['agenwebsite_asuransi_type'] ?? 'forced') == 'forced' ? ' (' . $required_label . ')' : '';
+                wc_add_order_item_meta($item_id, $product_label . $type_label, wc_price($cart_item['agenwebsite_asuransi_price']));
             }
         }
         
@@ -250,13 +256,15 @@ if (!class_exists('AWShipping_Insurance')) :
 
             if ($total_insurance > 0) {
                 $options = aw_shipping_options();
-                $fee_label = $options['insurance_checkout_label'] ?? 'Asuransi Pengiriman';
+                $fee_label = $options['insurance_checkout_label'] ?? ($options['lang_insurance_label'] ?? 'Asuransi Pengiriman');
+                $required_label = $options['lang_insurance_required'] ?? __('Wajib', 'agenwebsite-shipping');
+                $optional_label = $options['lang_insurance_optional'] ?? __('Opsional', 'agenwebsite-shipping');
 
                 // Add type indicator if mixed or forced
                 if ($has_forced && $has_optional) {
-                    $fee_label .= ' (Wajib & Opsional)';
+                    $fee_label .= ' (' . $required_label . ' & ' . $optional_label . ')';
                 } elseif ($has_forced) {
-                    $fee_label .= ' (Wajib)';
+                    $fee_label .= ' (' . $required_label . ')';
                 }
 
                 // Add insurance as a fee

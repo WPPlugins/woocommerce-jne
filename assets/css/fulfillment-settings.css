@@ -1,0 +1,1624 @@
+/**
+ * Kiriman - Custom Fulfillment Settings Styles
+ * Modern dashboard design following admin.css patterns
+ *
+ * @author AgenWebsite Shipping
+ * @package AgenWebsite Shipping
+ * @since 2.3.0
+ */
+
+/* ========================================
+   CSS Variables - Following admin.css
+   ======================================== */
+:root {
+    --kiriman-primary: #ff6155;
+    --kiriman-primary-dark: #e55549;
+    --kiriman-primary-light: #ff7a70;
+    --kiriman-secondary: #2271b1;
+    --kiriman-accent: #ff6900;
+    --kiriman-success: #10b981;
+    --kiriman-warning: #f59e0b;
+    --kiriman-danger: #ef4444;
+    --kiriman-info: #0ea5e9;
+
+    --kiriman-text-primary: #1e293b;
+    --kiriman-text-secondary: #374151;
+    --kiriman-text-muted: #6b7280;
+    --kiriman-text-light: #64748b;
+
+    --kiriman-bg-page: #f0f0f1;
+    --kiriman-bg-card: #ffffff;
+    --kiriman-bg-section: #f8f9fa;
+    --kiriman-bg-hover: #f6f8fa;
+
+    --kiriman-border: #e5e7eb;
+    --kiriman-border-light: #e5e5e5;
+
+    --kiriman-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --kiriman-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --kiriman-shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.1);
+
+    --kiriman-radius-sm: 6px;
+    --kiriman-radius-md: 8px;
+    --kiriman-radius-lg: 12px;
+
+    --kiriman-transition: all 0.2s ease;
+}
+
+/* ========================================
+   Base Container
+   ======================================== */
+.aw-fulfillment-container {
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif !important;
+    color: var(--kiriman-text-primary);
+}
+
+.aw-fulfillment-container * {
+    box-sizing: border-box;
+}
+
+/* ========================================
+   Header Section
+   ======================================== */
+.aw-fulfillment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    background: var(--kiriman-bg-card) !important;
+    border: 1px solid var(--kiriman-border) !important;
+    border-radius: var(--kiriman-radius-lg) !important;
+    box-shadow: var(--kiriman-shadow-sm) !important;
+}
+
+.aw-fulfillment-title h2 {
+    margin: 0 0 6px !important;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 26px !important;
+    font-weight: 600 !important;
+    color: var(--kiriman-text-primary) !important;
+    line-height: 32px;
+}
+
+.aw-fulfillment-title h2 .dashicons {
+    font-size: 26px;
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, var(--kiriman-primary) 0%, var(--kiriman-accent) 100%);
+    color: #fff;
+    border-radius: var(--kiriman-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aw-fulfillment-title p {
+    margin: 0 !important;
+    color: var(--kiriman-text-muted) !important;
+    font-size: 14px;
+}
+
+/* License Badges */
+.aw-license-badge {
+    padding: 10px 20px !important;
+    border-radius: 50px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid;
+    transition: var(--kiriman-transition);
+}
+
+.aw-badge-free {
+    background: #fffbeb !important;
+    color: #92400e !important;
+    border-color: #fcd34d !important;
+}
+
+.aw-badge-pro {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border-color: #6ee7b7 !important;
+}
+
+.aw-license-badge:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--kiriman-shadow-sm);
+}
+
+/* ========================================
+   Pending Review Banner
+   ======================================== */
+.aw-pending-review-banner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+    border: 1px solid #fcd34d !important;
+    border-radius: var(--kiriman-radius-lg) !important;
+}
+
+.aw-banner-icon .dashicons {
+    font-size: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    color: #d97706 !important;
+}
+
+.aw-banner-content h4 {
+    margin: 0 0 4px !important;
+    color: #92400e !important;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.aw-banner-content p {
+    margin: 0 !important;
+    font-size: 13px;
+    color: #78350f !important;
+    line-height: 1.5;
+}
+
+/* ========================================
+   Grid Layout
+   ======================================== */
+.aw-fulfillment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+/* ========================================
+   Card Styles
+   ======================================== */
+.aw-fulfillment-card {
+    background: var(--kiriman-bg-card) !important;
+    border-radius: var(--kiriman-radius-lg) !important;
+    border: 1px solid var(--kiriman-border) !important;
+    box-shadow: var(--kiriman-shadow-sm) !important;
+    overflow: hidden;
+    transition: var(--kiriman-transition);
+    display: flex;
+    flex-direction: column;
+}
+
+.aw-fulfillment-card:hover {
+    box-shadow: var(--kiriman-shadow-lg) !important;
+    border-color: #d1d5db !important;
+}
+
+.aw-card-header {
+    padding: 16px 20px !important;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--kiriman-bg-section);
+}
+
+.aw-card-header h3 {
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: var(--kiriman-text-primary) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.aw-card-header h3 .dashicons {
+    color: var(--kiriman-primary);
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.aw-card-body {
+    padding: 20px !important;
+    flex: 1;
+}
+
+.aw-card-footer {
+    padding: 14px 20px !important;
+    background: var(--kiriman-bg-section) !important;
+    border-top: 1px solid var(--kiriman-border) !important;
+    margin-top: auto;
+}
+
+/* ========================================
+   Wallet Card
+   ======================================== */
+.aw-wallet-card {
+}
+
+.aw-balance-display {
+    text-align: center;
+    margin-bottom: 24px;
+    padding: 20px;
+    background: linear-gradient(135deg, #fff5f5 0%, #fef2f2 100%);
+    border-radius: var(--kiriman-radius-md);
+    border: 1px solid #fecaca;
+}
+
+.aw-balance-label {
+    display: block;
+    color: var(--kiriman-text-muted) !important;
+    margin-bottom: 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+.aw-balance-amount {
+    display: block;
+    font-size: 36px !important;
+    font-weight: 700 !important;
+    color: var(--kiriman-primary) !important;
+    letter-spacing: -0.5px;
+}
+
+.aw-wallet-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.aw-wallet-info {
+    margin: 0 !important;
+    font-size: 12px !important;
+    color: var(--kiriman-text-muted) !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.aw-wallet-info strong {
+    color: var(--kiriman-text-secondary);
+}
+
+/* Refresh Button */
+.aw-refresh-btn {
+    background: var(--kiriman-bg-hover) !important;
+    border: 1px solid var(--kiriman-border) !important;
+    cursor: pointer;
+    color: var(--kiriman-text-muted) !important;
+    padding: 6px !important;
+    border-radius: var(--kiriman-radius-sm);
+    transition: var(--kiriman-transition);
+}
+
+.aw-refresh-btn:hover {
+    background: var(--kiriman-bg-card) !important;
+    color: var(--kiriman-primary) !important;
+    border-color: var(--kiriman-primary) !important;
+}
+
+.aw-refresh-btn.spinning .dashicons {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+/* ========================================
+   KYC Card
+   ======================================== */
+.aw-kyc-card {
+
+}
+
+.aw-kyc-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--kiriman-radius-md);
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.aw-kyc-pending {
+    background: #fffbeb !important;
+    color: #92400e !important;
+    border: 1px solid #fcd34d;
+}
+
+.aw-kyc-verified {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border: 1px solid #6ee7b7;
+}
+
+.aw-kyc-rejected {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+    border: 1px solid #fca5a5;
+}
+
+.aw-kyc-label {
+    font-weight: 600 !important;
+}
+
+.aw-kyc-info {
+    margin: 0 0 14px !important;
+    font-size: 13px !important;
+    color: var(--kiriman-text-muted) !important;
+    line-height: 1.5;
+}
+
+.aw-kyc-info.aw-kyc-success {
+    color: #065f46 !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ========================================
+   Stats Card
+   ======================================== */
+.aw-stats-card {
+}
+
+.aw-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.aw-stat-item {
+    text-align: center;
+    padding: 16px 12px;
+    background: var(--kiriman-bg-section);
+    border-radius: var(--kiriman-radius-md);
+    border: 1px solid var(--kiriman-border);
+    transition: var(--kiriman-transition);
+}
+
+.aw-stat-item:hover {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+}
+
+.aw-stat-value {
+    display: block;
+    font-size: 24px !important;
+    font-weight: 700 !important;
+    color: var(--kiriman-secondary) !important;
+    margin-bottom: 2px;
+}
+
+.aw-stat-label {
+    font-size: 11px !important;
+    color: var(--kiriman-text-muted) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-weight: 500;
+}
+
+.aw-stats-notice {
+    margin: 0 !important;
+    font-size: 12px !important;
+    color: var(--kiriman-text-muted) !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ========================================
+   Fee Card
+   ======================================== */
+.aw-info-card {
+}
+
+.aw-fee-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    background: var(--kiriman-bg-section) !important;
+    border-radius: var(--kiriman-radius-md);
+    margin-bottom: 14px;
+    border: 1px solid var(--kiriman-border);
+}
+
+.aw-fee-label {
+    font-weight: 500 !important;
+    color: var(--kiriman-text-secondary) !important;
+}
+
+.aw-fee-value {
+    font-size: 24px !important;
+    font-weight: 700 !important;
+}
+
+.aw-fee-highlight {
+    color: var(--kiriman-danger) !important;
+}
+
+.aw-fee-free {
+    color: var(--kiriman-success) !important;
+}
+
+.aw-fee-note {
+    font-size: 13px !important;
+    color: var(--kiriman-text-muted) !important;
+    margin: 0 0 20px !important;
+    line-height: 1.5;
+}
+
+.aw-fee-note a {
+    color: var(--kiriman-primary) !important;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.aw-fee-note a:hover {
+    text-decoration: underline;
+}
+
+.aw-fee-note.aw-fee-success {
+    color: #065f46 !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.aw-payment-options h4 {
+    margin: 0 0 14px !important;
+    font-size: 13px !important;
+    color: var(--kiriman-text-primary) !important;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.aw-payment-item {
+    display: flex;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--kiriman-border) !important;
+    border-radius: var(--kiriman-radius-md);
+    margin-bottom: 10px;
+    background: var(--kiriman-bg-card);
+    transition: var(--kiriman-transition);
+}
+
+.aw-payment-item:hover {
+    background: var(--kiriman-bg-hover);
+    border-color: #d1d5db !important;
+}
+
+.aw-payment-item .dashicons {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    color: var(--kiriman-secondary) !important;
+}
+
+.aw-payment-item strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--kiriman-text-primary);
+    font-size: 14px;
+}
+
+.aw-payment-item p {
+    margin: 0 !important;
+    font-size: 12px !important;
+    color: var(--kiriman-text-muted) !important;
+}
+
+/* ========================================
+   Recent Resi Card
+   ======================================== */
+.aw-recent-resi-card {
+}
+
+.aw-resi-list {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.aw-resi-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+    transition: var(--kiriman-transition);
+}
+
+.aw-resi-item:last-child {
+    border-bottom: none !important;
+}
+
+.aw-resi-item:hover {
+    background: var(--kiriman-bg-hover);
+}
+
+.aw-resi-info {
+    flex: 1;
+}
+
+.aw-resi-number {
+    display: block;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+    color: var(--kiriman-secondary) !important;
+    margin-bottom: 3px;
+    font-family: 'Consolas', 'Monaco', monospace;
+}
+
+.aw-resi-meta {
+    font-size: 11px !important;
+    color: var(--kiriman-text-muted) !important;
+}
+
+.aw-resi-status {
+    font-size: 10px !important;
+    padding: 4px 10px;
+    border-radius: 50px;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.aw-resi-status-delivered {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+}
+
+.aw-resi-status-shipped {
+    background: #eff6ff !important;
+    color: #1e40af !important;
+}
+
+.aw-resi-status-pending {
+    background: #fffbeb !important;
+    color: #92400e !important;
+}
+
+.aw-resi-status-cancelled {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+}
+
+.aw-mini-loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.aw-mini-loading .spinner {
+    float: none;
+    margin: 0;
+}
+
+.aw-empty-mini {
+    text-align: center;
+    padding: 20px;
+    color: var(--kiriman-text-muted) !important;
+    font-size: 13px;
+    margin: 0 !important;
+}
+
+.aw-view-all-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none !important;
+    font-size: 13px !important;
+    color: var(--kiriman-primary) !important;
+    font-weight: 600;
+    transition: var(--kiriman-transition);
+}
+
+.aw-view-all-link:hover {
+    color: var(--kiriman-primary-dark) !important;
+}
+
+/* ========================================
+   COD Card
+   ======================================== */
+.aw-cod-card {
+}
+
+.aw-cod-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: var(--kiriman-radius-md);
+    font-weight: 600 !important;
+    margin-bottom: 16px;
+}
+
+.aw-cod-active {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border: 1px solid #6ee7b7;
+}
+
+.aw-cod-inactive {
+    background: var(--kiriman-bg-section) !important;
+    color: var(--kiriman-text-muted) !important;
+    border: 1px solid var(--kiriman-border);
+}
+
+.aw-cod-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.aw-cod-stat-item {
+    text-align: center;
+    padding: 14px;
+    background: var(--kiriman-bg-section) !important;
+    border-radius: var(--kiriman-radius-sm);
+    border: 1px solid var(--kiriman-border);
+}
+
+.aw-cod-stat-label {
+    display: block;
+    font-size: 10px !important;
+    color: var(--kiriman-text-muted) !important;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-weight: 500;
+}
+
+.aw-cod-stat-value {
+    display: block;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: var(--kiriman-text-primary) !important;
+}
+
+.aw-cod-next {
+    margin: 0 !important;
+    font-size: 12px !important;
+    color: var(--kiriman-text-muted) !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.aw-cod-info {
+    margin: 0 0 14px !important;
+    font-size: 13px !important;
+    color: var(--kiriman-text-muted) !important;
+    line-height: 1.5;
+}
+
+.aw-cod-kyc-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px !important;
+    color: #92400e !important;
+    margin: 0 0 10px !important;
+}
+
+/* ========================================
+   Custom Buttons (following admin.css pattern)
+   ======================================== */
+.aw-fulfillment-container .button,
+.aw-fulfillment-container button.button {
+    font-family: inherit !important;
+    border-radius: var(--kiriman-radius-sm) !important;
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    transition: var(--kiriman-transition) !important;
+    text-decoration: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    line-height: 1.4 !important;
+    height: auto !important;
+    min-height: 32px !important;
+    border: 1px solid !important;
+}
+
+.aw-fulfillment-container .button-primary,
+.aw-fulfillment-container button.button-primary {
+    background: var(--kiriman-primary) !important;
+    border-color: var(--kiriman-primary) !important;
+    color: #fff !important;
+}
+
+.aw-fulfillment-container .button-primary:hover,
+.aw-fulfillment-container button.button-primary:hover {
+    background: var(--kiriman-primary-dark) !important;
+    border-color: var(--kiriman-primary-dark) !important;
+    transform: translateY(-1px) !important;
+}
+
+.aw-fulfillment-container .button-secondary,
+.aw-fulfillment-container button.button-secondary,
+.aw-fulfillment-container .button:not(.button-primary) {
+    background: var(--kiriman-bg-card) !important;
+    border-color: var(--kiriman-border) !important;
+    color: var(--kiriman-text-secondary) !important;
+}
+
+.aw-fulfillment-container .button-secondary:hover,
+.aw-fulfillment-container button.button-secondary:hover,
+.aw-fulfillment-container .button:not(.button-primary):hover {
+    background: var(--kiriman-bg-hover) !important;
+    border-color: #d1d5db !important;
+    color: var(--kiriman-text-primary) !important;
+}
+
+/* ========================================
+   Modal Styles
+   ======================================== */
+.aw-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100001;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aw-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5) !important;
+}
+
+#aw-history-modal .aw-modal-container {
+    max-width: 800px;
+}
+
+
+.aw-modal-container {
+    position: relative;
+    background: var(--kiriman-bg-card) !important;
+    border-radius: var(--kiriman-radius-lg) !important;
+    width: 90%;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2) !important;
+    border: 1px solid var(--kiriman-border) !important;
+}
+
+.aw-modal-medium {
+    max-width: 500px;
+}
+
+.aw-modal-large {
+    max-width: 700px!important;
+}
+
+.aw-modal-header {
+    padding: 18px 24px !important;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--kiriman-bg-section) !important;
+}
+
+.aw-modal-header h3 {
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: var(--kiriman-text-primary) !important;
+}
+
+.aw-modal-header h3 .dashicons {
+    color: var(--kiriman-primary);
+}
+
+.aw-modal-close {
+    background: var(--kiriman-bg-card) !important;
+    border: 1px solid var(--kiriman-border) !important;
+    cursor: pointer;
+    padding: 6px !important;
+    color: var(--kiriman-text-muted) !important;
+    line-height: 1;
+    border-radius: var(--kiriman-radius-sm);
+    transition: var(--kiriman-transition);
+}
+
+.aw-modal-close:hover {
+    background: #fef2f2 !important;
+    border-color: #fca5a5 !important;
+    color: var(--kiriman-danger) !important;
+}
+
+.aw-modal-body {
+    padding: 24px !important;
+    overflow-y: auto;
+    flex: 1;
+    color: var(--kiriman-text-primary);
+}
+
+.aw-modal-footer {
+    padding: 16px 24px !important;
+    border-top: 1px solid var(--kiriman-border) !important;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    background: var(--kiriman-bg-section) !important;
+}
+
+/* ========================================
+   Form Elements
+   ======================================== */
+.aw-form-group {
+    margin-bottom: 20px;
+}
+
+.aw-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600 !important;
+    color: var(--kiriman-text-primary) !important;
+    font-size: 13px;
+}
+
+.aw-input-with-prefix {
+    display: flex;
+    align-items: center;
+}
+
+.aw-input-prefix {
+    padding: 10px 14px !important;
+    background: var(--kiriman-bg-section) !important;
+    border: 2px solid var(--kiriman-border) !important;
+    border-right: none !important;
+    border-radius: var(--kiriman-radius-sm) 0 0 var(--kiriman-radius-sm);
+    color: var(--kiriman-text-secondary) !important;
+    font-weight: 600;
+}
+
+.aw-input-with-prefix input {
+    flex: 1;
+    border-radius: 0 var(--kiriman-radius-sm) var(--kiriman-radius-sm) 0 !important;
+    background: var(--kiriman-bg-card) !important;
+    border: 2px solid var(--kiriman-border) !important;
+    color: var(--kiriman-text-primary) !important;
+    padding: 4px 14px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+}
+
+.aw-input-with-prefix input:focus {
+    border-color: var(--kiriman-primary) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(255, 97, 85, 0.15) !important;
+}
+
+.aw-form-hint {
+    margin: 6px 0 0 !important;
+    font-size: 12px !important;
+    color: var(--kiriman-text-muted) !important;
+}
+
+.aw-quick-amounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.aw-quick-amount {
+    background: var(--kiriman-bg-card) !important;
+    border: 1px solid var(--kiriman-border) !important;
+    border-radius: var(--kiriman-radius-sm) !important;
+    padding: 8px 14px !important;
+    cursor: pointer;
+    transition: var(--kiriman-transition) !important;
+    color: var(--kiriman-text-secondary) !important;
+    font-weight: 500 !important;
+    font-size: 13px !important;
+}
+
+.aw-quick-amount:hover {
+    background: var(--kiriman-primary) !important;
+    color: #fff !important;
+    border-color: var(--kiriman-primary) !important;
+}
+
+/* ========================================
+   Loading States
+   ======================================== */
+.aw-loading {
+    text-align: center;
+    padding: 40px;
+}
+
+.aw-loading .spinner {
+    float: none !important;
+    margin: 0 auto 12px !important;
+}
+
+.aw-loading p {
+    color: var(--kiriman-text-muted);
+    font-size: 13px;
+}
+
+/* ========================================
+   History Table
+   ======================================== */
+.aw-history-table {
+    margin: 0 !important;
+    border: 1px solid var(--kiriman-border) !important;
+    background: var(--kiriman-bg-card) !important;
+    border-radius: var(--kiriman-radius-md);
+    overflow: hidden;
+}
+
+.aw-history-table thead {
+    background: var(--kiriman-bg-section);
+}
+
+.aw-history-table th {
+    padding: 12px 14px !important;
+    color: var(--kiriman-text-secondary) !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    font-size: 11px !important;
+    letter-spacing: 0.3px;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+    text-align: left;
+}
+
+.aw-history-table td {
+    padding: 12px 14px !important;
+    color: var(--kiriman-text-primary) !important;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+}
+
+.aw-history-table tbody tr:hover {
+    background: var(--kiriman-bg-hover);
+}
+
+.aw-history-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+.aw-history-table code {
+    background: var(--kiriman-bg-section) !important;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--kiriman-secondary) !important;
+    border: 1px solid var(--kiriman-border);
+}
+
+.aw-empty-message {
+    text-align: center;
+    padding: 40px;
+    color: var(--kiriman-text-muted) !important;
+}
+
+/* ========================================
+   Status Badges
+   ======================================== */
+.aw-status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+}
+
+.aw-status-success {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+}
+
+.aw-status-warning {
+    background: #fffbeb !important;
+    color: #92400e !important;
+}
+
+.aw-status-error {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+}
+
+/* Invoice Button */
+.aw-invoice-btn {
+    background: none !important;
+    border: none !important;
+    color: var(--kiriman-primary) !important;
+    cursor: pointer;
+    padding: 2px 6px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    transition: var(--kiriman-transition);
+}
+
+.aw-invoice-btn:hover {
+    color: var(--kiriman-primary-dark) !important;
+    text-decoration: underline;
+}
+
+/* ========================================
+   Responsive Design
+   ======================================== */
+@media screen and (max-width: 1024px) {
+    .aw-fulfillment-grid {
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+}
+
+@media screen and (max-width: 782px) {
+    .aw-fulfillment-container {
+        padding: 16px !important;
+    }
+
+    .aw-fulfillment-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .aw-fulfillment-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .aw-pending-review-banner {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .aw-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .aw-cod-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .aw-modal-container {
+        width: 95%;
+        max-height: 95vh;
+    }
+
+    .aw-balance-amount {
+        font-size: 28px !important;
+    }
+
+    .aw-wallet-actions {
+        flex-direction: column;
+    }
+}
+
+/* ========================================
+   Animation Effects
+   ======================================== */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.aw-fulfillment-card {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+.aw-fulfillment-card:nth-child(1) { animation-delay: 0.05s; }
+.aw-fulfillment-card:nth-child(2) { animation-delay: 0.1s; }
+.aw-fulfillment-card:nth-child(3) { animation-delay: 0.15s; }
+.aw-fulfillment-card:nth-child(4) { animation-delay: 0.2s; }
+.aw-fulfillment-card:nth-child(5) { animation-delay: 0.25s; }
+.aw-fulfillment-card:nth-child(6) { animation-delay: 0.3s; }
+
+/* ========================================
+   AWB Configuration - Form Table Styles
+   (Following everpro admin.css pattern)
+   ======================================== */
+
+.aw-awb-config-section {
+    margin-top: 24px;
+    background: var(--kiriman-bg-card);
+    border: 1px solid var(--kiriman-border);
+    border-radius: var(--kiriman-radius-lg);
+    padding: 0;
+    overflow: hidden;
+    box-shadow: var(--kiriman-shadow-sm);
+}
+
+/* Settings Section Title */
+.aw-awb-config-section .settings-section-title {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-left: 4px solid var(--kiriman-primary);
+    padding: 15px 20px;
+    margin: 20px 0 0;
+    border-radius: var(--kiriman-radius-sm);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.aw-awb-config-section .section-title-wrapper h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--kiriman-text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.aw-awb-config-section .section-title-wrapper h3 .dashicons {
+    color: var(--kiriman-primary);
+    font-size: 18px;
+}
+
+.aw-awb-config-section .section-description {
+    margin: 0;
+    color: var(--kiriman-text-light);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Form Table Structure */
+.aw-awb-config-section .form-table {
+    margin: 0;
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.aw-awb-config-section .form-table th {
+    position: relative;
+    padding: 18px 20px;
+    font-weight: 500;
+    color: var(--kiriman-text-secondary);
+    background: #fafafa;
+    border-bottom: 1px solid var(--kiriman-border);
+    vertical-align: top;
+    width: 200px;
+}
+
+.aw-awb-config-section .form-table th label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.aw-awb-config-section .form-table th .dashicons {
+    color: var(--kiriman-text-muted);
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.aw-awb-config-section .form-table td {
+    padding: 18px 20px;
+    background: var(--kiriman-bg-card);
+    border-bottom: 1px solid var(--kiriman-border);
+    position: relative;
+}
+
+/* Form Table Inputs */
+.aw-awb-config-section .form-table input[type="text"],
+.aw-awb-config-section .form-table input[type="email"],
+.aw-awb-config-section .form-table input[type="password"],
+.aw-awb-config-section .form-table textarea,
+.aw-awb-config-section .form-table select {
+    border: 2px solid var(--kiriman-border);
+    border-radius: var(--kiriman-radius-md);
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    transition: all 0.3s ease;
+    background: var(--kiriman-bg-card);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    width: 100%;
+    max-width: 400px;
+}
+
+.aw-awb-config-section .form-table textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.aw-awb-config-section .form-table input[type="text"]:focus,
+.aw-awb-config-section .form-table input[type="email"]:focus,
+.aw-awb-config-section .form-table input[type="password"]:focus,
+.aw-awb-config-section .form-table textarea:focus,
+.aw-awb-config-section .form-table select:focus {
+    border-color: var(--kiriman-primary);
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(255, 97, 85, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+}
+
+/* Checkbox Styling */
+.aw-awb-config-section .form-table input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    accent-color: var(--kiriman-primary);
+}
+
+/* Field Description */
+.aw-awb-config-section .field-description {
+    margin: 10px 0 0;
+    color: var(--kiriman-text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+    background: #f8fafc;
+    padding: 8px 12px;
+    border-radius: var(--kiriman-radius-sm);
+    border-left: 3px solid var(--kiriman-border);
+}
+
+.aw-awb-config-section .field-description code {
+    background: #f3f4f6;
+    padding: 2px 4px;
+    border-radius: 3px;
+    font-size: 12px;
+    color: var(--kiriman-text-primary);
+}
+
+.aw-awb-config-section .description {
+    color: var(--kiriman-text-muted);
+    font-size: 13px;
+}
+
+/* Row Hover Effect */
+.aw-awb-config-section .form-table tr {
+    transition: all 0.2s ease;
+}
+
+.aw-awb-config-section .form-table tr:hover {
+    background: rgba(255, 97, 85, 0.02);
+}
+
+/* Submit Button */
+.aw-awb-config-section p.submit {
+    margin: 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-top: 1px solid var(--kiriman-border);
+}
+
+.aw-awb-config-section .button-primary {
+    background: var(--kiriman-primary) !important;
+    border-color: var(--kiriman-primary) !important;
+    color: #fff !important;
+    padding: 10px 24px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    border-radius: var(--kiriman-radius-sm) !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.aw-awb-config-section .button-primary:hover {
+    background: var(--kiriman-primary-dark) !important;
+    border-color: var(--kiriman-primary-dark) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(255, 97, 85, 0.3);
+}
+
+/* Responsive Design for AWB Config */
+@media screen and (max-width: 782px) {
+    .aw-awb-config-section .form-table th,
+    .aw-awb-config-section .form-table td {
+        display: block;
+        width: 100%;
+        padding: 12px 16px;
+    }
+
+    .aw-awb-config-section .form-table th {
+        border-bottom: none;
+        padding-bottom: 4px;
+    }
+
+    .aw-awb-config-section .form-table td {
+        padding-top: 4px;
+    }
+
+    .aw-awb-config-section .form-table input[type="text"],
+    .aw-awb-config-section .form-table input[type="email"],
+    .aw-awb-config-section .form-table input[type="password"],
+    .aw-awb-config-section .form-table textarea,
+    .aw-awb-config-section .form-table select {
+        max-width: 100%;
+    }
+}
+
+/* ========================================
+   Balance Deduction Card
+   ======================================== */
+.aw-deduction-card {
+}
+
+.aw-card-full-width {
+    grid-column: 1 / -1;
+}
+
+/* Deduction Summary Stats */
+.aw-deduction-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-radius: var(--kiriman-radius-md);
+    border: 1px solid #bae6fd;
+}
+
+.aw-summary-item {
+    text-align: center;
+}
+
+.aw-summary-label {
+    display: block;
+    font-size: 11px !important;
+    color: #475569 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.aw-summary-value {
+    display: block;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--kiriman-text-primary) !important;
+}
+
+.aw-text-danger {
+    color: var(--kiriman-danger) !important;
+}
+
+.aw-text-success {
+    color: var(--kiriman-success) !important;
+}
+
+/* Deduction Table */
+.aw-deduction-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--kiriman-bg-card);
+    border: 1px solid var(--kiriman-border);
+    border-radius: var(--kiriman-radius-md);
+    overflow: hidden;
+}
+
+.aw-deduction-table thead {
+    background: var(--kiriman-bg-section);
+}
+
+.aw-deduction-table th {
+    padding: 12px 10px !important;
+    color: var(--kiriman-text-secondary) !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    font-size: 10px !important;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.aw-deduction-table td {
+    padding: 12px 10px !important;
+    color: var(--kiriman-text-primary) !important;
+    border-bottom: 1px solid var(--kiriman-border) !important;
+    vertical-align: middle;
+}
+
+.aw-deduction-table tbody tr:hover {
+    background: var(--kiriman-bg-hover);
+}
+
+.aw-deduction-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+.aw-deduction-table code {
+    background: var(--kiriman-bg-section) !important;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--kiriman-secondary) !important;
+    border: 1px solid var(--kiriman-border);
+    font-family: 'Consolas', 'Monaco', monospace;
+}
+
+/* Deduction Type Badge */
+.aw-deduction-type {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.aw-type-deduction {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+}
+
+.aw-type-refund {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+}
+
+/* Deduction Pagination */
+.aw-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--kiriman-border);
+}
+
+.aw-pagination button {
+    padding: 8px 16px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+
+.aw-pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#aw-deduction-page-info {
+    font-size: 13px;
+    color: var(--kiriman-text-muted);
+    font-weight: 500;
+}
+
+/* Responsive for Deduction Table */
+@media screen and (max-width: 782px) {
+    .aw-deduction-summary {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .aw-deduction-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .aw-deduction-table th,
+    .aw-deduction-table td {
+        padding: 10px 8px !important;
+        font-size: 11px !important;
+    }
+
+    .aw-pagination {
+        flex-wrap: wrap;
+    }
+}
+
+/* ========================================
+   Shipper Info Warning Banner
+   ======================================== */
+.aw-shipper-warning-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border: 1px solid #f59e0b;
+    border-radius: var(--kiriman-radius-md);
+    border-left: 4px solid #f59e0b;
+    box-shadow: var(--kiriman-shadow-sm);
+}
+
+.aw-shipper-warning-banner > .dashicons {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: #b45309;
+    flex-shrink: 0;
+}
+
+.aw-shipper-warning-banner .aw-warning-content {
+    flex: 1;
+}
+
+.aw-shipper-warning-banner .aw-warning-content strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: #92400e;
+    margin-bottom: 4px;
+}
+
+.aw-shipper-warning-banner .aw-warning-content p {
+    margin: 0;
+    font-size: 13px;
+    color: #a16207;
+}
+
+.aw-shipper-warning-banner .button {
+    flex-shrink: 0;
+}
+
+/* Highlighted AWB Config Section */
+.aw-awb-config-section.highlighted {
+    border: 2px solid #f59e0b;
+    border-radius: var(--kiriman-radius-lg);
+    background: #fffbeb;
+    padding: 20px;
+    margin-top: 24px;
+    animation: pulse-border 2s ease-in-out infinite;
+}
+
+.aw-awb-config-section.highlighted .section-title-wrapper h3 {
+    color: #b45309;
+}
+
+@keyframes pulse-border {
+    0%, 100% {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+    }
+    50% {
+        border-color: #d97706;
+        box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1);
+    }
+}
+
+/* Responsive Warning Banner */
+@media screen and (max-width: 782px) {
+    .aw-shipper-warning-banner {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+    }
+
+    .aw-shipper-warning-banner .button {
+        width: 100%;
+    }
+}

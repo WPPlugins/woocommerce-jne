@@ -29,7 +29,7 @@ if (!class_exists('AWShipping_Api')):
             $this->product = 'agenwebsite-shipping';
             $this->product_version = '2.1.18'; // Current plugin version
             $this->license_code = aw_shipping_license();
-            $this->url = 'https://api-v2.agenwebsite.com/v2';
+            $this->url = AW_SHIPPING_API_URL;
             $this->timeout = apply_filters('woocommerce_agenwebsite_api_timeout', 20);
             
             // Get version information
@@ -95,6 +95,12 @@ if (!class_exists('AWShipping_Api')):
                     break;
                 case 'tracking':
                     $uri .= '/shipping/tracking';
+                    break;
+                case 'services':
+                    $uri .= '/shipping/services';
+                    break;
+                case 'couriers':
+                    $uri .= '/shipping/couriers';
                     break;
             }
 

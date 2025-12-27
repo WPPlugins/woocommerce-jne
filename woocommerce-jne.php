@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.1.10
+ * Version:             9.2.0
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+
@@ -21,6 +21,11 @@
 if (!defined('ABSPATH')) {
     exit;
 } // Exit if accessed directly
+
+/**
+ * API URL constant - single source of truth for all API calls
+ */
+define('AW_SHIPPING_API_URL', 'https://api-v2.agenwebsite.com/v2');
 
 /**
  * Retreive plugin url
@@ -90,9 +95,36 @@ function aw_shipping_enqueue_scripts()
             '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
             'enable_province_filter' => $options['enable_province_filter'] ?? 'no',
             'enable_city_popup' => $options['enable_city_popup'] ?? 'yes',
+            'city_popup_search_position' => $options['city_popup_search_position'] ?? 'top',
             'display_mode' => $options['display_mode'] ?? 'grouped',
             'license_type' => $license_type,
-            'debug' => defined('WP_DEBUG') && WP_DEBUG
+            'debug' => defined('WP_DEBUG') && WP_DEBUG,
+            'i18n' => [
+                // City Popup
+                'popup_title' => $options['lang_popup_title'] ?? 'Pilih Lokasi',
+                'popup_search' => $options['lang_popup_search'] ?? 'Ketik nama kota atau kecamatan...',
+                'popup_loading' => $options['lang_popup_loading'] ?? 'Mencari lokasi...',
+                'popup_no_results' => $options['lang_popup_no_results'] ?? 'Tidak ada hasil yang ditemukan. Coba dengan kata kunci lain.',
+                'popup_error' => $options['lang_popup_error'] ?? 'Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.',
+                // Shipping Display
+                'shipping_header' => $options['lang_shipping_header'] ?? 'Pilih Metode Pengiriman',
+                'speed_instant' => $options['lang_speed_instant'] ?? 'Instan',
+                'speed_sameday' => $options['lang_speed_sameday'] ?? 'Sameday',
+                'speed_express' => $options['lang_speed_express'] ?? 'Express',
+                'speed_regular' => $options['lang_speed_regular'] ?? 'Regular',
+                'speed_kargo' => $options['lang_speed_kargo'] ?? 'Kargo/Trucking',
+                'price_cheap' => $options['lang_price_cheap'] ?? 'Ekonomis (< Rp10.000)',
+                'price_standard' => $options['lang_price_standard'] ?? 'Standar (Rp10.000 - Rp20.000)',
+                'price_priority' => $options['lang_price_priority'] ?? 'Prioritas (> Rp20.000)',
+                'service_count' => $options['lang_service_count'] ?? 'layanan',
+                'option_count' => $options['lang_option_count'] ?? 'opsi',
+                // Insurance
+                'insurance_error' => $options['lang_insurance_error'] ?? 'Gagal memperbarui asuransi. Silakan coba lagi.',
+                // Tracking
+                'tracking_error' => $options['lang_tracking_error'] ?? 'Terjadi kesalahan silahkan coba kembali.',
+                // General
+                'general_error' => $options['lang_general_error'] ?? 'Terjadi kesalahan. Silakan coba lagi.',
+            ]
         ];
         wp_localize_script('aw-shipping', 'aw_shipping', $localize);
     }
@@ -115,6 +147,15 @@ require_once 'includes/class-tracking.php';
 require_once 'includes/class-instant-courier.php';
 require_once 'includes/class-custom-tariff.php';
 require_once 'includes/class-shipping-subsidy.php';
+require_once 'includes/class-wallet.php';
+require_once 'includes/class-fulfillment-orders.php';
+require_once 'includes/class-fulfillment-ajax.php';
+require_once 'includes/class-fulfillment-label.php';
+require_once 'includes/class-fulfillment-packing-slip.php';
+require_once 'includes/class-awb-callback.php';
+require_once 'includes/class-smart-analysis.php';
+require_once 'includes/class-cod-activation.php';
+require_once 'includes/class-api-logger.php';
 
 // Include setup wizard
 if (is_admin()) {

@@ -63,10 +63,17 @@ if (!class_exists('AWShipping_Settings')) :
 
                 // Enqueue Font Awesome
                 wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css', array(), '6.5.1', 'all');
-                
+
                 wp_enqueue_style('select2');
                 wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.21', 'all');
                 wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.21', true);
+
+                // Enqueue custom Kiriman (Fulfillment) styles
+                $current_tab = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : '';
+                $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
+                if (in_array($current_tab, $fulfillment_tabs)) {
+                    wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), '2.3.0', 'all');
+                }
 
                 // Get license type
                 $license_data = get_option('aw_shipping_license', '');
@@ -205,6 +212,22 @@ if (!class_exists('AWShipping_Settings')) :
                         // Validate and sanitize the options before saving
                         $post_options = $this->validate_and_sanitize_options($post_options);
 
+                        // Enforce free version restrictions for checkout customization settings
+                        $license_validation = aw_shipping_validate_get_license();
+                        $is_free_license = empty($license_validation) ||
+                            (is_array($license_validation) &&
+                            (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
+
+                        if ($is_free_license) {
+                            // Force flat display mode for free users
+                            $post_options['display_mode'] = 'flat';
+                            // Keep other checkout settings at their defaults for free users
+                            $post_options['enable_province_filter'] = 'yes';
+                            $post_options['enable_city_popup'] = 'yes';
+                            $post_options['city_popup_search_position'] = 'top';
+                            $post_options['enable_total_weight'] = 'yes';
+                        }
+
                         $current_options = aw_shipping_options();
                         $post_options = array_merge($current_options, $post_options);
                         update_option($this->opt_setting_key, $post_options);
@@ -212,6 +235,34 @@ if (!class_exists('AWShipping_Settings')) :
                         $success_update = true;
                         $success_message = 'Pengaturan berhasil disimpan.';
                     }
+                } elseif ($_POST['action'] == 'save_awb_config') {
+                    // Handle AWB config save for fulfillment tab
+                    $settings = get_option($this->opt_setting_key, array());
+
+                    // Get AWB data from POST
+                    $awb = isset($_POST['awb']) ? $_POST['awb'] : array();
+
+                    // Sanitize AWB settings (shipper info only)
+                    $awb_settings = array(
+                        'shipper' => array(
+                            'name' => sanitize_text_field($awb['shipper']['name'] ?? ''),
+                            'phone' => sanitize_text_field($awb['shipper']['phone'] ?? ''),
+                            'email' => sanitize_email($awb['shipper']['email'] ?? ''),
+                            'address' => sanitize_textarea_field($awb['shipper']['address'] ?? ''),
+                            'province' => sanitize_text_field($awb['shipper']['province'] ?? ''),
+                            'city' => sanitize_text_field($awb['shipper']['city'] ?? ''),
+                            'postcode' => sanitize_text_field($awb['shipper']['postcode'] ?? ''),
+                        ),
+                    );
+
+                    // Update settings
+                    $settings['awb'] = $awb_settings;
+
+                    // Save to database
+                    update_option($this->opt_setting_key, $settings);
+
+                    $success_update = true;
+                    $success_message = 'Pengaturan berhasil disimpan.';
                 }
             }
 
@@ -272,7 +323,7 @@ if (!class_exists('AWShipping_Settings')) :
                                 <?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks. Untuk memastikan kompatibilitas, silakan instal plugin AgenWebsite Shipping - WooCommerce Blocks Integration.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
-                                <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="aw-button aw-button-primary">
+                                <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                                     <?php _e('Unduh Plugin Integrasi', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
@@ -286,7 +337,7 @@ if (!class_exists('AWShipping_Settings')) :
                                 <?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks. Plugin AgenWebsite Shipping - WooCommerce Blocks Integration sudah terinstal tetapi belum diaktifkan. Silakan aktifkan untuk mengaktifkan kompatibilitas.', 'agenwebsite-shipping'); ?>
                             </p>
                             <p>
-                                <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="aw-button aw-button-primary">
+                                <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                                     <?php _e('Aktifkan Plugin', 'agenwebsite-shipping'); ?>
                                 </a>
                             </p>
@@ -357,19 +408,26 @@ if (!class_exists('AWShipping_Settings')) :
                     wp_safe_redirect(admin_url('index.php?page=aw-setup'));
                 else:
                     ?>
-                    <?php 
+                    <?php
                     $main_section = 'settings'; // Default
-                    if ($tab == 'integration') {
-                        $main_section = 'integration';
-                    } elseif ($tab == 'custom_tarif') {
+                    if ($tab == 'custom_tarif') {
                         $main_section = 'custom_tarif';
                     } elseif ($tab == 'subsidi_ongkir') {
                         $main_section = 'subsidi_ongkir';
+                    } elseif ($tab == 'diagnostic') {
+                        $main_section = 'diagnostic';
+                    } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper') {
+                        $main_section = 'fulfillment';
                     }
                     // Settings includes all shipping options
-                    $settings_tabs = ['general', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
+                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
                     if (in_array($tab, $settings_tabs)) {
                         $main_section = 'settings';
+                    }
+                    // Fulfillment sub-tabs
+                    $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
+                    if (in_array($tab, $fulfillment_tabs)) {
+                        $main_section = 'fulfillment';
                     }
                     ?>
                     
@@ -379,6 +437,11 @@ if (!class_exists('AWShipping_Settings')) :
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
                             <span class="dashicons dashicons-admin-settings"></span>
                             Pengaturan
+                        </a>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'fulfillment' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
+                            <span class="dashicons dashicons-store"></span>
+                            Generate Resi
                         </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'custom_tarif' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
@@ -390,10 +453,10 @@ if (!class_exists('AWShipping_Settings')) :
                             <span class="dashicons dashicons-money"></span>
                             Subsidi Ongkir
                         </a>
-                        <a class="aw-top-nav-item <?php echo($main_section == 'integration' ? 'active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=integration'); ?>">
-                            <span class="dashicons dashicons-admin-plugins"></span>
-                            Integrasi
+                        <a class="aw-top-nav-item <?php echo($main_section == 'diagnostic' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=diagnostic'); ?>">
+                            <span class="dashicons dashicons-admin-tools"></span>
+                            Diagnostic
                         </a>
                         <a class="aw-top-nav-item" 
                            href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" 
@@ -471,6 +534,24 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
+                                    <li class="<?php echo($tab == 'customize_checkout' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=customize_checkout'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-palette"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">CUSTOMIZE CHECKOUT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-desc">Tampilan checkout</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'language' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=language'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-language"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">UBAH BAHASA</span>
+                                                <span class="aw-menu-desc">Kustomisasi teks frontend</span>
+                                            </div>
+                                        </a>
+                                    </li>
                                 </ul>
                             </div>
                             
@@ -480,6 +561,10 @@ if (!class_exists('AWShipping_Settings')) :
                                 if ($tab === 'general') :
                                     $options = $this->get_general_options('general');
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'customize_checkout') :
+                                    $options = $this->get_general_options('customize_checkout');
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-customize-checkout.php';
                                 elseif ($tab === 'license') :
                                     $options = $this->get_general_options('license');
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
@@ -503,6 +588,8 @@ if (!class_exists('AWShipping_Settings')) :
                                     $options = $this->get_general_options('tracking');
                                     $is_premium = true;
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'language') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-language.php';
                                 endif;
                                 ?>
                             </div>
@@ -513,12 +600,71 @@ if (!class_exists('AWShipping_Settings')) :
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php'; 
                             ?>
                         <?php elseif ($tab === 'subsidi_ongkir') : ?>
-                            <?php 
+                            <?php
                             $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php'; 
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php';
                             ?>
-                        <?php elseif ($tab === 'integration') : ?>
-                            <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-integration.php'; ?>
+                        <?php elseif ($main_section === 'fulfillment') : ?>
+                        <div class="aw-settings-container">
+                            <!-- Left Sidebar Navigation for Fulfillment -->
+                            <div class="aw-sidebar">
+                                <ul class="aw-sidebar-menu">
+                                    <li class="<?php echo($tab == 'fulfillment' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-tachometer-alt"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">DASHBOARD</span>
+                                                <span class="aw-menu-desc">Ringkasan & konfigurasi</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'fulfillment_shipper' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_shipper'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-store"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">INFORMASI PENGIRIM</span>
+                                                <span class="aw-menu-desc">Data pengirim</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'fulfillment_deduction' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_deduction'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-chart-line"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">RIWAYAT SALDO</span>
+                                                <span class="aw-menu-desc">History saldo</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'fulfillment_logs' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_logs'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-file-alt"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">LOG API</span>
+                                                <span class="aw-menu-desc">Log API fulfillment</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Main Content Area -->
+                            <div class="aw-content-area">
+                                <?php
+                                if ($tab === 'fulfillment') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment.php';
+                                elseif ($tab === 'fulfillment_shipper') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-shipper.php';
+                                elseif ($tab === 'fulfillment_deduction') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-deduction.php';
+                                elseif ($tab === 'fulfillment_logs') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-logs.php';
+                                endif;
+                                ?>
+                            </div>
+                        </div>
+                        <?php elseif ($tab === 'diagnostic') : ?>
+                            <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-diagnostic.php'; ?>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
@@ -613,7 +759,7 @@ if (!class_exists('AWShipping_Settings')) :
                         </div>
 
                         <div class="aw-modal-actions">
-                            <button type="button" class="aw-button aw-button-primary" onclick="window.open('https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=display-mode', '_blank')">
+                            <button type="button" class="aw-button aw-button-primary aw-btn aw-btn-primary" onclick="window.open('https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=display-mode', '_blank')">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                                 </svg>
@@ -681,44 +827,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'text',
                         'default' => '10110',
                         'description' => 'Masukkan kode pos asal pengiriman untuk kurir domestik.',
-                    ],
-                    'enable_total_weight' => [
-                        'id' => 'enable_total_weight',
-                        'title' => 'Aktifkan Total Berat',
-                        'type' => 'checkbox',
-                        'label' => 'Tampilkan total berat di halaman tabel checkout.',
-                        'default' => 'yes',
-                    ],
-                    'enable_province_filter' => [
-                        'id' => 'enable_province_filter',
-                        'title' => 'Aktifkan Filter Provinsi',
-                        'type' => 'checkbox',
-                        'label' => 'Tampilkan field provinsi dan filter hasil berdasarkan provinsi (kecuali kota).',
-                        'default' => 'yes',
-                        'description' => 'Ketika diaktifkan, field provinsi akan ditampilkan dan hasil pencarian akan difilter berdasarkan provinsi yang dipilih.',
-                    ],
-                    'enable_city_popup' => [
-                        'id' => 'enable_city_popup',
-                        'title' => 'Aktifkan Popup Pemilihan Kota',
-                        'type' => 'checkbox',
-                        'label' => 'Gunakan popup untuk pemilihan kota/kecamatan alih-alih dropdown select2.',
-                        'default' => 'yes',
-                        'description' => 'Ketika diaktifkan, pemilihan kota akan menggunakan popup dengan pencarian yang lebih user-friendly, terutama untuk mobile.',
-                    ],
-                    'display_mode' => [
-                        'id' => 'display_mode',
-                        'title' => 'Mode Tampilan Ongkir',
-                        'type' => 'select',
-                        'default' => 'by_speed',
-                        'options' => [
-                            'by_speed' => 'Urutkan berdasarkan Kecepatan Pengiriman' . ($validation['type'] == 'free' ? ' (PRO)' : ''),
-                            'grouped' => 'Kelompokkan berdasarkan Kurir' . ($validation['type'] == 'free' ? ' (PRO)' : ''),
-                            'by_price' => 'Urutkan berdasarkan Harga' . ($validation['type'] == 'free' ? ' (PRO)' : ''),
-                            'flat' => 'Daftar Sederhana (Default)',
-                        ],
-                        'description' => $validation['type'] == 'free'
-                            ? 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout. <strong>Mode tampilan lanjutan (Kecepatan, Kurir, Harga) hanya tersedia untuk lisensi PRO.</strong> Lisensi FREE hanya dapat menggunakan mode Daftar Sederhana.'
-                            : 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout.',
                     ],
                     'currency_converter_enable' => [
                         'id' => 'currency_converter_enable',
@@ -992,6 +1100,429 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'textarea',
                         'default' => 'Pesanan Anda dikirimkan melalui: <strong>[agenwebsite_tracking_title]</strong> <br/>Nomor resi untuk pesanan Anda: <strong>[agenwebsite_tracking_number]</strong>',
                         'description' => 'Deskripsi ditampilkan di bagian my-account, view order, dan email ketika order complete <br/><code>[agenwebsite_tracking_title]</code> = Judul AgenWebsite Tracking<br/><code>[agenwebsite_tracking_number]</code> = Menampilkan kode agenwebsite tracking<br/>',
+                    ],
+                ];
+            } elseif ($type == 'customize_checkout') {
+                $is_pro = isset($validation['type']) && $validation['type'] === 'pro';
+                $options = [
+                    'customize_checkout_title' => [
+                        'id' => 'customize_checkout_title',
+                        'title' => 'Pengaturan Tampilan Checkout',
+                        'type' => 'title',
+                        'description' => 'Konfigurasi tampilan halaman checkout untuk pengalaman belanja yang lebih baik'
+                    ],
+                    'enable_province_filter' => [
+                        'id' => 'enable_province_filter',
+                        'title' => 'Aktifkan Filter Provinsi',
+                        'type' => 'checkbox',
+                        'label' => 'Tampilkan field provinsi dan filter hasil berdasarkan provinsi (kecuali kota).',
+                        'default' => 'yes',
+                        'description' => 'Ketika diaktifkan, field provinsi akan ditampilkan dan hasil pencarian akan difilter berdasarkan provinsi yang dipilih.',
+                        'pro_only' => true,
+                    ],
+                    'enable_city_popup' => [
+                        'id' => 'enable_city_popup',
+                        'title' => 'Aktifkan Popup Pemilihan Kota',
+                        'type' => 'checkbox',
+                        'label' => 'Gunakan popup untuk pemilihan kota/kecamatan alih-alih dropdown select2.',
+                        'default' => 'yes',
+                        'description' => 'Ketika diaktifkan, pemilihan kota akan menggunakan popup dengan pencarian yang lebih user-friendly, terutama untuk mobile.',
+                        'pro_only' => true,
+                    ],
+                    'display_mode' => [
+                        'id' => 'display_mode',
+                        'title' => 'Mode Tampilan Ongkir',
+                        'type' => 'select',
+                        'default' => $is_pro ? 'by_speed' : 'flat',
+                        'options' => [
+                            'by_speed' => 'Urutkan berdasarkan Kecepatan Pengiriman' . (!$is_pro ? ' (PRO)' : ''),
+                            'grouped' => 'Kelompokkan berdasarkan Kurir' . (!$is_pro ? ' (PRO)' : ''),
+                            'by_price' => 'Urutkan berdasarkan Harga' . (!$is_pro ? ' (PRO)' : ''),
+                            'flat' => 'Daftar Sederhana (Default)',
+                        ],
+                        'description' => !$is_pro
+                            ? 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout. <strong>Mode tampilan lanjutan (Kecepatan, Kurir, Harga) hanya tersedia untuk lisensi PRO.</strong> Lisensi FREE hanya dapat menggunakan mode Daftar Sederhana.'
+                            : 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout.',
+                        'pro_only' => true,
+                    ],
+                    'enable_total_weight' => [
+                        'id' => 'enable_total_weight',
+                        'title' => 'Aktifkan Total Berat',
+                        'type' => 'checkbox',
+                        'label' => 'Tampilkan total berat di halaman tabel checkout.',
+                        'default' => 'yes',
+                        'pro_only' => true,
+                    ],
+                    'city_popup_search_position' => [
+                        'id' => 'city_popup_search_position',
+                        'title' => 'Posisi Pencarian di Popup',
+                        'type' => 'select',
+                        'default' => 'top',
+                        'options' => [
+                            'top' => 'Di atas (dalam header)',
+                            'bottom' => 'Di bawah (dalam body popup)',
+                        ],
+                        'description' => 'Pilih posisi kotak pencarian dalam popup pemilihan kota.',
+                        'pro_only' => true,
+                    ],
+                ];
+            } elseif ($type == 'language') {
+                $options = [
+                    // Checkout & City Selection Section
+                    'lang_checkout_title' => [
+                        'id' => 'lang_checkout_title',
+                        'title' => 'Checkout & Pemilihan Kota',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks yang tampil di halaman checkout dan pemilihan kota'
+                    ],
+                    'lang_city_label' => [
+                        'id' => 'lang_city_label',
+                        'title' => 'Label Kota',
+                        'type' => 'text',
+                        'default' => 'Kota / Kecamatan',
+                        'description' => 'Label field kota saat filter provinsi diaktifkan.',
+                    ],
+                    'lang_city_label_full' => [
+                        'id' => 'lang_city_label_full',
+                        'title' => 'Label Kota (Lengkap)',
+                        'type' => 'text',
+                        'default' => 'Provinsi / Kota / Kecamatan',
+                        'description' => 'Label field kota saat filter provinsi dinonaktifkan.',
+                    ],
+                    'lang_city_placeholder' => [
+                        'id' => 'lang_city_placeholder',
+                        'title' => 'Placeholder Kota',
+                        'type' => 'text',
+                        'default' => 'Klik untuk memilih kota/kecamatan',
+                        'description' => 'Placeholder field kota saat filter provinsi diaktifkan.',
+                    ],
+                    'lang_city_placeholder_full' => [
+                        'id' => 'lang_city_placeholder_full',
+                        'title' => 'Placeholder Kota (Lengkap)',
+                        'type' => 'text',
+                        'default' => 'Klik untuk memilih provinsi/kota/kecamatan',
+                        'description' => 'Placeholder field kota saat filter provinsi dinonaktifkan.',
+                    ],
+                    'lang_cart_city_label' => [
+                        'id' => 'lang_cart_city_label',
+                        'title' => 'Label Kota Tujuan (Cart)',
+                        'type' => 'text',
+                        'default' => 'Kota Tujuan',
+                        'description' => 'Label field kota di halaman cart.',
+                    ],
+                    'lang_total_weight' => [
+                        'id' => 'lang_total_weight',
+                        'title' => 'Label Total Berat',
+                        'type' => 'text',
+                        'default' => 'Total weight',
+                        'description' => 'Label untuk menampilkan total berat di checkout.',
+                    ],
+
+                    // City Popup Section
+                    'lang_popup_title_section' => [
+                        'id' => 'lang_popup_title_section',
+                        'title' => 'Popup Pencarian Kota',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks yang tampil di popup pencarian kota'
+                    ],
+                    'lang_popup_title' => [
+                        'id' => 'lang_popup_title',
+                        'title' => 'Judul Popup',
+                        'type' => 'text',
+                        'default' => 'Pilih Lokasi',
+                        'description' => 'Judul yang muncul di bagian atas popup.',
+                    ],
+                    'lang_popup_search' => [
+                        'id' => 'lang_popup_search',
+                        'title' => 'Placeholder Pencarian',
+                        'type' => 'text',
+                        'default' => 'Ketik nama kota atau kecamatan...',
+                        'description' => 'Placeholder untuk input pencarian di popup.',
+                    ],
+                    'lang_popup_loading' => [
+                        'id' => 'lang_popup_loading',
+                        'title' => 'Pesan Loading',
+                        'type' => 'text',
+                        'default' => 'Mencari lokasi...',
+                        'description' => 'Pesan yang muncul saat mencari lokasi.',
+                    ],
+                    'lang_popup_no_results' => [
+                        'id' => 'lang_popup_no_results',
+                        'title' => 'Pesan Tidak Ditemukan',
+                        'type' => 'text',
+                        'default' => 'Tidak ada hasil yang ditemukan. Coba dengan kata kunci lain.',
+                        'description' => 'Pesan yang muncul jika pencarian tidak menemukan hasil.',
+                    ],
+                    'lang_popup_error' => [
+                        'id' => 'lang_popup_error',
+                        'title' => 'Pesan Error Popup',
+                        'type' => 'text',
+                        'default' => 'Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.',
+                        'description' => 'Pesan error saat pencarian lokasi gagal.',
+                    ],
+
+                    // Shipping Display Section
+                    'lang_shipping_title_section' => [
+                        'id' => 'lang_shipping_title_section',
+                        'title' => 'Tampilan Pengiriman',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks yang tampil di opsi pengiriman'
+                    ],
+                    'lang_shipping_header' => [
+                        'id' => 'lang_shipping_header',
+                        'title' => 'Header Pengiriman',
+                        'type' => 'text',
+                        'default' => 'Pilih Metode Pengiriman',
+                        'description' => 'Judul header untuk opsi pengiriman.',
+                    ],
+                    'lang_speed_instant' => [
+                        'id' => 'lang_speed_instant',
+                        'title' => 'Label Instan',
+                        'type' => 'text',
+                        'default' => 'Instan',
+                        'description' => 'Label untuk grup kecepatan Instan.',
+                    ],
+                    'lang_speed_sameday' => [
+                        'id' => 'lang_speed_sameday',
+                        'title' => 'Label Same Day',
+                        'type' => 'text',
+                        'default' => 'Sameday',
+                        'description' => 'Label untuk grup kecepatan Same Day.',
+                    ],
+                    'lang_speed_express' => [
+                        'id' => 'lang_speed_express',
+                        'title' => 'Label Express',
+                        'type' => 'text',
+                        'default' => 'Express',
+                        'description' => 'Label untuk grup kecepatan Express.',
+                    ],
+                    'lang_speed_regular' => [
+                        'id' => 'lang_speed_regular',
+                        'title' => 'Label Regular',
+                        'type' => 'text',
+                        'default' => 'Regular',
+                        'description' => 'Label untuk grup kecepatan Regular.',
+                    ],
+                    'lang_speed_kargo' => [
+                        'id' => 'lang_speed_kargo',
+                        'title' => 'Label Kargo',
+                        'type' => 'text',
+                        'default' => 'Kargo/Trucking',
+                        'description' => 'Label untuk grup kecepatan Kargo.',
+                    ],
+                    'lang_price_cheap' => [
+                        'id' => 'lang_price_cheap',
+                        'title' => 'Label Harga Ekonomis',
+                        'type' => 'text',
+                        'default' => 'Ekonomis (< Rp10.000)',
+                        'description' => 'Label untuk grup harga ekonomis.',
+                    ],
+                    'lang_price_standard' => [
+                        'id' => 'lang_price_standard',
+                        'title' => 'Label Harga Standar',
+                        'type' => 'text',
+                        'default' => 'Standar (Rp10.000 - Rp20.000)',
+                        'description' => 'Label untuk grup harga standar.',
+                    ],
+                    'lang_price_priority' => [
+                        'id' => 'lang_price_priority',
+                        'title' => 'Label Harga Prioritas',
+                        'type' => 'text',
+                        'default' => 'Prioritas (> Rp20.000)',
+                        'description' => 'Label untuk grup harga prioritas.',
+                    ],
+                    'lang_service_count' => [
+                        'id' => 'lang_service_count',
+                        'title' => 'Suffix Jumlah Layanan',
+                        'type' => 'text',
+                        'default' => 'layanan',
+                        'description' => 'Suffix untuk menampilkan jumlah layanan (contoh: "3 layanan").',
+                    ],
+                    'lang_option_count' => [
+                        'id' => 'lang_option_count',
+                        'title' => 'Suffix Jumlah Opsi',
+                        'type' => 'text',
+                        'default' => 'opsi',
+                        'description' => 'Suffix untuk menampilkan jumlah opsi (contoh: "5 opsi").',
+                    ],
+
+                    // Insurance Section
+                    'lang_insurance_title_section' => [
+                        'id' => 'lang_insurance_title_section',
+                        'title' => 'Asuransi',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks yang tampil di fitur asuransi'
+                    ],
+                    'lang_insurance_label' => [
+                        'id' => 'lang_insurance_label',
+                        'title' => 'Label Asuransi Pengiriman',
+                        'type' => 'text',
+                        'default' => 'Asuransi Pengiriman',
+                        'description' => 'Label asuransi yang muncul di cart.',
+                    ],
+                    'lang_insurance_product' => [
+                        'id' => 'lang_insurance_product',
+                        'title' => 'Label Asuransi Produk',
+                        'type' => 'text',
+                        'default' => 'Asuransi Produk',
+                        'description' => 'Label asuransi produk di order.',
+                    ],
+                    'lang_insurance_required' => [
+                        'id' => 'lang_insurance_required',
+                        'title' => 'Label Wajib',
+                        'type' => 'text',
+                        'default' => 'Wajib',
+                        'description' => 'Label untuk tipe asuransi wajib.',
+                    ],
+                    'lang_insurance_optional' => [
+                        'id' => 'lang_insurance_optional',
+                        'title' => 'Label Opsional',
+                        'type' => 'text',
+                        'default' => 'Opsional',
+                        'description' => 'Label untuk tipe asuransi opsional.',
+                    ],
+                    'lang_insurance_error' => [
+                        'id' => 'lang_insurance_error',
+                        'title' => 'Pesan Error Asuransi',
+                        'type' => 'text',
+                        'default' => 'Gagal memperbarui asuransi. Silakan coba lagi.',
+                        'description' => 'Pesan error saat update asuransi gagal.',
+                    ],
+
+                    // Tracking Section
+                    'lang_tracking_title_section' => [
+                        'id' => 'lang_tracking_title_section',
+                        'title' => 'Tracking',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks yang tampil di fitur tracking'
+                    ],
+                    'lang_tracking_button' => [
+                        'id' => 'lang_tracking_button',
+                        'title' => 'Tombol Lacak',
+                        'type' => 'text',
+                        'default' => 'Lacak Resi',
+                        'description' => 'Teks tombol untuk melacak resi.',
+                    ],
+                    'lang_tracking_label' => [
+                        'id' => 'lang_tracking_label',
+                        'title' => 'Label Nomor Resi',
+                        'type' => 'text',
+                        'default' => 'Nomor Resi',
+                        'description' => 'Label untuk input nomor resi.',
+                    ],
+                    'lang_tracking_error' => [
+                        'id' => 'lang_tracking_error',
+                        'title' => 'Pesan Error Tracking',
+                        'type' => 'text',
+                        'default' => 'Terjadi kesalahan silahkan coba kembali.',
+                        'description' => 'Pesan error saat tracking gagal.',
+                    ],
+
+                    // Other Section
+                    'lang_other_title_section' => [
+                        'id' => 'lang_other_title_section',
+                        'title' => 'Lainnya',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks lainnya'
+                    ],
+                    'lang_subsidy_label' => [
+                        'id' => 'lang_subsidy_label',
+                        'title' => 'Label Subsidi Ongkir',
+                        'type' => 'text',
+                        'default' => 'Subsidi Ongkir',
+                        'description' => 'Label untuk subsidi ongkir di cart.',
+                    ],
+                    'lang_general_error' => [
+                        'id' => 'lang_general_error',
+                        'title' => 'Pesan Error Umum',
+                        'type' => 'text',
+                        'default' => 'Terjadi kesalahan. Silakan coba lagi.',
+                        'description' => 'Pesan error umum yang ditampilkan ke pengguna.',
+                    ],
+
+                    // Email Template Section
+                    'lang_email_title_section' => [
+                        'id' => 'lang_email_title_section',
+                        'title' => 'Email Template',
+                        'type' => 'title',
+                        'description' => 'Kustomisasi teks yang tampil di email pengiriman'
+                    ],
+                    'lang_email_greeting' => [
+                        'id' => 'lang_email_greeting',
+                        'title' => 'Salam Email',
+                        'type' => 'text',
+                        'default' => 'Halo %s,',
+                        'description' => 'Salam pembuka email. Gunakan <code>%s</code> untuk nama pelanggan.',
+                    ],
+                    'lang_email_order_number' => [
+                        'id' => 'lang_email_order_number',
+                        'title' => 'Label Nomor Pesanan',
+                        'type' => 'text',
+                        'default' => 'Nomor Pesanan:',
+                        'description' => 'Label untuk nomor pesanan di email.',
+                    ],
+                    'lang_email_order_date' => [
+                        'id' => 'lang_email_order_date',
+                        'title' => 'Label Tanggal Pesanan',
+                        'type' => 'text',
+                        'default' => 'Tanggal Pesanan:',
+                        'description' => 'Label untuk tanggal pesanan di email.',
+                    ],
+                    'lang_email_courier' => [
+                        'id' => 'lang_email_courier',
+                        'title' => 'Label Kurir Pengiriman',
+                        'type' => 'text',
+                        'default' => 'Kurir Pengiriman:',
+                        'description' => 'Label untuk kurir pengiriman di email.',
+                    ],
+                    'lang_email_tracking_number' => [
+                        'id' => 'lang_email_tracking_number',
+                        'title' => 'Label Nomor Resi Email',
+                        'type' => 'text',
+                        'default' => 'Nomor Resi:',
+                        'description' => 'Label untuk nomor resi di email.',
+                    ],
+                    'lang_email_tracking_instruction' => [
+                        'id' => 'lang_email_tracking_instruction',
+                        'title' => 'Instruksi Pelacakan',
+                        'type' => 'textarea',
+                        'default' => 'Anda dapat melacak status pengiriman pesanan Anda kapan saja dengan mengklik tombol di atas atau menggunakan nomor resi yang telah kami berikan.',
+                        'description' => 'Teks instruksi untuk pelacakan pesanan di email.',
+                    ],
+                    'lang_email_contact_message' => [
+                        'id' => 'lang_email_contact_message',
+                        'title' => 'Pesan Kontak',
+                        'type' => 'textarea',
+                        'default' => 'Jika Anda memiliki pertanyaan tentang pesanan Anda, silakan hubungi kami.',
+                        'description' => 'Pesan untuk menghubungi toko di email.',
+                    ],
+                    'lang_email_shipping_details' => [
+                        'id' => 'lang_email_shipping_details',
+                        'title' => 'Header Detail Pengiriman',
+                        'type' => 'text',
+                        'default' => 'DETAIL PENGIRIMAN',
+                        'description' => 'Header untuk bagian detail pengiriman (plain text email).',
+                    ],
+                    'lang_email_track_order' => [
+                        'id' => 'lang_email_track_order',
+                        'title' => 'Header Lacak Pesanan',
+                        'type' => 'text',
+                        'default' => 'LACAK PESANAN ANDA',
+                        'description' => 'Header untuk bagian lacak pesanan (plain text email).',
+                    ],
+                    'lang_email_click_link' => [
+                        'id' => 'lang_email_click_link',
+                        'title' => 'Teks Klik Link',
+                        'type' => 'text',
+                        'default' => 'Klik link berikut untuk melacak pesanan Anda: %s',
+                        'description' => 'Teks untuk klik link tracking (plain text email). Gunakan <code>%s</code> untuk URL.',
+                    ],
+                    'lang_email_order_details' => [
+                        'id' => 'lang_email_order_details',
+                        'title' => 'Header Detail Pesanan',
+                        'type' => 'text',
+                        'default' => 'DETAIL PESANAN',
+                        'description' => 'Header untuk bagian detail pesanan (plain text email).',
                     ],
                 ];
             }

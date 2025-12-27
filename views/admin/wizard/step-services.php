@@ -203,7 +203,7 @@ foreach ($courier_list as $courier) {
     
     <div class="aw-wizard-actions">
         <button type="submit" class="aw-button aw-button-primary aw-button-hero" <?php echo empty($services_by_courier) ? 'disabled' : ''; ?>>
-            <?php esc_html_e('Selesai & Aktifkan', 'agenwebsite-shipping'); ?>
+            <?php esc_html_e('Lanjutkan', 'agenwebsite-shipping'); ?>
         </button>
     </div>
     
