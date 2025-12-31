@@ -71,8 +71,8 @@ if (!class_exists('AWShipping_Settings')) :
                 wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.21', true);
 
                 // Enqueue custom Kiriman (Fulfillment) styles
-                // Default to 'fulfillment' when no tab specified (matches default tab in submenu_page_callback)
-                $current_tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'fulfillment';
+                // Default to 'general' when no tab specified (matches default tab in submenu_page_callback)
+                $current_tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'general';
                 $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
                 if (in_array($current_tab, $fulfillment_tabs)) {
                     wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), '2.3.0', 'all');
@@ -219,7 +219,7 @@ if (!class_exists('AWShipping_Settings')) :
                         $license_validation = aw_shipping_validate_get_license();
                         $is_free_license = empty($license_validation) ||
                             (is_array($license_validation) &&
-                            (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
+                                (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
 
                         if ($is_free_license) {
                             // Force flat display mode for free users
@@ -269,7 +269,7 @@ if (!class_exists('AWShipping_Settings')) :
                 }
             }
 
-            $tab = (!empty($_GET['tab']) ? $_GET['tab'] : 'fulfillment');
+            $tab = (!empty($_GET['tab']) ? $_GET['tab'] : 'general');
             $plugin_data = get_plugin_data(aw_shipping_plugin_file());
             $data = aw_shipping_options();
             $license_code = aw_shipping_validate_get_license();
@@ -360,12 +360,12 @@ if (!class_exists('AWShipping_Settings')) :
                             <img alt="AgenWebsite" id="logo"
                                  src="<?php echo aw_shipping_plugin_url(); ?>/assets/images/logo.png"></a>
                     </div>
-            
+
 
                     <?php if (!empty($license_code)) : ?>
                         <div id="agenwebsite-status" style="display:block;">
                             <table class="woocommerce_agenwebsite_status_table widefat is-large-screen"
-                                    id="wc_agenwebsite_status" cellspacing="0">
+                                   id="wc_agenwebsite_status" cellspacing="0">
                                 <thead>
                                 <tr>
                                     <th colspan="3">
@@ -433,18 +433,18 @@ if (!class_exists('AWShipping_Settings')) :
                         $main_section = 'fulfillment';
                     }
                     ?>
-                    
+
                     <!-- Top Navigation Bar -->
                     <div class="aw-top-nav">
-                        <a class="aw-top-nav-item <?php echo($main_section == 'fulfillment' ? 'active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
-                            <span class="dashicons dashicons-store"></span>
-                            Generate Resi
-                        </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'settings' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
                             <span class="dashicons dashicons-admin-settings"></span>
                             Pengaturan
+                        </a>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'fulfillment' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
+                            <span class="dashicons dashicons-store"></span>
+                            Generate Resi
                         </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'custom_tarif' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
@@ -461,8 +461,8 @@ if (!class_exists('AWShipping_Settings')) :
                             <span class="dashicons dashicons-admin-tools"></span>
                             Diagnostic
                         </a>
-                        <a class="aw-top-nav-item" 
-                           href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" 
+                        <a class="aw-top-nav-item"
+                           href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping"
                            target="_blank">
                             <span class="dashicons dashicons-sos"></span>
                             Dukungan
@@ -472,135 +472,135 @@ if (!class_exists('AWShipping_Settings')) :
 
                     <div class="agenwebsite-shipping-settings">
                         <?php if ($main_section == 'settings') : ?>
-                        <div class="aw-settings-container">
-                            <!-- Left Sidebar Navigation -->
-                            <div class="aw-sidebar">
-                                <?php
-                                // Determine if PRO badges should be shown
-                                $license_validation = aw_shipping_validate_get_license();
-                                $show_pro_badge = empty($license_validation) ||
-                                                 (is_array($license_validation) &&
-                                                  (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
-                                ?>
-                                <ul class="aw-sidebar-menu">
-                                    <li class="<?php echo($tab == 'general' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-truck"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">DOMESTIC</span>
-                                                <span class="aw-menu-desc">Konfigurasi pengiriman lokal</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'international' ? 'active' : ''); ?> premium-item">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-globe"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INTERNATIONAL<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Opsi pengiriman global</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'instant' ? 'active' : ''); ?> premium-item">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-bolt"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INSTANT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Pengiriman hari yang sama</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'insurance' ? 'active' : ''); ?> premium-item">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=insurance'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-shield-alt"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">ASURANSI<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Lindungi pengiriman</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'check_ongkir' ? 'active' : ''); ?> premium-item">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=check_ongkir'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-calculator"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">CEK ONGKIR TAB<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Kalkulator ongkir</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'tracking' ? 'active' : ''); ?> premium-item">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-map-marker-alt"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">TRACKING<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Lacak paket</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'customize_checkout' ? 'active' : ''); ?> premium-item">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=customize_checkout'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-palette"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">CUSTOMIZE CHECKOUT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Tampilan checkout</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'language' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=language'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-language"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">UBAH BAHASA</span>
-                                                <span class="aw-menu-desc">Kustomisasi teks frontend</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                </ul>
+                            <div class="aw-settings-container">
+                                <!-- Left Sidebar Navigation -->
+                                <div class="aw-sidebar">
+                                    <?php
+                                    // Determine if PRO badges should be shown
+                                    $license_validation = aw_shipping_validate_get_license();
+                                    $show_pro_badge = empty($license_validation) ||
+                                        (is_array($license_validation) &&
+                                            (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
+                                    ?>
+                                    <ul class="aw-sidebar-menu">
+                                        <li class="<?php echo($tab == 'general' ? 'active' : ''); ?>">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-truck"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">DOMESTIC</span>
+                                                    <span class="aw-menu-desc">Konfigurasi pengiriman lokal</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'international' ? 'active' : ''); ?> premium-item">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-globe"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">INTERNATIONAL<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                    <span class="aw-menu-desc">Opsi pengiriman global</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'instant' ? 'active' : ''); ?> premium-item">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-bolt"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">INSTANT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                    <span class="aw-menu-desc">Pengiriman hari yang sama</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'insurance' ? 'active' : ''); ?> premium-item">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=insurance'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-shield-alt"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">ASURANSI<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                    <span class="aw-menu-desc">Lindungi pengiriman</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'check_ongkir' ? 'active' : ''); ?> premium-item">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=check_ongkir'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-calculator"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">CEK ONGKIR TAB<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                    <span class="aw-menu-desc">Kalkulator ongkir</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'tracking' ? 'active' : ''); ?> premium-item">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-map-marker-alt"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">TRACKING<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                    <span class="aw-menu-desc">Lacak paket</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'customize_checkout' ? 'active' : ''); ?> premium-item">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=customize_checkout'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-palette"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">CUSTOMIZE CHECKOUT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                    <span class="aw-menu-desc">Tampilan checkout</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'language' ? 'active' : ''); ?>">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=language'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-language"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">UBAH BAHASA</span>
+                                                    <span class="aw-menu-desc">Kustomisasi teks frontend</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <!-- Main Content Area -->
+                                <div class="aw-content-area">
+                                    <?php
+                                    if ($tab === 'general') :
+                                        $options = $this->get_general_options('general');
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                    elseif ($tab === 'customize_checkout') :
+                                        $options = $this->get_general_options('customize_checkout');
+                                        $is_premium = true;
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-customize-checkout.php';
+                                    elseif ($tab === 'license') :
+                                        $options = $this->get_general_options('license');
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
+                                    elseif ($tab === 'instant') :
+                                        $options = $this->get_general_options('instant');
+                                        $is_premium = true;
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                    elseif ($tab === 'international') :
+                                        $options = $this->get_general_options('international');
+                                        $is_premium = true;
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                    elseif ($tab === 'insurance') :
+                                        $options = $this->get_general_options('insurance');
+                                        $is_premium = true;
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                    elseif ($tab === 'check_ongkir') :
+                                        $options = $this->get_general_options('check_ongkir');
+                                        $is_premium = true;
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                    elseif ($tab === 'tracking') :
+                                        $options = $this->get_general_options('tracking');
+                                        $is_premium = true;
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                    elseif ($tab === 'language') :
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-language.php';
+                                    endif;
+                                    ?>
+                                </div>
                             </div>
-                            
-                            <!-- Main Content Area -->
-                            <div class="aw-content-area">
-                                <?php
-                                if ($tab === 'general') :
-                                    $options = $this->get_general_options('general');
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'customize_checkout') :
-                                    $options = $this->get_general_options('customize_checkout');
-                                    $is_premium = true;
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-customize-checkout.php';
-                                elseif ($tab === 'license') :
-                                    $options = $this->get_general_options('license');
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
-                                elseif ($tab === 'instant') :
-                                    $options = $this->get_general_options('instant');
-                                    $is_premium = true;
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'international') :
-                                    $options = $this->get_general_options('international');
-                                    $is_premium = true;
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'insurance') :
-                                    $options = $this->get_general_options('insurance');
-                                    $is_premium = true;
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'check_ongkir') :
-                                    $options = $this->get_general_options('check_ongkir');
-                                    $is_premium = true;
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'tracking') :
-                                    $options = $this->get_general_options('tracking');
-                                    $is_premium = true;
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'language') :
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-language.php';
-                                endif;
-                                ?>
-                            </div>
-                        </div>
                         <?php elseif ($tab === 'custom_tarif') : ?>
-                            <?php 
+                            <?php
                             $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php'; 
+                            require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php';
                             ?>
                         <?php elseif ($tab === 'subsidi_ongkir') : ?>
                             <?php
@@ -608,64 +608,64 @@ if (!class_exists('AWShipping_Settings')) :
                             require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php';
                             ?>
                         <?php elseif ($main_section === 'fulfillment') : ?>
-                        <div class="aw-settings-container">
-                            <!-- Left Sidebar Navigation for Fulfillment -->
-                            <div class="aw-sidebar">
-                                <ul class="aw-sidebar-menu">
-                                    <li class="<?php echo($tab == 'fulfillment' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-tachometer-alt"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">DASHBOARD</span>
-                                                <span class="aw-menu-desc">Ringkasan & konfigurasi</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'fulfillment_shipper' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_shipper'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-store"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INFORMASI PENGIRIM</span>
-                                                <span class="aw-menu-desc">Data pengirim</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'fulfillment_deduction' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_deduction'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-chart-line"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">RIWAYAT SALDO</span>
-                                                <span class="aw-menu-desc">History saldo</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                    <li class="<?php echo($tab == 'fulfillment_logs' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_logs'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-file-alt"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">LOG API</span>
-                                                <span class="aw-menu-desc">Log API fulfillment</span>
-                                            </div>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
+                            <div class="aw-settings-container">
+                                <!-- Left Sidebar Navigation for Fulfillment -->
+                                <div class="aw-sidebar">
+                                    <ul class="aw-sidebar-menu">
+                                        <li class="<?php echo($tab == 'fulfillment' ? 'active' : ''); ?>">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-tachometer-alt"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">DASHBOARD</span>
+                                                    <span class="aw-menu-desc">Ringkasan & konfigurasi</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'fulfillment_shipper' ? 'active' : ''); ?>">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_shipper'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-store"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">INFORMASI PENGIRIM</span>
+                                                    <span class="aw-menu-desc">Data pengirim</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'fulfillment_deduction' ? 'active' : ''); ?>">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_deduction'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-chart-line"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">RIWAYAT SALDO</span>
+                                                    <span class="aw-menu-desc">History saldo</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                        <li class="<?php echo($tab == 'fulfillment_logs' ? 'active' : ''); ?>">
+                                            <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_logs'); ?>">
+                                                <span class="aw-menu-icon"><i class="fas fa-file-alt"></i></span>
+                                                <div class="aw-menu-content">
+                                                    <span class="aw-menu-title">LOG API</span>
+                                                    <span class="aw-menu-desc">Log API fulfillment</span>
+                                                </div>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
 
-                            <!-- Main Content Area -->
-                            <div class="aw-content-area">
-                                <?php
-                                if ($tab === 'fulfillment') :
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment.php';
-                                elseif ($tab === 'fulfillment_shipper') :
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-shipper.php';
-                                elseif ($tab === 'fulfillment_deduction') :
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-deduction.php';
-                                elseif ($tab === 'fulfillment_logs') :
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-logs.php';
-                                endif;
-                                ?>
+                                <!-- Main Content Area -->
+                                <div class="aw-content-area">
+                                    <?php
+                                    if ($tab === 'fulfillment') :
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment.php';
+                                    elseif ($tab === 'fulfillment_shipper') :
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-shipper.php';
+                                    elseif ($tab === 'fulfillment_deduction') :
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-deduction.php';
+                                    elseif ($tab === 'fulfillment_logs') :
+                                        require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-logs.php';
+                                    endif;
+                                    ?>
+                                </div>
                             </div>
-                        </div>
                         <?php elseif ($tab === 'diagnostic') : ?>
                             <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-diagnostic.php'; ?>
                         <?php endif; ?>
@@ -779,7 +779,7 @@ if (!class_exists('AWShipping_Settings')) :
                     </div>
                 </div>
             </div>
-            
+
             <?php
         }
 

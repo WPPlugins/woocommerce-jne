@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend, cod
 Requires at least: 6.0
 Tested up to: 6.8.3
-Stable tag: 9.2.1
+Stable tag: 9.2.3
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
