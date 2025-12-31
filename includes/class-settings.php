@@ -34,6 +34,8 @@ if (!class_exists('AWShipping_Settings')) :
             add_action('init', array($this, 'default_setting'));
             // Redirect WC shipping method section to plugin settings page
             add_action('admin_init', array($this, 'maybe_redirect_wc_settings'));
+            // AJAX handlers for diagnostic tab
+            add_action('wp_ajax_agenwebsite_shipping_toggle_feature', array($this, 'ajax_toggle_feature'));
         }
 
         /**
@@ -69,7 +71,8 @@ if (!class_exists('AWShipping_Settings')) :
                 wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.21', true);
 
                 // Enqueue custom Kiriman (Fulfillment) styles
-                $current_tab = isset($_GET['tab']) ? sanitize_text_field($_GET['tab']) : '';
+                // Default to 'fulfillment' when no tab specified (matches default tab in submenu_page_callback)
+                $current_tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'fulfillment';
                 $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
                 if (in_array($current_tab, $fulfillment_tabs)) {
                     wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), '2.3.0', 'all');
@@ -266,7 +269,7 @@ if (!class_exists('AWShipping_Settings')) :
                 }
             }
 
-            $tab = (!empty($_GET['tab']) ? $_GET['tab'] : 'general');
+            $tab = (!empty($_GET['tab']) ? $_GET['tab'] : 'fulfillment');
             $plugin_data = get_plugin_data(aw_shipping_plugin_file());
             $data = aw_shipping_options();
             $license_code = aw_shipping_validate_get_license();
@@ -433,15 +436,15 @@ if (!class_exists('AWShipping_Settings')) :
                     
                     <!-- Top Navigation Bar -->
                     <div class="aw-top-nav">
-                        <a class="aw-top-nav-item <?php echo($main_section == 'settings' ? 'active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
-                            <span class="dashicons dashicons-admin-settings"></span>
-                            Pengaturan
-                        </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'fulfillment' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
                             <span class="dashicons dashicons-store"></span>
                             Generate Resi
+                        </a>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'settings' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
+                            <span class="dashicons dashicons-admin-settings"></span>
+                            Pengaturan
                         </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'custom_tarif' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
@@ -1570,6 +1573,52 @@ if (!class_exists('AWShipping_Settings')) :
             }
 
             return $options;
+        }
+
+        /**
+         * AJAX handler for toggling features
+         *
+         * @since 2.3.0
+         */
+        public function ajax_toggle_feature()
+        {
+            // Verify nonce
+            if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'aw_diagnostic_nonce')) {
+                wp_send_json_error(array('message' => 'Verifikasi keamanan gagal.'));
+            }
+
+            // Check capabilities
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(array('message' => 'Anda tidak memiliki izin untuk melakukan aksi ini.'));
+            }
+
+            $feature = isset($_POST['feature']) ? sanitize_key($_POST['feature']) : '';
+            $enabled = isset($_POST['enabled']) && $_POST['enabled'] == '1';
+
+            // List of allowed features to toggle
+            $allowed_features = array(
+                'enable_order_list_fulfillment',
+            );
+
+            if (!in_array($feature, $allowed_features)) {
+                wp_send_json_error(array('message' => 'Fitur tidak valid.'));
+            }
+
+            // Get current settings
+            $settings = get_option($this->opt_setting_key, array());
+
+            // Update the feature setting
+            $settings[$feature] = $enabled;
+
+            // Save settings
+            update_option($this->opt_setting_key, $settings);
+
+            wp_send_json_success(array(
+                'message' => $enabled
+                    ? 'Fitur berhasil diaktifkan.'
+                    : 'Fitur berhasil dinonaktifkan.',
+                'enabled' => $enabled,
+            ));
         }
     }
 

@@ -11,6 +11,10 @@ if (!defined('ABSPATH')) {
 
 global $wpdb;
 
+// Get current settings for feature toggles
+$settings = get_option('aw_shipping_settings', array());
+$enable_order_list_fulfillment = isset($settings['enable_order_list_fulfillment']) ? $settings['enable_order_list_fulfillment'] : true;
+
 // Table names
 $custom_tariffs_table = $wpdb->prefix . 'awshipping_custom_tariffs';
 $subsidies_table = $wpdb->prefix . 'awshipping_shipping_subsidies';
@@ -65,6 +69,52 @@ $service_caches = [
             Diagnostic Tools
         </h2>
         <p class="description">Periksa status database plugin dan lakukan perbaikan jika diperlukan.</p>
+    </div>
+
+    <!-- Feature Toggles Section -->
+    <div class="aw-diagnostic-section">
+        <h3>
+            <span class="dashicons dashicons-admin-settings"></span>
+            Fitur Toggle
+        </h3>
+        <p class="description" style="margin-bottom: 15px;">
+            Aktifkan atau nonaktifkan fitur tertentu pada plugin.
+        </p>
+
+        <table class="wp-list-table widefat fixed striped">
+            <thead>
+                <tr>
+                    <th width="40%">Fitur</th>
+                    <th width="40%">Deskripsi</th>
+                    <th width="20%">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <strong>Tombol Fulfillment di List Order</strong>
+                    </td>
+                    <td>
+                        <p class="description" style="margin: 0;">
+                            Menampilkan kolom "Fulfillment" dan tombol "Create AWB" pada halaman daftar pesanan WooCommerce.
+                        </p>
+                    </td>
+                    <td>
+                        <label class="aw-toggle-switch">
+                            <input type="checkbox"
+                                   id="aw-toggle-order-list-fulfillment"
+                                   class="aw-feature-toggle"
+                                   data-feature="enable_order_list_fulfillment"
+                                   <?php checked($enable_order_list_fulfillment, true); ?>>
+                            <span class="aw-toggle-slider"></span>
+                        </label>
+                        <span class="aw-toggle-status" id="aw-toggle-status-order-list-fulfillment">
+                            <?php echo $enable_order_list_fulfillment ? 'Aktif' : 'Nonaktif'; ?>
+                        </span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
     <!-- Database Tables Status -->
@@ -308,6 +358,68 @@ $service_caches = [
     </div>
 </div>
 
+<style type="text/css">
+/* Toggle Switch Styles */
+.aw-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
+    vertical-align: middle;
+}
+
+.aw-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.aw-toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: .3s;
+    border-radius: 26px;
+}
+
+.aw-toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    border-radius: 50%;
+}
+
+.aw-toggle-switch input:checked + .aw-toggle-slider {
+    background-color: #2271b1;
+}
+
+.aw-toggle-switch input:checked + .aw-toggle-slider:before {
+    transform: translateX(24px);
+}
+
+.aw-toggle-switch input:disabled + .aw-toggle-slider {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.aw-toggle-status {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 12px;
+    color: #50575e;
+    vertical-align: middle;
+}
+</style>
+
 <script type="text/javascript">
 jQuery(function($) {
     function showTemporaryMessage(message, type) {
@@ -435,6 +547,45 @@ jQuery(function($) {
                 showTemporaryMessage('Terjadi kesalahan saat menghubungi server', 'error');
                 $button.prop('disabled', false);
                 $button.find('.dashicons').removeClass('aw-spin');
+            }
+        });
+    });
+
+    // Feature toggle handler
+    $('.aw-feature-toggle').on('change', function() {
+        var $toggle = $(this);
+        var feature = $toggle.data('feature');
+        var enabled = $toggle.is(':checked');
+        var $statusText = $('#aw-toggle-status-' + feature.replace('enable_', ''));
+
+        $toggle.prop('disabled', true);
+
+        $.ajax({
+            url: ajaxurl,
+            type: 'POST',
+            data: {
+                action: 'agenwebsite_shipping_toggle_feature',
+                feature: feature,
+                enabled: enabled ? 1 : 0,
+                nonce: '<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>'
+            },
+            success: function(response) {
+                if (response.success) {
+                    $statusText.text(enabled ? 'Aktif' : 'Nonaktif');
+                    showTemporaryMessage(response.data.message, 'success');
+                } else {
+                    // Revert toggle
+                    $toggle.prop('checked', !enabled);
+                    showTemporaryMessage(response.data.message || 'Terjadi kesalahan', 'error');
+                }
+            },
+            error: function() {
+                // Revert toggle
+                $toggle.prop('checked', !enabled);
+                showTemporaryMessage('Terjadi kesalahan saat menghubungi server', 'error');
+            },
+            complete: function() {
+                $toggle.prop('disabled', false);
             }
         });
     });

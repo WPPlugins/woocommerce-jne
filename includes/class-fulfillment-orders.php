@@ -46,6 +46,15 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
          */
         public function __construct()
         {
+            // Check if feature is enabled (default to true for backwards compatibility)
+            $settings = get_option('aw_shipping_settings', array());
+            $is_enabled = isset($settings['enable_order_list_fulfillment']) ? $settings['enable_order_list_fulfillment'] : true;
+
+            // Only add hooks if feature is enabled
+            if (!$is_enabled) {
+                return;
+            }
+
             // Add custom column to orders list (HPOS compatible)
             add_filter('manage_woocommerce_page_wc-orders_columns', array($this, 'add_shipment_column'), 20);
             add_action('manage_woocommerce_page_wc-orders_custom_column', array($this, 'render_shipment_column'), 10, 2);

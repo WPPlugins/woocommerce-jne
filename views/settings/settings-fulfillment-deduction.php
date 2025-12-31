@@ -163,6 +163,12 @@ if ($analysis_status !== 'approved') :
     border: 1px solid #bbf7d0;
 }
 
+.aw-badge-reward {
+    background: #fefce8;
+    color: #ca8a04;
+    border: 1px solid #fde047;
+}
+
 /* Total amount styling */
 .aw-total-deduction {
     color: #dc2626;
@@ -234,7 +240,10 @@ jQuery(document).ready(function($) {
                         var typeBadge = '';
                         var totalClass = item.is_credit ? 'aw-total-credit' : 'aw-total-deduction';
 
-                        if (item.transaction_type === 'payment_credit') {
+                        // Determine badge based on transaction type
+                        if (item.transaction_type === 'gamification_reward') {
+                            typeBadge = '<span class="aw-type-badge aw-badge-reward">Reward Misi</span>';
+                        } else if (item.transaction_type === 'payment_credit') {
                             typeBadge = '<span class="aw-type-badge aw-badge-credit" title="' + (item.refund_reason || '') + '">Pengembalian</span>';
                         } else if (item.transaction_type === 'refund') {
                             typeBadge = '<span class="aw-type-badge aw-badge-refund" title="' + (item.refund_reason || '') + '">Refund</span>';
@@ -242,10 +251,13 @@ jQuery(document).ready(function($) {
                             typeBadge = '<span class="aw-type-badge aw-badge-deduction">Pemotongan</span>';
                         }
 
+                        // Use display_reference for gamification (shows task title), otherwise order_id
+                        var displayRef = item.display_reference || item.order_id || '-';
+
                         html += '<tr class="' + rowClass + '">';
                         html += '<td>' + (item.formatted_date || '-') + '</td>';
                         html += '<td>' + typeBadge + '</td>';
-                        html += '<td><code>' + (item.order_id || '-') + '</code></td>';
+                        html += '<td><code>' + displayRef + '</code></td>';
                         html += '<td><code>' + (item.airwaybill || '-') + '</code></td>';
                         html += '<td>' + (item.courier || '-') + '</td>';
                         html += '<td>' + (item.formatted_shipping || '-') + '</td>';

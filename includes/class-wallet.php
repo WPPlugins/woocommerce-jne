@@ -44,6 +44,9 @@ if (!class_exists('AWShipping_Wallet')) :
             add_action('wp_ajax_aw_shipping_get_api_logs', array($this, 'ajax_get_api_logs'));
             add_action('wp_ajax_aw_shipping_get_api_log_detail', array($this, 'ajax_get_api_log_detail'));
             add_action('wp_ajax_aw_shipping_clear_api_logs', array($this, 'ajax_clear_api_logs'));
+
+            // Gamification handlers
+            add_action('wp_ajax_aw_shipping_get_gamification_tasks', array($this, 'ajax_get_gamification_tasks'));
         }
 
         /**
@@ -68,6 +71,7 @@ if (!class_exists('AWShipping_Wallet')) :
             '/payment/balance',
             '/payment/topup/history',
             '/payment/deduction/history',
+            '/v2/gamification/tasks',
         );
 
         /**
@@ -636,7 +640,9 @@ if (!class_exists('AWShipping_Wallet')) :
                 // Format transactions for frontend - only necessary fields
                 foreach ($raw_transactions as $tx) {
                     $transaction_type = $tx['transaction_type'] ?? 'deduction';
-                    $is_credit = in_array($transaction_type, array('payment_credit', 'refund'));
+
+                    // Credit types include: payment_credit, refund, gamification_reward
+                    $is_credit = in_array($transaction_type, array('payment_credit', 'refund', 'gamification_reward'));
                     $total_amount = $tx['total_amount'] ?? 0;
 
                     // Format total with sign based on transaction type
@@ -644,8 +650,27 @@ if (!class_exists('AWShipping_Wallet')) :
                         ? '+Rp ' . number_format($total_amount, 0, ',', '.')
                         : '-Rp ' . number_format($total_amount, 0, ',', '.');
 
+                    // Get display label for transaction type
+                    $type_labels = array(
+                        'deduction' => 'Pemotongan',
+                        'payment_credit' => 'Kredit Pembayaran',
+                        'refund' => 'Refund',
+                        'gamification_reward' => 'Reward Misi',
+                        'adjustment' => 'Penyesuaian',
+                    );
+                    $type_label = isset($type_labels[$transaction_type]) ? $type_labels[$transaction_type] : ucfirst(str_replace('_', ' ', $transaction_type));
+
+                    // For gamification rewards, use task title from metadata if available
+                    $order_id = $tx['order_id'] ?? '';
+                    $display_reference = $order_id;
+                    if ($transaction_type === 'gamification_reward') {
+                        $task_title = isset($tx['metadata']['task_title']) ? $tx['metadata']['task_title'] : '';
+                        $display_reference = $task_title ? $task_title : $order_id;
+                    }
+
                     $transactions[] = array(
-                        'order_id' => $tx['order_id'] ?? '',
+                        'order_id' => $order_id,
+                        'display_reference' => $display_reference,
                         'courier' => $tx['metadata']['courier'] ?? '-',
                         'airwaybill' => $tx['metadata']['airwaybill'] ?? '-',
                         'shipping_cost' => $tx['shipping_cost'] ?? 0,
@@ -656,6 +681,7 @@ if (!class_exists('AWShipping_Wallet')) :
                         'formatted_total' => $formatted_total,
                         'formatted_date' => isset($tx['createdAt']) ? (new DateTime($tx['createdAt']))->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d M Y H:i') : '-',
                         'transaction_type' => $transaction_type,
+                        'type_label' => $type_label,
                         'is_credit' => $is_credit,
                         'refund_reason' => $tx['refund_reason'] ?? '',
                     );
@@ -779,6 +805,56 @@ if (!class_exists('AWShipping_Wallet')) :
                 wp_send_json_success(array('message' => 'Semua log API berhasil dihapus'));
             } else {
                 wp_send_json_error(array('message' => 'Gagal menghapus log'));
+            }
+        }
+
+        /**
+         * AJAX: Get gamification tasks
+         *
+         * API returns tasks with completion status already set per email.
+         * 1 email = 1 gamification claim (regardless of how many licenses user has)
+         *
+         * @return void
+         * @since 2.3.0
+         */
+        public function ajax_get_gamification_tasks()
+        {
+            check_ajax_referer('aw_shipping_nonce', '_wpnonce');
+
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(array('message' => 'Unauthorized'));
+            }
+
+            $license_data = $this->get_license_data();
+
+            $response = $this->api_request('/gamification/tasks', array(
+                'email' => $license_data['email'],
+                'domain' => parse_url(get_site_url(), PHP_URL_HOST),
+            ));
+
+            if ($response['status'] === 'success') {
+                // API returns data as array of tasks directly
+                // Each task already has 'completed' and 'completed_at' fields set by API
+                $tasks = $response['data'] ?? array();
+
+                // Count completed tasks
+                $completed_count = 0;
+                foreach ($tasks as $task) {
+                    if (!empty($task['completed'])) {
+                        $completed_count++;
+                    }
+                }
+
+                wp_send_json_success(array(
+                    'tasks' => $tasks,
+                    'completed_count' => $completed_count,
+                    'total_count' => count($tasks),
+                ));
+            } else {
+                // Return error but frontend will show static fallback
+                wp_send_json_error(array(
+                    'message' => $response['message'] ?? 'Gagal memuat misi',
+                ));
             }
         }
     }

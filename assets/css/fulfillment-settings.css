@@ -188,6 +188,7 @@
     transition: var(--kiriman-transition);
     display: flex;
     flex-direction: column;
+    margin-bottom: 20px;
 }
 
 .aw-fulfillment-card:hover {
