@@ -186,18 +186,11 @@ if (!class_exists('AWShipping_AWB_Callback')):
                 ), 404);
             }
 
-            // Check current tracking
+            // Check current tracking and log if replacing
             $current_tracking = $wc_order->get_meta($this->meta_keys['tracking_number'], true);
 
-            // Check if order already has a different AWB
             if (!empty($current_tracking) && $current_tracking !== $airwaybill) {
-                $this->log_callback('Order has different AWB: ' . $current_tracking, $request, false);
-                return new WP_REST_Response(array(
-                    'success' => false,
-                    'message' => __('Order already has a different tracking number', 'agenwebsite-shipping'),
-                    'order_id' => $order_id,
-                    'existing_awb' => $current_tracking,
-                ), 409);
+                $this->log_callback('Replacing existing AWB: ' . $current_tracking . ' with new AWB: ' . $airwaybill, $request, null);
             }
 
             // Update order with AWB

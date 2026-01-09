@@ -109,12 +109,13 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
 
             $body['license'] = $license_data['code'];
             $body['product'] = $this->product;
+            $body['version'] = AW_SHIPPING_VERSION;
 
             $args = array(
                 'timeout' => 500,
                 'headers' => array(
                     'Content-Type' => 'application/json',
-                    'User-Agent' => sprintf('AgenWebsite;%s;%s', parse_url(get_site_url(), PHP_URL_HOST), '2.2.0'),
+                    'User-Agent' => sprintf('AgenWebsite;%s;%s', parse_url(get_site_url(), PHP_URL_HOST), AW_SHIPPING_VERSION),
                 ),
                 'body' => json_encode($body),
             );
@@ -1246,7 +1247,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 $total_value += $item->get_total();
 
                 $product = $item->get_product();
-                $weight = ($product && $product->get_weight()) ? floatval($product->get_weight()) : 1;
+                $weight = ($product && $product->get_weight()) ? $this->to_kg($product->get_weight()) : 1;
                 $total_weight += $weight * $qty;
 
                 // Get product dimensions with fallbacks
