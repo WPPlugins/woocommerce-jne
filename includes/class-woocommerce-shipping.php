@@ -13,6 +13,14 @@ if (!defined('ABSPATH')) {
 class AWShipping_Main extends WC_Shipping_Method
 {
     /**
+     * Static flag to ensure order tracker hook is only registered once
+     *
+     * @var bool
+     * @since 2.3.5
+     */
+    private static $order_tracker_initialized = false;
+
+    /**
      * Constructor
      *
      * @access public
@@ -28,6 +36,7 @@ class AWShipping_Main extends WC_Shipping_Method
         $this->method_description = __('Plugin AgenWebsite Shipping mengintegrasikan ongkos kirim dengan total belanja pelanggan Anda.', 'agenwebsite-shipping');
 
         $this->init();
+        $this->init_order_placement();
     }
 
     /**
@@ -35,6 +44,137 @@ class AWShipping_Main extends WC_Shipping_Method
      */
     public function init()
     {
+    }
+
+    /**
+     * Initialize order tracker (only once)
+     *
+     * @return void
+     * @since 2.3.5
+     */
+    private function init_order_placement()
+    {
+        if (self::$order_tracker_initialized) {
+            return;
+        }
+
+        add_action('woocommerce_checkout_order_processed', [$this, 'order_validation'], 10, 3);
+        self::$order_tracker_initialized = true;
+    }
+
+    /**
+     * Track order placement when using AgenWebsite shipping
+     *
+     * @param int $order_id Order ID
+     * @param array $posted_data Posted data from checkout
+     * @param WC_Order $order Order object
+     * @return void
+     * @since 2.3.5
+     */
+    public function order_validation($order_id, $posted_data, $order)
+    {
+        // Check if order uses AgenWebsite shipping
+        $shipping_methods = $order->get_shipping_methods();
+        $uses_aw_shipping = false;
+        $selected_courier = '';
+
+        foreach ($shipping_methods as $method) {
+            $method_id = $method->get_method_id();
+            if (in_array($method_id, ['agenwebsite_shipping', 'agenwebsite_shipping_zone'])) {
+                $uses_aw_shipping = true;
+                // Get courier from method meta
+                $meta_data = $method->get_meta_data();
+                foreach ($meta_data as $meta) {
+                    $data = $meta->get_data();
+                    if (isset($data['key']) && $data['key'] === 'courier') {
+                        $selected_courier = $data['value'] ?? '';
+                        break;
+                    }
+                }
+                break;
+            }
+        }
+
+        if (!$uses_aw_shipping) {
+            return;
+        }
+
+        // Send tracking event (fire-and-forget)
+        $this->send_order_event($order, $selected_courier);
+    }
+
+    /**
+     * Send order event to API
+     *
+     * @param WC_Order $order Order object
+     * @param string $courier Selected courier
+     * @return void
+     * @since 2.3.5
+     */
+    private function send_order_event($order, $courier = '')
+    {
+        $license = aw_shipping_license();
+
+        // Skip if no license
+        if (empty($license)) {
+            return;
+        }
+
+        // Get shipping destination from order
+        $country = $order->get_shipping_country();
+        $state = $order->get_shipping_state();
+        $city_field = $order->get_shipping_city();
+        $zipcode = $order->get_shipping_postcode();
+
+        // Parse city and district (same format as calculate_shipping)
+        $explode_field_city = explode(', ', $city_field);
+        $city = $explode_field_city[0] ?? '';
+        $district = $explode_field_city[1] ?? '';
+
+        // Calculate total weight from order items
+        $total_weight = 0;
+        foreach ($order->get_items() as $item) {
+            $product = $item->get_product();
+            if ($product) {
+                $item_weight = (float) $product->get_weight();
+                $quantity = $item->get_quantity();
+                $total_weight += $item_weight * $quantity;
+            }
+        }
+
+        // Convert weight to grams if needed (same as aw_shipping_calculate_weight)
+        $options = aw_shipping_options();
+        $weight_unit = get_option('woocommerce_weight_unit', 'kg');
+        if ($weight_unit === 'kg') {
+            $total_weight = $total_weight * 1000; // Convert to grams
+        }
+
+        // Apply default weight if zero
+        if ($total_weight <= 0) {
+            $default_weight = $options['default_weight'] ?? 1000;
+            $total_weight = (float) $default_weight;
+        }
+
+        // Request body with actual destination data
+        $body = [
+            'license' => $license,
+            'product' => 'agenwebsite-shipping',
+            'event_source' => 'order_placed',
+            'country' => $country,
+            'province' => $state,
+            'city' => $city,
+            'district' => $district,
+            'zipcode' => $zipcode,
+            'weight' => $total_weight,
+            'courier' => $courier,
+        ];
+
+        // Fire-and-forget with short timeout
+        wp_remote_post(AW_SHIPPING_API_URL . '/shipping/price', [
+            'timeout' => 1,
+            'blocking' => false,
+            'body' => $body
+        ]);
     }
 
     public function calculate_shipping($package = array())
