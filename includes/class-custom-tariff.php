@@ -71,8 +71,14 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
                 if (!empty($result['district']) && $this->is_json($result['district'])) {
                     $result['district'] = json_decode($result['district'], true);
                 }
+                // Decode products if it's JSON
+                if (!empty($result['products']) && $this->is_json($result['products'])) {
+                    $result['products'] = json_decode($result['products'], true);
+                } else {
+                    $result['products'] = array();
+                }
             }
-            
+
             return $results;
         }
 
@@ -86,20 +92,26 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
         public function get_tariff($id)
         {
             global $wpdb;
-            
+
             $tariff = $wpdb->get_row(
                 $wpdb->prepare("SELECT * FROM {$this->table_name} WHERE id = %d", $id),
                 ARRAY_A
             );
-            
+
             if ($tariff) {
                 $tariff['shipping_cost'] = json_decode($tariff['shipping_cost'], true);
                 // Decode district if it's JSON
                 if (!empty($tariff['district']) && $this->is_json($tariff['district'])) {
                     $tariff['district'] = json_decode($tariff['district'], true);
                 }
+                // Decode products if it's JSON
+                if (!empty($tariff['products']) && $this->is_json($tariff['products'])) {
+                    $tariff['products'] = json_decode($tariff['products'], true);
+                } else {
+                    $tariff['products'] = array();
+                }
             }
-            
+
             return $tariff;
         }
 
@@ -109,13 +121,14 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
          * @param string $province Province code (e.g., 'BB') or full name
          * @param string $city
          * @param string $district
+         * @param array $cart_product_ids Product IDs in the cart (for product-specific tariffs)
          * @return array|null
          * @since 2.2.0
          */
-        public function get_tariff_by_destination($province, $city = '', $district = '')
+        public function get_tariff_by_destination($province, $city = '', $district = '', $cart_product_ids = array())
         {
             global $wpdb;
-            
+
             // Convert province ID to full name if needed
             $province_name = $province;
             if (!empty($province) && strlen($province) <= 3) {
@@ -125,48 +138,69 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
                     $province_name = $provinces[$province];
                 }
             }
-            
+
             // Simple WHERE conditions
             $where = array("status = 1");
-            
+
             // Province check: exact match or empty (applies to all)
             if (!empty($province_name)) {
                 $where[] = $wpdb->prepare("(province = %s OR province = '' OR province IS NULL)", $province_name);
             }
-            
+
             // City check: exact match or empty (applies to all)
             if (!empty($city)) {
                 $where[] = $wpdb->prepare("(city = %s OR city = '' OR city IS NULL)", $city);
             }
-            
+
             // District check: in JSON array or empty (applies to all)
             if (!empty($district)) {
                 $where[] = $wpdb->prepare("(district LIKE %s OR district = '' OR district IS NULL OR district = '[]')", '%"' . $district . '"%');
             }
-            
+
             $where_clause = 'WHERE ' . implode(' AND ', $where);
-            
-            // Order by specificity: more specific fields first
-            $sql = "SELECT * FROM {$this->table_name} 
+
+            // Order by specificity: more specific fields first, also prioritize product-specific tariffs
+            $sql = "SELECT * FROM {$this->table_name}
                     {$where_clause}
-                    ORDER BY 
+                    ORDER BY
+                        (products != '' AND products IS NOT NULL AND products != '[]') DESC,
                         (province != '' AND province IS NOT NULL) DESC,
                         (city != '' AND city IS NOT NULL) DESC,
                         (district != '' AND district IS NOT NULL AND district != '[]') DESC,
-                        id DESC
-                    LIMIT 1";
-            
-            $tariff = $wpdb->get_row($sql, ARRAY_A);
-            
-            if ($tariff) {
+                        id DESC";
+
+            $tariffs = $wpdb->get_results($sql, ARRAY_A);
+
+            // Loop through tariffs and find the first one that matches product criteria
+            foreach ($tariffs as $tariff) {
                 $tariff['shipping_cost'] = json_decode($tariff['shipping_cost'], true);
                 // Decode district if it's JSON
                 if (!empty($tariff['district']) && $this->is_json($tariff['district'])) {
                     $tariff['district'] = json_decode($tariff['district'], true);
                 }
+                // Decode products if it's JSON
+                if (!empty($tariff['products']) && $this->is_json($tariff['products'])) {
+                    $tariff['products'] = json_decode($tariff['products'], true);
+                } else {
+                    $tariff['products'] = array();
+                }
+
+                // Check product matching
+                if (empty($tariff['products'])) {
+                    // No products specified = applies to all products
+                    return $tariff;
+                }
+
+                // If cart_product_ids provided, check if ANY product in cart matches
+                if (!empty($cart_product_ids)) {
+                    $matching_products = array_intersect($tariff['products'], $cart_product_ids);
+                    if (!empty($matching_products)) {
+                        return $tariff;
+                    }
+                }
             }
-            
-            return $tariff;
+
+            return null;
         }
 
         /**
@@ -198,11 +232,20 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
                 }
             }
             
+            // Prepare products data
+            $products_data = null;
+            if (!empty($data['products'])) {
+                if (is_array($data['products'])) {
+                    $products_data = json_encode(array_map('intval', $data['products']));
+                }
+            }
+
             $insert_data = array(
                 'name' => sanitize_text_field($data['name']),
                 'province' => sanitize_text_field($data['province']),
                 'city' => !empty($data['city']) ? sanitize_text_field($data['city']) : '',
                 'district' => $district_data,
+                'products' => $products_data,
                 'shipping_cost' => $shipping_cost,
                 'weight_multiplier' => isset($data['weight_multiplier']) ? intval($data['weight_multiplier']) : 0,
                 'status' => isset($data['status']) ? intval($data['status']) : 1,
@@ -248,7 +291,15 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
                     $update_data['district'] = sanitize_text_field($data['district']);
                 }
             }
-            
+
+            if (array_key_exists('products', $data)) {
+                if (!empty($data['products']) && is_array($data['products'])) {
+                    $update_data['products'] = json_encode(array_map('intval', $data['products']));
+                } else {
+                    $update_data['products'] = null;
+                }
+            }
+
             if (isset($data['shipping_cost'])) {
                 $shipping_cost = is_array($data['shipping_cost']) ? json_encode($data['shipping_cost']) : $data['shipping_cost'];
                 $update_data['shipping_cost'] = $shipping_cost;

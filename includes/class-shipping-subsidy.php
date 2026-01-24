@@ -70,8 +70,14 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 if (!empty($result['district']) && $this->is_json($result['district'])) {
                     $result['district'] = json_decode($result['district'], true);
                 }
+                // Decode products if it's JSON
+                if (!empty($result['products']) && $this->is_json($result['products'])) {
+                    $result['products'] = json_decode($result['products'], true);
+                } else {
+                    $result['products'] = array();
+                }
             }
-            
+
             return $results;
         }
 
@@ -85,19 +91,25 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
         public function get_subsidy($id)
         {
             global $wpdb;
-            
+
             $subsidy = $wpdb->get_row(
                 $wpdb->prepare("SELECT * FROM {$this->table_name} WHERE id = %d", $id),
                 ARRAY_A
             );
-            
+
             if ($subsidy) {
                 // Decode district if it's JSON
                 if (!empty($subsidy['district']) && $this->is_json($subsidy['district'])) {
                     $subsidy['district'] = json_decode($subsidy['district'], true);
                 }
+                // Decode products if it's JSON
+                if (!empty($subsidy['products']) && $this->is_json($subsidy['products'])) {
+                    $subsidy['products'] = json_decode($subsidy['products'], true);
+                } else {
+                    $subsidy['products'] = array();
+                }
             }
-            
+
             return $subsidy;
         }
 
@@ -107,13 +119,14 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
          * @param string $province Province code (e.g., 'BB') or full name
          * @param string $city
          * @param string $district
+         * @param array $cart_product_ids Product IDs in the cart (for product-specific subsidies)
          * @return array|null
          * @since 2.2.2
          */
-        public function get_subsidy_by_destination($province, $city = '', $district = '')
+        public function get_subsidy_by_destination($province, $city = '', $district = '', $cart_product_ids = array())
         {
             global $wpdb;
-            
+
             // Convert province ID to full name if needed
             $province_name = $province;
             if (!empty($province) && strlen($province) <= 3) {
@@ -123,47 +136,68 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                     $province_name = $provinces[$province];
                 }
             }
-            
+
             // Simple WHERE conditions
             $where = array("status = 1");
-            
+
             // Province check: exact match or empty (applies to all)
             if (!empty($province_name)) {
                 $where[] = $wpdb->prepare("(province = %s OR province = '' OR province IS NULL)", $province_name);
             }
-            
+
             // City check: exact match or empty (applies to all)
             if (!empty($city)) {
                 $where[] = $wpdb->prepare("(city = %s OR city = '' OR city IS NULL)", $city);
             }
-            
+
             // District check: in JSON array or empty (applies to all)
             if (!empty($district)) {
                 $where[] = $wpdb->prepare("(district LIKE %s OR district = '' OR district IS NULL OR district = '[]')", '%"' . $district . '"%');
             }
-            
+
             $where_clause = 'WHERE ' . implode(' AND ', $where);
-            
-            // Order by specificity: more specific fields first
-            $sql = "SELECT * FROM {$this->table_name} 
+
+            // Order by specificity: more specific fields first, also prioritize product-specific subsidies
+            $sql = "SELECT * FROM {$this->table_name}
                     {$where_clause}
-                    ORDER BY 
+                    ORDER BY
+                        (products != '' AND products IS NOT NULL AND products != '[]') DESC,
                         (province != '' AND province IS NOT NULL) DESC,
                         (city != '' AND city IS NOT NULL) DESC,
                         (district != '' AND district IS NOT NULL AND district != '[]') DESC,
-                        id DESC
-                    LIMIT 1";
-            
-            $subsidy = $wpdb->get_row($sql, ARRAY_A);
-            
-            if ($subsidy) {
+                        id DESC";
+
+            $subsidies = $wpdb->get_results($sql, ARRAY_A);
+
+            // Loop through subsidies and find the first one that matches product criteria
+            foreach ($subsidies as $subsidy) {
                 // Decode district if it's JSON
                 if (!empty($subsidy['district']) && $this->is_json($subsidy['district'])) {
                     $subsidy['district'] = json_decode($subsidy['district'], true);
                 }
+                // Decode products if it's JSON
+                if (!empty($subsidy['products']) && $this->is_json($subsidy['products'])) {
+                    $subsidy['products'] = json_decode($subsidy['products'], true);
+                } else {
+                    $subsidy['products'] = array();
+                }
+
+                // Check product matching
+                if (empty($subsidy['products'])) {
+                    // No products specified = applies to all products
+                    return $subsidy;
+                }
+
+                // If cart_product_ids provided, check if ANY product in cart matches
+                if (!empty($cart_product_ids)) {
+                    $matching_products = array_intersect($subsidy['products'], $cart_product_ids);
+                    if (!empty($matching_products)) {
+                        return $subsidy;
+                    }
+                }
             }
-            
-            return $subsidy;
+
+            return null;
         }
 
         /**
@@ -191,12 +225,21 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                     $district_data = sanitize_text_field($data['district']);
                 }
             }
-            
+
+            // Prepare products data
+            $products_data = null;
+            if (!empty($data['products'])) {
+                if (is_array($data['products'])) {
+                    $products_data = json_encode(array_map('intval', $data['products']));
+                }
+            }
+
             $insert_data = array(
                 'name' => sanitize_text_field($data['name']),
                 'province' => sanitize_text_field($data['province']),
                 'city' => !empty($data['city']) ? sanitize_text_field($data['city']) : '',
                 'district' => $district_data,
+                'products' => $products_data,
                 'max_discount' => floatval($data['max_discount']),
                 'status' => isset($data['status']) ? intval($data['status']) : 1,
                 'created_at' => current_time('mysql'),
@@ -241,7 +284,15 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                     $update_data['district'] = sanitize_text_field($data['district']);
                 }
             }
-            
+
+            if (array_key_exists('products', $data)) {
+                if (!empty($data['products']) && is_array($data['products'])) {
+                    $update_data['products'] = json_encode(array_map('intval', $data['products']));
+                } else {
+                    $update_data['products'] = null;
+                }
+            }
+
             if (isset($data['max_discount'])) {
                 $update_data['max_discount'] = floatval($data['max_discount']);
             }

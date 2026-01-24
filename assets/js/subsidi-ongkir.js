@@ -104,11 +104,11 @@ jQuery(function($) {
                 $row.data('original-html', $row.html());
                 $row.html(editHtml);
                 this.initializeSelect2($row);
-                
+
                 // Load cities if province is selected
                 if (data.province) {
                     this.loadCities(data.province, $row, data.city);
-                    
+
                     // Load districts if city is selected
                     if (data.city) {
                         // Ensure district is array and wait a bit for city to load
@@ -118,11 +118,26 @@ jQuery(function($) {
                         }, 500);
                     }
                 }
+
+                // Load existing products into Select2
+                if (data.products && data.products.length > 0) {
+                    const $productSelect = $row.find('.subsidy-products');
+                    data.products.forEach(function(product) {
+                        const option = new Option(product.text || product.name, product.id, true, true);
+                        $productSelect.append(option);
+                    });
+                    $productSelect.trigger('change');
+                }
             }.bind(this));
         },
 
         getEditRowHtml: function(data) {
             const provinces = this.getProvinceOptions(data.province);
+            // Handle max_discount being a number or string
+            let maxDiscountValue = '';
+            if (data.max_discount !== undefined && data.max_discount !== null) {
+                maxDiscountValue = String(data.max_discount).split('.')[0];
+            }
 
             return `
                 <td>
@@ -155,9 +170,16 @@ jQuery(function($) {
                     </div>
                 </td>
                 <td>
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label>Produk:</label>
+                        <select class="subsidy-products form-control" multiple></select>
+                        <small class="help-text" style="color: #666; font-size: 11px;">Kosongkan untuk semua produk</small>
+                    </div>
+                </td>
+                <td>
                     <div class="form-group">
                         <label>Maksimal Diskon (Rp):</label>
-                        <input type="number" class="subsidy-max-discount form-control" placeholder="Contoh: 15000" value="${data.max_discount.split('.')[0] || ''}" min="0" step="1000" required>
+                        <input type="number" class="subsidy-max-discount form-control" placeholder="Contoh: 15000" value="${maxDiscountValue}" min="0" step="1000" required>
                     </div>
                 </td>
                 <td>
@@ -210,6 +232,33 @@ jQuery(function($) {
                 allowClear: true,
                 width: '100%',
                 multiple: true
+            });
+
+            // Initialize products select2 with AJAX search
+            $row.find('.subsidy-products').select2({
+                placeholder: 'Cari dan pilih produk...',
+                allowClear: true,
+                width: '100%',
+                multiple: true,
+                minimumInputLength: 2,
+                ajax: {
+                    url: ajaxurl,
+                    dataType: 'json',
+                    delay: 300,
+                    data: function(params) {
+                        return {
+                            action: 'agenwebsite_shipping_search_products',
+                            term: params.term,
+                            nonce: window.awSubsidiOngkir.nonce
+                        };
+                    },
+                    processResults: function(response) {
+                        return {
+                            results: response.success ? response.data : []
+                        };
+                    },
+                    cache: true
+                }
             });
         },
 
@@ -320,10 +369,10 @@ jQuery(function($) {
 
         saveSubsidy: function(e) {
             e.preventDefault();
-            
+
             const $button = $(e.currentTarget);
             const $row = $button.closest('tr');
-            
+
             // Collect data
             const data = {
                 subsidy_id: $row.find('.subsidy-id').val(),
@@ -331,6 +380,7 @@ jQuery(function($) {
                 province: $row.find('.subsidy-province').val(),
                 city: $row.find('.subsidy-city').val(),
                 district: $row.find('.subsidy-district').val() || [],
+                products: $row.find('.subsidy-products').val() || [],
                 max_discount: parseFloat($row.find('.subsidy-max-discount').val()) || 0,
                 status: $row.find('.subsidy-status').val() || 1
             };
@@ -397,7 +447,7 @@ jQuery(function($) {
                 if ($('#subsidy-table tbody tr').length === 0) {
                     $('#subsidy-table tbody').html(`
                         <tr class="empty-state">
-                            <td colspan="4" style="text-align: center; padding: 20px;">
+                            <td colspan="5" style="text-align: center; padding: 20px;">
                                 <p style="color: #666;">Belum ada subsidi ongkir. Klik tombol "Tambah Subsidi Baru" untuk membuat subsidy pertama Anda.</p>
                             </td>
                         </tr>

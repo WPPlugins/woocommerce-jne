@@ -95,8 +95,9 @@ if (isset($_POST['action'])) {
     <table class="wp-list-table widefat fixed striped" id="subsidy-table">
         <thead>
             <tr>
-                <th width="45%">Lokasi Tujuan</th>
-                <th width="25%">Maksimal Diskon</th>
+                <th width="30%">Lokasi Tujuan</th>
+                <th width="20%">Produk</th>
+                <th width="20%">Maksimal Diskon</th>
                 <th width="15%">Status</th>
                 <th width="15%">Aksi</th>
             </tr>
@@ -104,7 +105,7 @@ if (isset($_POST['action'])) {
         <tbody>
             <?php if (empty($subsidies)) : ?>
                 <tr class="empty-state">
-                    <td colspan="4" style="text-align: center; padding: 20px;">
+                    <td colspan="5" style="text-align: center; padding: 20px;">
                         <p style="color: #666;">Belum ada subsidi ongkir. Klik tombol "Tambah Subsidi Baru" untuk membuat subsidi pertama Anda.</p>
                     </td>
                 </tr>
@@ -123,8 +124,8 @@ if (isset($_POST['action'])) {
                                     <strong>Kota:</strong> <?php echo !empty($subsidy['city']) ? esc_html($subsidy['city']) : '<em>Semua Kota</em>'; ?>
                                 </div>
                                 <div class="location-district">
-                                    <strong>Kecamatan:</strong> 
-                                    <?php 
+                                    <strong>Kecamatan:</strong>
+                                    <?php
                                     if (!empty($subsidy['district']) && is_array($subsidy['district'])) {
                                         echo esc_html(implode(', ', $subsidy['district']));
                                     } elseif (!empty($subsidy['district'])) {
@@ -134,6 +135,43 @@ if (isset($_POST['action'])) {
                                     }
                                     ?>
                                 </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="products-info">
+                                <?php
+                                if (!empty($subsidy['products']) && is_array($subsidy['products'])) {
+                                    $product_names = array();
+                                    $total_products = count($subsidy['products']);
+                                    $display_limit = 3;
+                                    $displayed = 0;
+
+                                    foreach ($subsidy['products'] as $product_id) {
+                                        if ($displayed >= $display_limit) break;
+                                        $product = wc_get_product($product_id);
+                                        if ($product) {
+                                            $product_names[] = esc_html($product->get_name());
+                                            $displayed++;
+                                        }
+                                    }
+
+                                    if (!empty($product_names)) {
+                                        echo '<ul style="margin: 0; padding-left: 15px;">';
+                                        foreach ($product_names as $name) {
+                                            echo '<li style="margin-bottom: 2px;">' . $name . '</li>';
+                                        }
+                                        echo '</ul>';
+
+                                        if ($total_products > $display_limit) {
+                                            echo '<small style="color: #666; margin-top: 5px; display: block;">+' . ($total_products - $display_limit) . ' lainnya</small>';
+                                        }
+                                    } else {
+                                        echo '<em style="color: #666;">Semua Produk</em>';
+                                    }
+                                } else {
+                                    echo '<em style="color: #666;">Semua Produk</em>';
+                                }
+                                ?>
                             </div>
                         </td>
                         <td>

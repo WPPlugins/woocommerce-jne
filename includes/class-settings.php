@@ -423,7 +423,7 @@ if (!class_exists('AWShipping_Settings')) :
                         $main_section = 'fulfillment';
                     }
                     // Settings includes all shipping options
-                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
+                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking', 'cod_fee'];
                     if (in_array($tab, $settings_tabs)) {
                         $main_section = 'settings';
                     }
@@ -546,6 +546,15 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
+                                    <li class="<?php echo($tab == 'cod_fee' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=cod_fee'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">BIAYA COD</span>
+                                                <span class="aw-menu-desc">Biaya tambahan COD</span>
+                                            </div>
+                                        </a>
+                                    </li>
                                     <li class="<?php echo($tab == 'language' ? 'active' : ''); ?>">
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=language'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-language"></i></span>
@@ -591,6 +600,8 @@ if (!class_exists('AWShipping_Settings')) :
                                     $options = $this->get_general_options('tracking');
                                     $is_premium = true;
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'cod_fee') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-cod-fee.php';
                                 elseif ($tab === 'language') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-language.php';
                                 endif;

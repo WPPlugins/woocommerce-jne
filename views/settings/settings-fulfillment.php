@@ -11,6 +11,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Check if everpro-integration plugin is active
+if (function_exists('aw_everpro_integration_options')): ?>
+    <div class="notice notice-info" style="margin: 20px 0;">
+        <p><strong>AgenWebsite Everpro Integration Aktif</strong></p>
+        <p>Fitur Generate Resi dikelola melalui plugin AgenWebsite Everpro Integration. Anda dapat membuat AWB melalui halaman Order dengan menu Everpro.</p>
+    </div>
+<?php return; endif;
+
 // Get license info
 $license_data = get_option('aw_shipping_license', array());
 $license_code = aw_shipping_license();

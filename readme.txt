@@ -1,17 +1,17 @@
 === AgenWebsite Shipping - Plugin Ongkos Kirim & Generate Resi Otomatis Semua Kurir Indonesia ===
 Contributors: agenwebsite
 Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
-Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend, cod
+Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.5
+Stable tag: 9.2.6
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Otomatisasi pengiriman WooCommerce dengan 7+ kurir Indonesia. Tarif real-time, generate resi/AWB otomatis, pelacakan instan, COD, tanpa hitung manual!
+Otomatisasi pengiriman WooCommerce dengan 7+ kurir Indonesia. Tarif real-time, generate resi/AWB otomatis, pelacakan instan, tanpa hitung manual!
 
 == Description ==
 
@@ -68,12 +68,6 @@ Otomatisasi pengiriman WooCommerce dengan 7+ kurir Indonesia. Tarif real-time, g
 * Cetak packing slip dengan barcode
 * Callback AWB real-time ke toko Anda
 * Riwayat penggunaan saldo dan transaksi
-
-**COD - Cash on Delivery (Eksklusif):**
-* Aktivasi COD dengan verifikasi KYC
-* Smart Analysis untuk kelayakan toko
-* Tracking settlement COD
-* Integrasi dengan sistem fulfillment
 
 **Asuransi Pengiriman (Eksklusif):**
 * Opsi asuransi di checkout
@@ -140,7 +134,6 @@ Otomatisasi pengiriman WooCommerce dengan 7+ kurir Indonesia. Tarif real-time, g
 * Kurir internasional (POS, JNE International)
 * **Generate Resi/AWB Otomatis**
 * **Sistem Saldo & Top-up**
-* **COD - Cash on Delivery**
 * Asuransi pengiriman
 * Pelacakan paket terintegrasi
 * Widget cek ongkir
@@ -248,7 +241,7 @@ Coba semua fitur Eksklusif selama 14 hari tanpa biaya dan tanpa kartu kredit!
 
 = Apakah plugin ini gratis? =
 
-Ya! Versi gratis tersedia selamanya dengan fitur dasar (1 kurir, kalkulasi ongkir). Untuk fitur lengkap seperti generate resi otomatis, COD, dan multi-kurir, berlangganan versi Eksklusif.
+Ya! Versi gratis tersedia selamanya dengan fitur dasar (1 kurir, kalkulasi ongkir). Untuk fitur lengkap seperti generate resi otomatis, dan multi-kurir, berlangganan versi Eksklusif.
 
 = Bagaimana cara generate resi/AWB otomatis? =
 
@@ -269,13 +262,6 @@ Fitur generate resi/AWB tersedia untuk lisensi Eksklusif. Caranya:
 = Apakah kompatibel dengan tema saya? =
 
 Ya! Plugin kompatibel dengan semua tema yang mendukung WooCommerce. Kami terus memastikan kompatibilitas dengan update WordPress dan WooCommerce terbaru.
-
-= Bagaimana cara aktivasi COD? =
-
-COD tersedia untuk lisensi Eksklusif dengan syarat:
-1. Lakukan verifikasi KYC di portal KYC kami
-2. Lakukan Smart Analysis untuk toko Anda
-3. Setelah disetujui, aktifkan COD di settings
 
 = Apakah support WooCommerce Blocks? =
 
@@ -339,7 +325,6 @@ Versi Eksklusif: Update otomatis selama lisensi aktif
 * KOMPATIBEL - WooCommerce 10.0
 * FITUR BARU - Packing Slip untuk printer thermal (104mm)
 * FITUR BARU - Smart Analysis untuk analisis kelayakan toko
-* FITUR BARU - COD Activation dengan integrasi KYC
 * FITUR BARU - API Logger untuk debugging (30 hari retention)
 * FITUR BARU - Barcode Code 128 pada packing slip
 * PENINGKATAN - Optimasi performa fulfillment

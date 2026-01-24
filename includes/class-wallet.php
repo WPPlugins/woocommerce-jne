@@ -102,8 +102,7 @@ if (!class_exists('AWShipping_Wallet')) :
             $args = array(
                 'timeout' => 500,
                 'headers' => array(
-                    'Content-Type' => 'application/json',
-                    'User-Agent' => sprintf('AgenWebsite;%s;%s', parse_url(get_site_url(), PHP_URL_HOST), '2.2.0'),
+                    'Content-Type' => 'application/json'
                 ),
                 'body' => json_encode($body),
             );

@@ -44,6 +44,7 @@ if (!class_exists('AWShipping_Ajax')):
                 'recreate_table' => false,
                 'refresh_cache' => false,
                 'refresh_all_cache' => false,
+                'search_products' => false,
             );
             foreach ($ajax_event_loop as $ajax_event => $nopriv) {
                 add_action('wp_ajax_agenwebsite_shipping_' . $ajax_event, array(__CLASS__, $ajax_event));
@@ -469,6 +470,14 @@ if (!class_exists('AWShipping_Ajax')):
                     'weight_multiplier' => intval($_POST['weight_multiplier'] ?? 0),
                     'status' => intval($_POST['status'] ?? 1)
                 );
+
+                // Handle products field
+                if (isset($_POST['products'])) {
+                    $products = $_POST['products'] ?? array();
+                    $data['products'] = array_filter(array_map('intval', (array)$products));
+                } else {
+                    $data['products'] = array();
+                }
                 
                 // Validate required fields for full update
                 if (empty($data['name']) || empty($data['shipping_cost'])) {
@@ -547,15 +556,31 @@ if (!class_exists('AWShipping_Ajax')):
             
             $custom_tariff = new AWShipping_Custom_Tariff();
             $tariff = $custom_tariff->get_tariff($tariff_id);
-            
+
             if ($tariff) {
+                // Decode products and fetch product names for display
+                if (!empty($tariff['products'])) {
+                    $products_with_names = array();
+                    foreach ($tariff['products'] as $id) {
+                        $product = wc_get_product($id);
+                        if ($product) {
+                            $products_with_names[] = array(
+                                'id' => $id,
+                                'name' => $product->get_name(),
+                                'text' => $product->get_name() . ' #' . $id
+                            );
+                        }
+                    }
+                    $tariff['products'] = $products_with_names;
+                }
+
                 $output['success'] = true;
                 $output['data'] = $tariff;
                 $output['message'] = 'Data tarif berhasil dimuat';
             } else {
                 $output['message'] = 'Tarif tidak ditemukan';
             }
-            
+
             wp_send_json($output);
             wp_die();
         }
@@ -649,6 +674,14 @@ if (!class_exists('AWShipping_Ajax')):
                     'max_discount' => floatval($_POST['max_discount'] ?? 0),
                     'status' => intval($_POST['status'] ?? 1)
                 );
+
+                // Handle products field
+                if (isset($_POST['products'])) {
+                    $products = $_POST['products'] ?? array();
+                    $data['products'] = array_filter(array_map('intval', (array)$products));
+                } else {
+                    $data['products'] = array();
+                }
                 
                 // Validate required fields for full update
                 if (empty($data['name']) || empty($data['max_discount'])) {
@@ -712,15 +745,31 @@ if (!class_exists('AWShipping_Ajax')):
             
             $shipping_subsidy = new AWShipping_Shipping_Subsidy();
             $subsidy = $shipping_subsidy->get_subsidy($subsidy_id);
-            
+
             if ($subsidy) {
+                // Decode products and fetch product names for display
+                if (!empty($subsidy['products'])) {
+                    $products_with_names = array();
+                    foreach ($subsidy['products'] as $id) {
+                        $product = wc_get_product($id);
+                        if ($product) {
+                            $products_with_names[] = array(
+                                'id' => $id,
+                                'name' => $product->get_name(),
+                                'text' => $product->get_name() . ' #' . $id
+                            );
+                        }
+                    }
+                    $subsidy['products'] = $products_with_names;
+                }
+
                 $output['success'] = true;
                 $output['data'] = $subsidy;
                 $output['message'] = 'Data subsidi berhasil dimuat';
             } else {
                 $output['message'] = 'Subsidi tidak ditemukan';
             }
-            
+
             wp_send_json($output);
             wp_die();
         }
@@ -919,6 +968,101 @@ if (!class_exists('AWShipping_Ajax')):
                 'total_couriers' => $total_couriers,
                 'total_services' => $total_services
             ]);
+            wp_die();
+        }
+
+        /**
+         * Search WooCommerce products for Custom Tariff and Shipping Subsidy
+         *
+         * @since 2.4.0
+         */
+        public static function search_products()
+        {
+            check_ajax_referer(self::$nonce_admin, 'nonce');
+
+            $output = array(
+                'success' => false,
+                'data' => array()
+            );
+
+            if (!current_user_can('manage_options')) {
+                wp_send_json($output);
+                wp_die();
+            }
+
+            $term = sanitize_text_field($_POST['term'] ?? '');
+
+            if (strlen($term) < 2) {
+                wp_send_json($output);
+                wp_die();
+            }
+
+            // Search products by name, SKU, or ID
+            $args = array(
+                'status' => 'publish',
+                'limit' => 20,
+                'orderby' => 'name',
+                'order' => 'ASC',
+            );
+
+            // Check if search term is numeric (could be product ID)
+            if (is_numeric($term)) {
+                $args['include'] = array(intval($term));
+            } else {
+                $args['s'] = $term;
+            }
+
+            $products = wc_get_products($args);
+            $results = array();
+
+            foreach ($products as $product) {
+                // For variable products, we use the parent ID
+                $product_id = $product->get_id();
+                $sku = $product->get_sku();
+
+                $results[] = array(
+                    'id' => $product_id,
+                    'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product_id,
+                    'name' => $product->get_name(),
+                    'sku' => $sku
+                );
+            }
+
+            // Also search by SKU if not already found by name
+            if (!is_numeric($term)) {
+                $sku_args = array(
+                    'status' => 'publish',
+                    'limit' => 10,
+                    'sku' => $term
+                );
+                $sku_products = wc_get_products($sku_args);
+
+                foreach ($sku_products as $product) {
+                    $product_id = $product->get_id();
+                    // Avoid duplicates
+                    $exists = false;
+                    foreach ($results as $result) {
+                        if ($result['id'] == $product_id) {
+                            $exists = true;
+                            break;
+                        }
+                    }
+                    if (!$exists) {
+                        $sku = $product->get_sku();
+                        $results[] = array(
+                            'id' => $product_id,
+                            'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product_id,
+                            'name' => $product->get_name(),
+                            'sku' => $sku
+                        );
+                    }
+                }
+            }
+
+            $output['success'] = true;
+            $output['data'] = $results;
+
+            wp_send_json($output);
             wp_die();
         }
     }

@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.2.5
+ * Version:             9.2.6
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+
@@ -82,8 +82,8 @@ add_action('wp_enqueue_scripts', 'aw_shipping_enqueue_scripts', 10);
 function aw_shipping_enqueue_scripts()
 {
     if (is_checkout() || is_cart()) {
-        wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array('select2'), '2.2.3', 'all');
-        wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping.js', array('jquery', 'select2'), '2.2.3', true);
+        wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array(), '2.2.3', 'all');
+        wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping.js', array('jquery'), '2.2.3', true);
 
         $options = aw_shipping_options();
 
@@ -201,6 +201,7 @@ function aw_shipping_create_custom_tariffs_table() {
         province varchar(255) NOT NULL,
         city varchar(255) DEFAULT NULL,
         district longtext DEFAULT NULL,
+        products longtext DEFAULT NULL,
         shipping_cost longtext NOT NULL,
         weight_multiplier tinyint(1) DEFAULT 0,
         status tinyint(1) DEFAULT 1,
@@ -227,6 +228,7 @@ function aw_shipping_create_shipping_subsidies_table() {
         province varchar(255) NOT NULL,
         city varchar(255) DEFAULT NULL,
         district longtext DEFAULT NULL,
+        products longtext DEFAULT NULL,
         max_discount decimal(10,2) NOT NULL DEFAULT 0.00,
         status tinyint(1) DEFAULT 1,
         created_at datetime DEFAULT CURRENT_TIMESTAMP,
@@ -237,6 +239,134 @@ function aw_shipping_create_shipping_subsidies_table() {
 
     require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
     dbDelta($sql);
+}
+
+/**
+ * Migrate database tables to add products column
+ *
+ * @since 2.4.0
+ */
+function aw_shipping_migrate_tables_v240() {
+    global $wpdb;
+
+    $db_version = get_option('aw_shipping_db_version', '1.0.0');
+
+    // Skip if already migrated
+    if (version_compare($db_version, '2.4.0', '>=')) {
+        return;
+    }
+
+    // Add products column to custom_tariffs table
+    $tariffs_table = $wpdb->prefix . 'awshipping_custom_tariffs';
+    $column_exists = $wpdb->get_results("SHOW COLUMNS FROM `{$tariffs_table}` LIKE 'products'");
+    if (empty($column_exists)) {
+        $wpdb->query("ALTER TABLE `{$tariffs_table}` ADD COLUMN `products` longtext DEFAULT NULL AFTER `district`");
+    }
+
+    // Add products column to shipping_subsidies table
+    $subsidies_table = $wpdb->prefix . 'awshipping_shipping_subsidies';
+    $column_exists = $wpdb->get_results("SHOW COLUMNS FROM `{$subsidies_table}` LIKE 'products'");
+    if (empty($column_exists)) {
+        $wpdb->query("ALTER TABLE `{$subsidies_table}` ADD COLUMN `products` longtext DEFAULT NULL AFTER `district`");
+    }
+
+    // Update db version
+    update_option('aw_shipping_db_version', '2.4.0');
+}
+
+/**
+ * Check table structure and return status
+ *
+ * @param string $table_type 'custom_tariffs' or 'shipping_subsidies'
+ * @return array Status info
+ * @since 2.4.0
+ */
+function aw_shipping_check_table_structure($table_type) {
+    global $wpdb;
+
+    $table_name = $wpdb->prefix . 'awshipping_' . $table_type;
+    $result = array(
+        'exists' => false,
+        'has_products_column' => false,
+        'status' => 'missing',
+        'message' => ''
+    );
+
+    // Check if table exists
+    $table_exists = $wpdb->get_var("SHOW TABLES LIKE '{$table_name}'");
+    if (!$table_exists) {
+        $result['message'] = 'Tabel tidak ditemukan';
+        return $result;
+    }
+
+    $result['exists'] = true;
+
+    // Check if products column exists
+    $columns = $wpdb->get_results("SHOW COLUMNS FROM `{$table_name}`");
+    foreach ($columns as $column) {
+        if ($column->Field === 'products') {
+            $result['has_products_column'] = true;
+            break;
+        }
+    }
+
+    if ($result['has_products_column']) {
+        $result['status'] = 'ok';
+        $result['message'] = 'Struktur tabel sudah benar';
+    } else {
+        $result['status'] = 'missing_column';
+        $result['message'] = 'Kolom products belum ada';
+    }
+
+    return $result;
+}
+
+/**
+ * Add missing products column to a table
+ *
+ * @param string $table_type 'custom_tariffs' or 'shipping_subsidies'
+ * @return bool Success status
+ * @since 2.4.0
+ */
+function aw_shipping_add_products_column($table_type) {
+    global $wpdb;
+
+    $table_name = $wpdb->prefix . 'awshipping_' . $table_type;
+
+    // Check if column already exists
+    $column_exists = $wpdb->get_results("SHOW COLUMNS FROM `{$table_name}` LIKE 'products'");
+    if (!empty($column_exists)) {
+        return true; // Already exists
+    }
+
+    $result = $wpdb->query("ALTER TABLE `{$table_name}` ADD COLUMN `products` longtext DEFAULT NULL AFTER `district`");
+
+    return $result !== false;
+}
+
+/**
+ * Recreate table with fresh schema (drops existing data!)
+ *
+ * @param string $table_type 'custom_tariffs' or 'shipping_subsidies'
+ * @return bool Success status
+ * @since 2.4.0
+ */
+function aw_shipping_recreate_table($table_type) {
+    global $wpdb;
+
+    $table_name = $wpdb->prefix . 'awshipping_' . $table_type;
+
+    // Drop the table
+    $wpdb->query("DROP TABLE IF EXISTS `{$table_name}`");
+
+    // Recreate with fresh schema
+    if ($table_type === 'custom_tariffs') {
+        aw_shipping_create_custom_tariffs_table();
+    } else {
+        aw_shipping_create_shipping_subsidies_table();
+    }
+
+    return true;
 }
 
 // Activation redirect
@@ -263,4 +393,10 @@ function aw_shipping_activation_redirect()
             exit;
         }
     }
+}
+
+// Run database migrations on admin init
+add_action('admin_init', 'aw_shipping_run_migrations');
+function aw_shipping_run_migrations() {
+    aw_shipping_migrate_tables_v240();
 }

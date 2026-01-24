@@ -829,6 +829,11 @@ jQuery(function ($) {
         });
     }
 
+    // Trigger checkout update when payment method changes (for COD fee calculation)
+    $(document.body).on('change', 'input[name="payment_method"]', function() {
+        $('body').trigger('update_checkout');
+    });
+
     // Insurance Module - Handle dynamic insurance selection in cart
     var awInsurance = {
         init: function () {

@@ -222,10 +222,28 @@ class AWShipping_Main extends WC_Shipping_Method
         
         // Check for custom tariffs first (PRO feature)
         $validation = aw_shipping_validate_get_license();
+
+        // Get cart product IDs for product-specific tariffs/subsidies
+        $cart_product_ids = array();
+        if (!empty($package['contents'])) {
+            foreach ($package['contents'] as $item) {
+                $product_id = $item['product_id'];
+                // For variations, use the parent product ID
+                if (!empty($item['variation_id'])) {
+                    $variation = wc_get_product($item['variation_id']);
+                    if ($variation) {
+                        $product_id = $variation->get_parent_id();
+                    }
+                }
+                $cart_product_ids[] = $product_id;
+            }
+            $cart_product_ids = array_unique($cart_product_ids);
+        }
+
         if (($validation['type'] ?? '') !== 'free' && $country == 'ID' && !empty($state)) {
             $custom_tariff_obj = new AWShipping_Custom_Tariff();
-            $custom_tariff = $custom_tariff_obj->get_tariff_by_destination($state, $city);
-            
+            $custom_tariff = $custom_tariff_obj->get_tariff_by_destination($state, $city, $district, $cart_product_ids);
+
             if ($custom_tariff) {
                 // Use custom tariff rates
                 $custom_rates = $custom_tariff_obj->calculate_shipping_cost($custom_tariff, $total_weight);
@@ -256,10 +274,10 @@ class AWShipping_Main extends WC_Shipping_Method
         $subsidy = null;
         $max_discount_amount = 0;
         $subsidy_name = '';
-        
+
         if (($validation['type'] ?? '') !== 'free' && $country == 'ID' && !empty($state)) {
             $shipping_subsidy_obj = new AWShipping_Shipping_Subsidy();
-            $subsidy = $shipping_subsidy_obj->get_subsidy_by_destination($state, $city, $district);
+            $subsidy = $shipping_subsidy_obj->get_subsidy_by_destination($state, $city, $district, $cart_product_ids);
         }
 
         foreach ($api_cost as $line) {

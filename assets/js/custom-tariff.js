@@ -104,11 +104,11 @@ jQuery(function($) {
                 $row.data('original-html', $row.html());
                 $row.html(editHtml);
                 this.initializeSelect2($row);
-                
+
                 // Load cities if province is selected
                 if (data.province) {
                     this.loadCities(data.province, $row, data.city);
-                    
+
                     // Load districts if city is selected
                     if (data.city) {
                         // Ensure district is array and wait a bit for city to load
@@ -118,13 +118,23 @@ jQuery(function($) {
                         }, 500);
                     }
                 }
+
+                // Load existing products into Select2
+                if (data.products && data.products.length > 0) {
+                    const $productSelect = $row.find('.tariff-products');
+                    data.products.forEach(function(product) {
+                        const option = new Option(product.text || product.name, product.id, true, true);
+                        $productSelect.append(option);
+                    });
+                    $productSelect.trigger('change');
+                }
             }.bind(this));
         },
 
         getEditRowHtml: function(data) {
             const provinces = this.getProvinceOptions(data.province);
             let servicesHtml = '';
-            
+
             if (data.shipping_cost && data.shipping_cost.length > 0) {
                 data.shipping_cost.forEach(function(service, index) {
                     servicesHtml += this.getServiceRowHtml(service, index > 0);
@@ -158,6 +168,13 @@ jQuery(function($) {
                                 <option value="">Semua Kecamatan</option>
                             </select>
                         </div>
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label>Produk:</label>
+                        <select class="tariff-products form-control" multiple></select>
+                        <small class="help-text" style="color: #666; font-size: 11px;">Kosongkan untuk semua produk</small>
                     </div>
                 </td>
                 <td>
@@ -231,6 +248,33 @@ jQuery(function($) {
                 allowClear: true,
                 width: '100%',
                 multiple: true
+            });
+
+            // Initialize products select2 with AJAX search
+            $row.find('.tariff-products').select2({
+                placeholder: 'Cari dan pilih produk...',
+                allowClear: true,
+                width: '100%',
+                multiple: true,
+                minimumInputLength: 2,
+                ajax: {
+                    url: ajaxurl,
+                    dataType: 'json',
+                    delay: 300,
+                    data: function(params) {
+                        return {
+                            action: 'agenwebsite_shipping_search_products',
+                            term: params.term,
+                            nonce: window.awCustomTariff.nonce
+                        };
+                    },
+                    processResults: function(response) {
+                        return {
+                            results: response.success ? response.data : []
+                        };
+                    },
+                    cache: true
+                }
             });
         },
 
@@ -355,10 +399,10 @@ jQuery(function($) {
 
         saveTariff: function(e) {
             e.preventDefault();
-            
+
             const $button = $(e.currentTarget);
             const $row = $button.closest('tr');
-            
+
             // Collect data
             const data = {
                 tariff_id: $row.find('.tariff-id').val(),
@@ -366,6 +410,7 @@ jQuery(function($) {
                 province: $row.find('.tariff-province').val(),
                 city: $row.find('.tariff-city').val(),
                 district: $row.find('.tariff-district').val() || [],
+                products: $row.find('.tariff-products').val() || [],
                 status: $row.find('.tariff-status').val() || 1,
                 weight_multiplier: $row.find('.weight-multiplier-checkbox').is(':checked') ? 1 : 0,
                 shipping_cost: []

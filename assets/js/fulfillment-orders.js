@@ -398,6 +398,9 @@
         renderOrderPreview: function(data) {
             var self = this;
 
+            // Store customer shipping info for rate sorting/auto-select
+            this.customerShippingInfo = data.customer_shipping || {};
+
             // Hide loading, show content
             $('#aw-quick-loading').hide();
             $('#aw-quick-content').show();
@@ -594,6 +597,32 @@
             var self = this;
             var html = '';
 
+            // Get customer shipping info for matching
+            var customerShipping = this.customerShippingInfo || {};
+            var customerCourier = customerShipping.courier || '';
+            var customerMethod = customerShipping.method_title || '';
+
+            // Sort rates: matching courier first (if we have customer selection)
+            if (customerCourier || customerMethod) {
+                rates.sort(function(a, b) {
+                    var aScore = self.getRateMatchScore(
+                        a.logistic_name || a.courier_name || '',
+                        a.rate_name || a.service_name || '',
+                        customerCourier, customerMethod
+                    );
+                    var bScore = self.getRateMatchScore(
+                        b.logistic_name || b.courier_name || '',
+                        b.rate_name || b.service_name || '',
+                        customerCourier, customerMethod
+                    );
+                    return bScore - aScore; // Higher score first
+                });
+            }
+
+            // Track if we should auto-select first matching rate
+            var autoSelectFirst = (customerCourier || customerMethod) ? true : false;
+            var hasAutoSelected = false;
+
             rates.forEach(function(rate) {
                 // Parse ETD from min_duration/max_duration or fallback
                 var etd = '-';
@@ -622,8 +651,23 @@
                 var signedKey = rate.signed_key || '';
                 var isPickupToday = rate.is_available_pickup_today || rate.pickup_available_today || rate.pickup_today || false;
 
-                // Start rate item
-                html += '<div class="aw-rate-item" data-rate=\'' + JSON.stringify(rate).replace(/'/g, '&#39;') + '\' ' +
+                // Check if this rate should be auto-selected
+                var isAutoSelected = false;
+                if (autoSelectFirst && !hasAutoSelected) {
+                    var matchScore = self.getRateMatchScore(
+                        logisticName,
+                        rateName,
+                        customerCourier, customerMethod
+                    );
+                    if (matchScore > 0) {
+                        isAutoSelected = true;
+                        hasAutoSelected = true;
+                        self.selectedRate = rate;
+                    }
+                }
+
+                // Start rate item (add 'selected' class if auto-selected)
+                html += '<div class="aw-rate-item' + (isAutoSelected ? ' selected' : '') + '" data-rate=\'' + JSON.stringify(rate).replace(/'/g, '&#39;') + '\' ' +
                     'data-rate-code="' + self.escapeHtml(rateCode) + '" ' +
                     'data-signed-key="' + self.escapeHtml(signedKey) + '">' +
                     '<div class="aw-rate-card">';
@@ -683,6 +727,15 @@
             });
 
             $('#aw-rates-list').html(html).show();
+
+            // If we auto-selected a rate, show cost summary and load pickup times
+            if (hasAutoSelected && this.selectedRate) {
+                this.updateCostSummary();
+                $('#aw-cost-summary').show();
+                this.loadPickupTimes();
+                // Show payment type section
+                $('#aw-payment-type-section').show();
+            }
         },
 
         /**
@@ -1491,6 +1544,35 @@
             var div = document.createElement('div');
             div.appendChild(document.createTextNode(text));
             return div.innerHTML;
+        },
+
+        /**
+         * Calculate match score between rate and customer selection
+         * Returns: 2 = exact courier match, 1 = partial match from method title, 0 = no match
+         */
+        getRateMatchScore: function(logistic, service, customerCourier, customerMethod) {
+            logistic = (logistic || '').toLowerCase();
+            service = (service || '').toLowerCase();
+            customerCourier = (customerCourier || '').toLowerCase();
+            customerMethod = (customerMethod || '').toLowerCase();
+
+            // Exact courier match (highest priority)
+            if (customerCourier && logistic.indexOf(customerCourier) !== -1) {
+                return 2;
+            }
+
+            // Match from method title (e.g., "JNE REG (2-3 hari)")
+            if (customerMethod) {
+                var courierPatterns = ['jne', 'jnt', 'j&t', 'sicepat', 'anteraja', 'pos', 'tiki', 'paxel', 'spx', 'lion', 'gosend'];
+                for (var i = 0; i < courierPatterns.length; i++) {
+                    if (customerMethod.indexOf(courierPatterns[i]) !== -1 &&
+                        logistic.indexOf(courierPatterns[i]) !== -1) {
+                        return 1;
+                    }
+                }
+            }
+
+            return 0;
         },
 
         /**

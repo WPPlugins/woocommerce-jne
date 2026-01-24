@@ -46,6 +46,11 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
          */
         public function __construct()
         {
+            // Check if everpro-integration plugin is active - it handles AWB generation
+            if (function_exists('aw_everpro_integration_options')) {
+                return;
+            }
+
             // Check if feature is enabled (default to true for backwards compatibility)
             $settings = get_option('aw_shipping_settings', array());
             $is_enabled = isset($settings['enable_order_list_fulfillment']) ? $settings['enable_order_list_fulfillment'] : true;

@@ -115,7 +115,6 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'timeout' => 500,
                 'headers' => array(
                     'Content-Type' => 'application/json',
-                    'User-Agent' => sprintf('AgenWebsite;%s;%s', parse_url(get_site_url(), PHP_URL_HOST), AW_SHIPPING_VERSION),
                 ),
                 'body' => json_encode($body),
             );
@@ -410,12 +409,32 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $shipping_items = $order->get_items('shipping');
             if (!empty($shipping_items)) {
                 foreach ($shipping_items as $shipping_item) {
+                    // Extract courier/service from meta data
+                    $courier_info = '';
+                    $service_info = '';
+
+                    $meta_data = $shipping_item->get_meta_data();
+                    foreach ($meta_data as $meta) {
+                        $data = $meta->get_data();
+                        if (isset($data['key'])) {
+                            // Check for agenwebsite-shipping meta keys
+                            if (in_array($data['key'], array('_aw_courier', 'courier', 'aw_courier'))) {
+                                $courier_info = $data['value'];
+                            }
+                            if (in_array($data['key'], array('_aw_service', 'service', 'aw_service'))) {
+                                $service_info = $data['value'];
+                            }
+                        }
+                    }
+
                     $customer_shipping = array(
                         'method_id' => $shipping_item->get_method_id(),
                         'method_title' => $shipping_item->get_method_title(),
                         'total' => html_entity_decode(strip_tags(wc_price($shipping_item->get_total()))),
                         'total_raw' => $shipping_item->get_total(),
-                        'instance_id' => $shipping_item->get_instance_id()
+                        'instance_id' => $shipping_item->get_instance_id(),
+                        'courier' => $courier_info,
+                        'service' => $service_info,
                     );
                     break; // Usually only one shipping method per order
                 }

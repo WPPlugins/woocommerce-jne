@@ -95,15 +95,16 @@ if (isset($_POST['action'])) {
     <table class="wp-list-table widefat fixed striped" id="tariff-table">
         <thead>
             <tr>
-                <th width="40%">Lokasi Tujuan</th>
-                <th width="45%">Layanan Pengiriman</th>
+                <th width="30%">Lokasi Tujuan</th>
+                <th width="20%">Produk</th>
+                <th width="35%">Layanan Pengiriman</th>
                 <th width="15%">Aksi</th>
             </tr>
         </thead>
         <tbody>
             <?php if (empty($tariffs)) : ?>
                 <tr class="empty-state">
-                    <td colspan="3" style="text-align: center; padding: 20px;">
+                    <td colspan="4" style="text-align: center; padding: 20px;">
                         <p style="color: #666;">Belum ada custom tarif. Klik tombol "Tambah Tarif Baru" untuk membuat tarif pertama Anda.</p>
                     </td>
                 </tr>
@@ -119,8 +120,8 @@ if (isset($_POST['action'])) {
                                     <strong>Kota:</strong> <?php echo !empty($tariff['city']) ? esc_html($tariff['city']) : '<em>Semua Kota</em>'; ?>
                                 </div>
                                 <div class="location-district">
-                                    <strong>Kecamatan:</strong> 
-                                    <?php 
+                                    <strong>Kecamatan:</strong>
+                                    <?php
                                     if (!empty($tariff['district']) && is_array($tariff['district'])) {
                                         echo esc_html(implode(', ', $tariff['district']));
                                     } elseif (!empty($tariff['district'])) {
@@ -130,6 +131,43 @@ if (isset($_POST['action'])) {
                                     }
                                     ?>
                                 </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="products-info">
+                                <?php
+                                if (!empty($tariff['products']) && is_array($tariff['products'])) {
+                                    $product_names = array();
+                                    $total_products = count($tariff['products']);
+                                    $display_limit = 3;
+                                    $displayed = 0;
+
+                                    foreach ($tariff['products'] as $product_id) {
+                                        if ($displayed >= $display_limit) break;
+                                        $product = wc_get_product($product_id);
+                                        if ($product) {
+                                            $product_names[] = esc_html($product->get_name());
+                                            $displayed++;
+                                        }
+                                    }
+
+                                    if (!empty($product_names)) {
+                                        echo '<ul style="margin: 0; padding-left: 15px;">';
+                                        foreach ($product_names as $name) {
+                                            echo '<li style="margin-bottom: 2px;">' . $name . '</li>';
+                                        }
+                                        echo '</ul>';
+
+                                        if ($total_products > $display_limit) {
+                                            echo '<small style="color: #666; margin-top: 5px; display: block;">+' . ($total_products - $display_limit) . ' lainnya</small>';
+                                        }
+                                    } else {
+                                        echo '<em style="color: #666;">Semua Produk</em>';
+                                    }
+                                } else {
+                                    echo '<em style="color: #666;">Semua Produk</em>';
+                                }
+                                ?>
                             </div>
                         </td>
                         <td>
