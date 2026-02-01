@@ -252,6 +252,20 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
 
             // Check if shipment is already in WAITING_AWB status
             $fulfillment_status = $order->get_meta($this->meta_keys['status'], true);
+
+            // Check for expired payment - clear meta to allow new shipment
+            if ($this->is_payment_expired($order)) {
+                $this->clear_expired_fulfillment_meta($order);
+                // Reset status for further checks
+                $fulfillment_status = '';
+            }
+
+            // Also check for EXPIRED status - clear meta to allow new shipment
+            if (strtoupper($fulfillment_status) === 'EXPIRED') {
+                $this->clear_expired_fulfillment_meta($order);
+                $fulfillment_status = '';
+            }
+
             if ($fulfillment_status === 'WAITING_AWB') {
                 $reference_id = $order->get_meta($this->meta_keys['reference_id'], true);
                 wp_send_json_error(array('message' => sprintf(__('Shipment sudah dibuat dan menunggu AWB. Reference: %s', 'agenwebsite-shipping'), $reference_id)));
@@ -1545,6 +1559,71 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             }
 
             return $phone;
+        }
+
+        /**
+         * Check if payment has expired for an order
+         *
+         * @param WC_Order $order
+         * @return bool
+         */
+        private function is_payment_expired($order)
+        {
+            $status = $order->get_meta($this->meta_keys['status'], true);
+
+            // Only check for PENDING_PAYMENT status
+            if (strtoupper($status) !== 'PENDING_PAYMENT') {
+                return false;
+            }
+
+            $payment_expires_at = $order->get_meta($this->meta_keys['payment_expires_at'], true);
+
+            if (empty($payment_expires_at)) {
+                return false;
+            }
+
+            // Check if expired
+            return strtotime($payment_expires_at) < time();
+        }
+
+        /**
+         * Clear expired fulfillment meta from order
+         * This allows user to create a new AWB after payment expiration
+         *
+         * @param WC_Order $order
+         */
+        private function clear_expired_fulfillment_meta($order)
+        {
+            // List of meta keys to clear
+            $keys_to_clear = array(
+                'tracking_number',
+                'courier',
+                'service_code',
+                'reference_id',
+                'signed_key',
+                'label_url',
+                'payment_type',
+                'shipping_cost',
+                'admin_fee',
+                'order_id_api',
+                'status',
+                'payment_url',
+                'payment_expires_at',
+                'shipment_data',
+            );
+
+            foreach ($keys_to_clear as $key) {
+                if (isset($this->meta_keys[$key])) {
+                    $order->delete_meta_data($this->meta_keys[$key]);
+                }
+            }
+
+            $order->save();
+
+            // Add order note about expired payment
+            $order->add_order_note(
+                __('Previous fulfillment shipment expired (payment not completed). Cleared meta for new AWB creation.', 'agenwebsite-shipping')
+            );
         }
     }
 

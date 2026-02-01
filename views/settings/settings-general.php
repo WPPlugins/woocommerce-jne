@@ -1061,6 +1061,65 @@ if ($disabled_section) : ?>
 
                             <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
                             <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                        <?php elseif ($line['type'] == 'multiselect_days') :
+                            $days = [
+                                0 => 'Minggu',
+                                1 => 'Senin',
+                                2 => 'Selasa',
+                                3 => 'Rabu',
+                                4 => 'Kamis',
+                                5 => 'Jumat',
+                                6 => 'Sabtu'
+                            ];
+                            $selected_days = is_array($value) ? array_map('intval', $value) : [];
+                        ?>
+                            <div class="aw-multiselect-days">
+                                <?php foreach ($days as $day_num => $day_name) : ?>
+                                    <label class="aw-day-checkbox">
+                                        <input type="checkbox"
+                                               name="agenwebsite_shipping[<?php echo $key; ?>][]"
+                                               value="<?php echo $day_num; ?>"
+                                               <?php checked(in_array($day_num, $selected_days)); ?>
+                                               <?php echo $disabled_section ? 'disabled' : ''; ?>>
+                                        <span class="aw-day-label"><?php echo $day_name; ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <style>
+                                .aw-multiselect-days {
+                                    display: flex;
+                                    flex-wrap: wrap;
+                                    gap: 10px;
+                                    margin: 5px 0;
+                                }
+                                .aw-day-checkbox {
+                                    display: inline-flex;
+                                    align-items: center;
+                                    gap: 6px;
+                                    padding: 8px 12px;
+                                    border: 1px solid #ddd;
+                                    border-radius: 4px;
+                                    cursor: pointer;
+                                    transition: all 0.2s ease;
+                                    background: #fff;
+                                }
+                                .aw-day-checkbox:hover {
+                                    border-color: #007cba;
+                                    background: #f0f8ff;
+                                }
+                                .aw-day-checkbox input:checked + .aw-day-label {
+                                    color: #007cba;
+                                    font-weight: 600;
+                                }
+                                .aw-day-checkbox:has(input:checked) {
+                                    border-color: #007cba;
+                                    background: #e6f3ff;
+                                }
+                                .aw-day-label {
+                                    font-size: 13px;
+                                    user-select: none;
+                                }
+                            </style>
                         <?php elseif ($line['type'] == 'number' && isset($line['min']) && isset($line['max'])) : ?>
                             <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                     name="agenwebsite_shipping[<?php echo $key; ?>]" type="number"

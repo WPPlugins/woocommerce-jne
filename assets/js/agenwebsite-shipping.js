@@ -829,110 +829,144 @@ jQuery(function ($) {
         });
     }
 
-    // Trigger checkout update when payment method changes (for COD fee calculation)
+    // Trigger checkout update when payment method changes
     $(document.body).on('change', 'input[name="payment_method"]', function() {
         $('body').trigger('update_checkout');
     });
 
-    // Insurance Module - Handle dynamic insurance selection in cart
-    var awInsurance = {
-        init: function () {
-            const i18n = aw_shipping.i18n || {};
-            const insuranceError = i18n.insurance_error || 'Gagal memperbarui asuransi. Silakan coba lagi.';
-            const generalError = i18n.general_error || 'Terjadi kesalahan. Silakan coba lagi.';
+    // Checkout Insurance Module - Handle insurance selection at checkout
+    var awCheckoutInsurance = {
+        isUpdating: false,
 
-            // Handle insurance checkbox changes on cart page
-            $(document).on('change', '.aw-cart-insurance-checkbox', function () {
+        init: function () {
+            const self = this;
+            const i18n = aw_shipping.i18n || {};
+
+            // Handle insurance checkbox changes at checkout
+            $(document).on('change', '#aw_checkout_insurance', function () {
+                if (self.isUpdating) return;
+
                 var $checkbox = $(this);
-                var cartItemKey = $checkbox.data('cart-item-key');
                 var isChecked = $checkbox.is(':checked');
+                var $wrapper = $('#aw_checkout_insurance_wrapper');
+                var nonce = $('#aw_checkout_insurance_nonce').val();
 
                 // Show loading state
+                self.isUpdating = true;
+                $wrapper.addClass('aw-insurance-loading');
                 $checkbox.prop('disabled', true);
-                var $row = $checkbox.closest('tr');
-                $row.css('opacity', '0.5');
 
                 // Send AJAX request to update insurance
                 $.ajax({
                     url: aw_shipping.ajax_url,
                     type: 'POST',
                     data: {
-                        action: 'aw_insurance_update',
-                        cart_item_key: cartItemKey,
+                        action: 'aw_checkout_insurance_update',
                         insurance_selected: isChecked,
-                        nonce: aw_shipping.nonce
+                        nonce: nonce
                     },
                     success: function (response) {
                         if (response.success) {
-                            // Reload cart totals
-                            $(document.body).trigger('wc_update_cart');
-
-                            // Visual feedback
+                            // Update visual state
                             if (isChecked) {
-                                $checkbox.closest('.aw-insurance-option').addClass('insurance-active');
+                                $wrapper.addClass('insurance-active');
                             } else {
-                                $checkbox.closest('.aw-insurance-option').removeClass('insurance-active');
+                                $wrapper.removeClass('insurance-active');
                             }
+
+                            // Trigger checkout update to refresh totals
+                            $('body').trigger('update_checkout');
                         } else {
                             // Revert checkbox state on error
                             $checkbox.prop('checked', !isChecked);
-                            alert(insuranceError);
+                            if (isChecked) {
+                                $wrapper.removeClass('insurance-active');
+                            } else {
+                                $wrapper.addClass('insurance-active');
+                            }
+
+                            const errorMsg = i18n.insurance_error || 'Gagal memperbarui asuransi. Silakan coba lagi.';
+                            self.showNotice(errorMsg, 'error');
                         }
                     },
                     error: function () {
                         // Revert checkbox state on error
                         $checkbox.prop('checked', !isChecked);
-                        alert(generalError);
+                        if (isChecked) {
+                            $wrapper.removeClass('insurance-active');
+                        } else {
+                            $wrapper.addClass('insurance-active');
+                        }
+
+                        const errorMsg = i18n.general_error || 'Terjadi kesalahan. Silakan coba lagi.';
+                        self.showNotice(errorMsg, 'error');
                     },
                     complete: function () {
-                        // Re-enable checkbox
+                        // Re-enable checkbox and remove loading state
+                        self.isUpdating = false;
+                        $wrapper.removeClass('aw-insurance-loading');
                         $checkbox.prop('disabled', false);
-                        $row.css('opacity', '1');
                     }
                 });
             });
 
-            // Add visual styling for insurance options
-            this.styleInsuranceOptions();
+            // Handle click on wrapper for better UX (optional mode only)
+            $(document).on('click', '.aw-checkout-insurance-wrapper.aw-insurance-optional', function (e) {
+                // Don't trigger if clicking directly on checkbox
+                if ($(e.target).is('#aw_checkout_insurance')) return;
+
+                // Toggle checkbox
+                var $checkbox = $('#aw_checkout_insurance');
+                $checkbox.prop('checked', !$checkbox.prop('checked')).trigger('change');
+            });
+
+            // Re-initialize after checkout update (to maintain state)
+            $(document.body).on('updated_checkout', function () {
+                self.syncState();
+            });
         },
 
-        styleInsuranceOptions: function () {
-            // Add CSS for insurance checkboxes in cart
-            if (!$('#aw-insurance-styles').length) {
-                var styles = `
-                    <style id="aw-insurance-styles">
-                        .aw-insurance-option {
-                            padding: 10px;
-                            border: 1px solid #ddd;
-                            border-radius: 4px;
-                            margin: 5px 0;
-                            transition: all 0.3s ease;
-                        }
-                        .aw-insurance-option.insurance-active {
-                            background: #e8f5e9;
-                            border-color: #4caf50;
-                        }
-                        .aw-cart-insurance-checkbox {
-                            margin-right: 8px;
-                        }
-                        .aw-insurance-label {
-                            cursor: pointer;
-                            font-weight: 500;
-                        }
-                        .aw-insurance-price {
-                            color: #4caf50;
-                            font-weight: bold;
-                            margin-left: 5px;
-                        }
-                    </style>
-                `;
-                $('head').append(styles);
+        syncState: function () {
+            // Sync visual state with checkbox state after checkout update
+            var $checkbox = $('#aw_checkout_insurance');
+            var $wrapper = $('#aw_checkout_insurance_wrapper');
+
+            if ($checkbox.length && $wrapper.length) {
+                if ($checkbox.is(':checked')) {
+                    $wrapper.addClass('insurance-active');
+                } else {
+                    $wrapper.removeClass('insurance-active');
+                }
             }
+        },
+
+        showNotice: function (message, type) {
+            // Show WooCommerce-style notice
+            var noticeClass = type === 'error' ? 'woocommerce-error' : 'woocommerce-message';
+            var $notice = $('<div class="woocommerce-NoticeGroup woocommerce-NoticeGroup-checkout"><ul class="' + noticeClass + '" role="alert"><li>' + message + '</li></ul></div>');
+
+            // Remove any existing notices
+            $('.woocommerce-NoticeGroup-checkout').remove();
+
+            // Add new notice
+            $('form.checkout').before($notice);
+
+            // Scroll to notice
+            $('html, body').animate({
+                scrollTop: $notice.offset().top - 100
+            }, 500);
+
+            // Auto-remove after 5 seconds
+            setTimeout(function () {
+                $notice.fadeOut(300, function () {
+                    $(this).remove();
+                });
+            }, 5000);
         }
     };
 
-    // Initialize insurance module
-    awInsurance.init();
+    // Initialize checkout insurance module
+    awCheckoutInsurance.init();
 
     // Shipping Display Enhancement Module
     const awShippingDisplay = {

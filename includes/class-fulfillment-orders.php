@@ -167,6 +167,27 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                 $reference_id = $order->get_meta($this->meta_keys['reference_id'], true);
                 $api_order_id = $order->get_meta($this->meta_keys['order_id_api'], true);
                 $total = intval($shipping_cost) + intval($admin_fee);
+
+                // Check if payment has expired
+                $is_expired = (!empty($payment_expires_at) && strtotime($payment_expires_at) < time());
+
+                if ($is_expired) {
+                    // Payment expired - show expired badge and "Create AWB" button
+                    ?>
+                    <div class="aw-fulfillment-expired" data-order-id="<?php echo esc_attr($order_id); ?>">
+                        <span class="aw-badge aw-badge-expired"><?php _e('Pembayaran Kedaluwarsa', 'agenwebsite-shipping'); ?></span>
+                        <button type="button"
+                                class="button button-primary button-small aw-create-shipment"
+                                data-order-id="<?php echo esc_attr($order_id); ?>"
+                                style="margin-top: 5px;">
+                            <?php _e('Buat AWB Baru', 'agenwebsite-shipping'); ?>
+                        </button>
+                    </div>
+                    <?php
+                    return;
+                }
+
+                // Payment not expired - show complete payment button
                 ?>
                 <div class="aw-fulfillment-pending" data-order-id="<?php echo esc_attr($order_id); ?>">
                     <span class="aw-badge aw-badge-pending">Pending Payment</span>
@@ -181,6 +202,22 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                             data-admin-fee="<?php echo esc_attr($admin_fee); ?>"
                             style="margin-top: 5px;">
                         Complete Payment
+                    </button>
+                </div>
+                <?php
+                return;
+            }
+
+            // Check for EXPIRED status
+            if (strtoupper($status) === 'EXPIRED') {
+                ?>
+                <div class="aw-fulfillment-expired" data-order-id="<?php echo esc_attr($order_id); ?>">
+                    <span class="aw-badge aw-badge-expired"><?php _e('Pembayaran Kedaluwarsa', 'agenwebsite-shipping'); ?></span>
+                    <button type="button"
+                            class="button button-primary button-small aw-create-shipment"
+                            data-order-id="<?php echo esc_attr($order_id); ?>"
+                            style="margin-top: 5px;">
+                        <?php _e('Buat AWB Baru', 'agenwebsite-shipping'); ?>
                     </button>
                 </div>
                 <?php

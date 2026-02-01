@@ -445,35 +445,17 @@
                 $('#aw-customer-shipping-text').text(data.customer_shipping.method + ' - Rp ' + this.formatNumber(data.customer_shipping.cost || 0));
             }
 
-            // Address grid (everpro pattern: cleaner format with full address details)
-            // Build receiver location line (avoid duplicates)
-            var receiverLocation = this.buildLocationLine(data.receiver);
-
-            // Build shipper location line (avoid duplicates)
-            var shipperLocation = this.buildLocationLine(data.shipper);
-
+            // Address grid (everpro pattern: field-based layout with labels)
             html += '<div class="aw-info-grid">' +
                 // Receiver (Penerima) - shown first like everpro pattern
                 '<div class="aw-info-box">' +
                     '<h4><span class="dashicons dashicons-location"></span> Penerima</h4>' +
-                    '<div class="aw-info-content" id="aw-receiver-info">' +
-                        '<strong>' + this.escapeHtml(data.receiver.name) + '</strong><br>' +
-                        this.escapeHtml(data.receiver.address) + '<br>' +
-                        receiverLocation +
-                        '<span class="aw-contact-line"><span class="dashicons dashicons-phone"></span> ' + this.escapeHtml(data.receiver.phone) + '</span>' +
-                        (data.receiver.email ? '<br><span class="aw-contact-line"><span class="dashicons dashicons-email"></span> ' + this.escapeHtml(data.receiver.email) + '</span>' : '') +
-                    '</div>' +
+                    this.buildAddressFieldsHtml(data.receiver) +
                 '</div>' +
                 // Shipper (Pengirim)
                 '<div class="aw-info-box">' +
                     '<h4><span class="dashicons dashicons-store"></span> Pengirim</h4>' +
-                    '<div class="aw-info-content" id="aw-shipper-info">' +
-                        '<strong>' + this.escapeHtml(data.shipper.name) + '</strong><br>' +
-                        this.escapeHtml(data.shipper.address) + '<br>' +
-                        shipperLocation +
-                        '<span class="aw-contact-line"><span class="dashicons dashicons-phone"></span> ' + this.escapeHtml(data.shipper.phone) + '</span>' +
-                        (data.shipper.email ? '<br><span class="aw-contact-line"><span class="dashicons dashicons-email"></span> ' + this.escapeHtml(data.shipper.email) + '</span>' : '') +
-                    '</div>' +
+                    this.buildAddressFieldsHtml(data.shipper) +
                 '</div>' +
             '</div>';
 
@@ -1355,6 +1337,18 @@
          * @param {object} data - Response data from createAwb with pending payment
          */
         openPaymentPendingModal: function(data) {
+            // Check if payment has already expired before opening modal
+            if (data.payment_expires_at) {
+                var expiryTime = new Date(data.payment_expires_at).getTime();
+                var now = new Date().getTime();
+                if (expiryTime < now) {
+                    // Payment expired - show alert and refresh page
+                    alert(awFulfillment.i18n.payment_expired || 'Pembayaran telah kedaluwarsa. Silakan buat AWB baru.');
+                    location.reload();
+                    return;
+                }
+            }
+
             // Populate modal fields
             $('#aw-pp-order-id').text(data.order_id || '-');
             $('#aw-pp-reference-id').text(data.reference_id || '-');
@@ -1457,10 +1451,19 @@
                         } else if (status === 'pending_payment') {
                             // Still pending
                             $('#aw-pp-status-pending').show();
-                        } else if (status === 'failed' || status === 'expired') {
-                            // Payment failed or expired
+                        } else if (status === 'expired') {
+                            // Payment expired - show specific message and offer to create new AWB
                             $('#aw-pp-status-error').show();
-                            $('#aw-pp-error-message').text('Pembayaran gagal atau kedaluwarsa.');
+                            $('#aw-pp-error-message').text('Pembayaran telah kedaluwarsa. Silakan tutup modal ini dan klik "Buat AWB Baru" untuk membuat pengiriman baru.');
+
+                            // Auto-refresh page after 3 seconds
+                            setTimeout(function() {
+                                location.reload();
+                            }, 3000);
+                        } else if (status === 'failed') {
+                            // Payment failed
+                            $('#aw-pp-status-error').show();
+                            $('#aw-pp-error-message').text('Pembayaran gagal. Silakan hubungi tim support.');
                         } else {
                             // Unknown status - show as pending
                             $('#aw-pp-status-pending').show();
@@ -1612,6 +1615,70 @@
             }
 
             return lines.length > 0 ? lines.join('<br>') + '<br>' : '';
+        },
+
+        /**
+         * Build address fields HTML with Everpro pattern (field-based layout with labels)
+         * Creates structured fields: Name, Address, City, Postcode/Province, Phone/Email
+         */
+        buildAddressFieldsHtml: function(location) {
+            var self = this;
+            var html = '<div class="aw-address-form">';
+
+            // Name field (full width)
+            html += '<div class="aw-field aw-field-full">' +
+                '<label>Nama</label>' +
+                '<div class="aw-field-value">' + self.escapeHtml(location.name || '-') + '</div>' +
+            '</div>';
+
+            // Address field (full width)
+            html += '<div class="aw-field aw-field-full">' +
+                '<label>Alamat</label>' +
+                '<div class="aw-field-value aw-field-value-address">' + self.escapeHtml(location.address || '-') + '</div>' +
+            '</div>';
+
+            // City field - combines city with district and subdistrict
+            var cityDisplay = [];
+            if (location.city) {
+                cityDisplay.push(location.city);
+            }
+            if (location.district) {
+                cityDisplay.push(location.district);
+            }
+            if (location.subdistrict && location.subdistrict !== location.district) {
+                cityDisplay.push(location.subdistrict);
+            }
+            html += '<div class="aw-field aw-field-full">' +
+                '<label>Kota</label>' +
+                '<div class="aw-field-value">' + self.escapeHtml(cityDisplay.join(', ') || '-') + '</div>' +
+            '</div>';
+
+            // Postcode and Province row (two columns)
+            html += '<div class="aw-field-row">' +
+                '<div class="aw-field aw-field-half">' +
+                    '<label>Kodepos</label>' +
+                    '<div class="aw-field-value">' + self.escapeHtml(location.postcode || '-') + '</div>' +
+                '</div>' +
+                '<div class="aw-field aw-field-half">' +
+                    '<label>Provinsi</label>' +
+                    '<div class="aw-field-value">' + self.escapeHtml(location.province || '-') + '</div>' +
+                '</div>' +
+            '</div>';
+
+            // Phone and Email row (two columns)
+            html += '<div class="aw-field-row">' +
+                '<div class="aw-field aw-field-half">' +
+                    '<label>Telepon</label>' +
+                    '<div class="aw-field-value">' + self.escapeHtml(location.phone || '-') + '</div>' +
+                '</div>' +
+                '<div class="aw-field aw-field-half">' +
+                    '<label>Email</label>' +
+                    '<div class="aw-field-value">' + self.escapeHtml(location.email || '-') + '</div>' +
+                '</div>' +
+            '</div>';
+
+            html += '</div>';
+            return html;
         }
     };
 

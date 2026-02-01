@@ -87,6 +87,12 @@
     color: #1d4ed8;
 }
 
+.aw-badge-expired {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
 /* Action Buttons */
 .aw-actions {
     display: flex;
@@ -623,6 +629,65 @@
     width: 14px;
     height: 14px;
     color: #94a3b8;
+}
+
+/* ========================================
+   Compact Address Form (Everpro Pattern)
+   ======================================== */
+
+.aw-address-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.aw-field-row {
+    display: flex;
+    gap: 8px;
+}
+
+.aw-field {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.aw-field-full {
+    width: 100%;
+}
+
+.aw-field-half {
+    flex: 1;
+    min-width: 0;
+}
+
+.aw-field label {
+    font-size: 11px;
+    color: #999;
+    font-weight: 400;
+    margin: 0;
+}
+
+.aw-field-value {
+    padding: 4px 8px;
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 3px;
+    font-size: 12px;
+    color: #1e1e1e;
+    min-height: 14px;
+    word-break: break-word;
+}
+
+/* Responsive for address form */
+@media (max-width: 768px) {
+    .aw-field-row {
+        flex-direction: column;
+    }
+
+    .aw-field-half {
+        width: 100%;
+    }
 }
 
 /* Legacy Address Grid (keeping for backwards compatibility) */
@@ -2159,6 +2224,10 @@
 
 .aw-payment-option[data-payment-type="pay_now"].selected .aw-note-no-topup {
     color: #16a34a;
+}
+
+.aw-field-value.aw-field-value-address {
+    min-height: 50px;
 }
 
 /* Responsive for payment options */

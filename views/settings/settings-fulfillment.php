@@ -26,42 +26,7 @@ $license_type = isset($license_data['type']) ? $license_data['type'] : 'free';
 $license_email = isset($license_data['email']) ? $license_data['email'] : '';
 $is_free = $license_type === 'free';
 
-// Check eligibility via API (synchronous on page load)
-$smart_analysis = new AWShipping_Smart_Analysis();
-$eligibility = $smart_analysis->check_eligibility_api();
-
-// Extract eligibility data
-$is_eligible = isset($eligibility['eligible']) && $eligibility['eligible'] === true;
-$analysis_status = $eligibility['analysis_status'] ?? 'not_analyzed';
-$risk_level = $eligibility['risk_level'] ?? null;
-
-// Determine what to show
-// - approved: Full dashboard access
-// - pending_review (yellow): Manual review banner only (no dashboard)
-// - rejected (red): Contact support message
-// - not_analyzed: Store analysis UI
-// - error: Show error and fallback to analysis UI
-
-$show_dashboard = false;
-$show_analysis = false;
-$show_rejected = false;
-$show_pending_review = false;
-
-if ($analysis_status === 'approved') {
-    $show_dashboard = true;
-} elseif ($analysis_status === 'pending_review') {
-    $show_pending_review = true;
-} elseif ($analysis_status === 'rejected') {
-    $show_rejected = true;
-} else {
-    // not_analyzed or error
-    $show_analysis = true;
-}
-
-// Keep existing fulfillment permission check
-$can_use_fulfillment = $smart_analysis->can_use_fulfillment();
-
-// Note: Wallet balance, KYC status, and COD status are loaded via AJAX for faster page load
+// Note: Wallet balance is loaded via AJAX for faster page load
 
 // Get plugin settings for AWB config
 $settings = get_option('aw_shipping_settings', array());
@@ -77,13 +42,6 @@ $shipper_configured = !empty($shipper_settings['name'])
     && !empty($shipper_settings['postcode']);
 ?>
 
-<?php if ($show_rejected): ?>
-    <?php include __DIR__ . '/partials/fulfillment-rejected.php'; ?>
-<?php elseif ($show_pending_review): ?>
-    <?php include __DIR__ . '/partials/fulfillment-pending-review.php'; ?>
-<?php elseif ($show_analysis): ?>
-    <?php include __DIR__ . '/partials/fulfillment-analysis.php'; ?>
-<?php else: ?>
 <div class="aw-fulfillment-container">
     <!-- Header Section -->
     <div class="aw-fulfillment-header">
@@ -890,4 +848,3 @@ jQuery(document).ready(function($) {
     });
 });
 </script>
-<?php endif; ?>

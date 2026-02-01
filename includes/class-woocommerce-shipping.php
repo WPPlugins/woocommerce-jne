@@ -210,7 +210,21 @@ class AWShipping_Main extends WC_Shipping_Method
 
         $instant_enable = $options['instant_enable'] ?? 'no';
         if ($instant_enable == 'yes') {
-            $couriers = array_merge($couriers, $options['courier_instant'] ?? []);
+            // Check if today is an excluded day for instant shipping
+            $excluded_days = $options['instant_excluded_days'] ?? [];
+            if (!empty($excluded_days) && is_array($excluded_days)) {
+                $excluded_days = array_map('intval', $excluded_days);
+            } else {
+                $excluded_days = [];
+            }
+
+            // Get current day in Asia/Jakarta timezone (0=Sunday, 6=Saturday)
+            $current_day = (int) (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('w');
+
+            // Only add instant couriers if today is not an excluded day
+            if (!in_array($current_day, $excluded_days, true)) {
+                $couriers = array_merge($couriers, $options['courier_instant'] ?? []);
+            }
         }
         $couriers = array_unique($couriers);
 

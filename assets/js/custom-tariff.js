@@ -203,10 +203,12 @@ jQuery(function($) {
         },
 
         getServiceRowHtml: function(service, showRemove) {
+            // Use empty string only if cost is undefined/null, but show 0 if it's actually 0
+            const costValue = (service.cost !== undefined && service.cost !== null && service.cost !== '') ? service.cost : '';
             return `
                 <div class="service-row">
                     <input type="text" class="service-name" placeholder="Nama Layanan" value="${service.name || ''}" required>
-                    <input type="number" class="service-cost" placeholder="Biaya" value="${service.cost || ''}" min="0" required>
+                    <input type="number" class="service-cost" placeholder="Biaya" value="${costValue}" min="0" required>
                     ${showRemove ? '<button type="button" class="aw-button aw-button-icon aw-button-small aw-button-danger remove-shipping-service" title="Hapus Layanan"><span class="dashicons dashicons-trash"></span></button>' : ''}
                 </div>
             `;
@@ -420,7 +422,8 @@ jQuery(function($) {
             $row.find('.service-row').each(function() {
                 const name = $(this).find('.service-name').val();
                 const cost = $(this).find('.service-cost').val();
-                if (name && cost) {
+                // Allow cost to be 0 (for pickup in store, etc.)
+                if (name && cost !== '' && !isNaN(parseFloat(cost))) {
                     data.shipping_cost.push({ name: name, cost: parseFloat(cost) });
                 }
             });

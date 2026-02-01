@@ -34,9 +34,7 @@ if (!class_exists('AWShipping_Wallet')) :
             add_action('wp_ajax_aw_shipping_create_topup', array($this, 'ajax_create_topup'));
             add_action('wp_ajax_aw_shipping_topup_history', array($this, 'ajax_topup_history'));
             add_action('wp_ajax_aw_shipping_check_topup_status', array($this, 'ajax_check_topup_status'));
-            add_action('wp_ajax_aw_shipping_get_kyc_status', array($this, 'ajax_get_kyc_status'));
             add_action('wp_ajax_aw_shipping_get_recent_resi', array($this, 'ajax_get_recent_resi'));
-            add_action('wp_ajax_aw_shipping_get_cod_status', array($this, 'ajax_get_cod_status'));
             add_action('wp_ajax_aw_shipping_save_awb_config', array($this, 'ajax_save_awb_config'));
             add_action('wp_ajax_aw_shipping_get_deduction_history', array($this, 'ajax_get_deduction_history'));
 
@@ -358,45 +356,6 @@ if (!class_exists('AWShipping_Wallet')) :
         }
 
         /**
-         * AJAX: Get KYC status
-         *
-         * @return void
-         */
-        public function ajax_get_kyc_status()
-        {
-            check_ajax_referer('aw_shipping_nonce', '_wpnonce');
-
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array('message' => 'Unauthorized'));
-            }
-
-            $license_data = $this->get_license_data();
-
-            $response = $this->api_request('/payment/kyc/status', array(
-                'email' => $license_data['email'],
-            ));
-
-            if ($response['status'] === 'success') {
-                $is_verified = $response['data']['is_verified'] ?? false;
-
-                wp_send_json_success(array(
-                    'status' => $is_verified ? 'approved' : 'not_submitted',
-                    'label' => $is_verified ? 'Terverifikasi' : 'Belum Diajukan',
-                    'is_verified' => $is_verified,
-                    'verified_at' => $response['data']['verified_at'] ?? null,
-                    'kyc_url' => $response['data']['kyc_url'] ?? 'https://kyc.agenwebsite.com/?license=' . urlencode($license_data['code']),
-                ));
-            } else {
-                wp_send_json_success(array(
-                    'status' => 'not_submitted',
-                    'label' => 'Belum Diajukan',
-                    'is_verified' => false,
-                    'kyc_url' => 'https://kyc.agenwebsite.com/?license=' . urlencode($license_data['code']),
-                ));
-            }
-        }
-
-        /**
          * AJAX: Get recent resi (AWBs)
          *
          * @return void
@@ -456,44 +415,6 @@ if (!class_exists('AWShipping_Wallet')) :
         }
 
         /**
-         * AJAX: Get COD status
-         *
-         * @return void
-         */
-        public function ajax_get_cod_status()
-        {
-            check_ajax_referer('aw_shipping_nonce', '_wpnonce');
-
-            if (!current_user_can('manage_options')) {
-                wp_send_json_error(array('message' => 'Unauthorized'));
-            }
-
-            $license_data = $this->get_license_data();
-
-            $response = $this->api_request('/shipment/cod/status', array(
-                'email' => $license_data['email'],
-            ));
-
-            if ($response['status'] === 'success') {
-                wp_send_json_success(array(
-                    'cod_enabled' => $response['data']['cod_enabled'] ?? false,
-                    'cod_eligible' => $response['data']['cod_eligible'] ?? false,
-                    'pending_settlement' => $response['data']['pending_settlement'] ?? 0,
-                    'formatted_pending' => 'Rp ' . number_format($response['data']['pending_settlement'] ?? 0, 0, ',', '.'),
-                    'next_settlement_date' => $response['data']['next_settlement_date'] ?? null,
-                    'settlement_period' => $response['data']['settlement_period'] ?? 'T+7',
-                ));
-            } else {
-                wp_send_json_success(array(
-                    'cod_enabled' => false,
-                    'cod_eligible' => false,
-                    'pending_settlement' => 0,
-                    'formatted_pending' => 'Rp 0',
-                ));
-            }
-        }
-
-        /**
          * Get balance (non-AJAX)
          *
          * @return array
@@ -523,34 +444,6 @@ if (!class_exists('AWShipping_Wallet')) :
                 'reserved_balance' => 0,
                 'formatted' => 'Rp 0',
                 'is_kyc_verified' => false,
-            );
-        }
-
-        /**
-         * Get KYC status (non-AJAX)
-         *
-         * @return array
-         */
-        public function get_kyc_status()
-        {
-            $license_data = $this->get_license_data();
-
-            $response = $this->api_request('/payment/kyc/status', array(
-                'email' => $license_data['email'],
-            ));
-
-            if ($response['status'] === 'success') {
-                return array(
-                    'status' => $response['data']['is_verified'] ? 'approved' : 'not_submitted',
-                    'is_verified' => $response['data']['is_verified'] ?? false,
-                    'verified_at' => $response['data']['verified_at'] ?? null,
-                    'kyc_url' => $response['data']['kyc_url'] ?? null,
-                );
-            }
-
-            return array(
-                'status' => 'not_submitted',
-                'is_verified' => false,
             );
         }
 

@@ -423,7 +423,7 @@ if (!class_exists('AWShipping_Settings')) :
                         $main_section = 'fulfillment';
                     }
                     // Settings includes all shipping options
-                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking', 'cod_fee'];
+                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
                     if (in_array($tab, $settings_tabs)) {
                         $main_section = 'settings';
                     }
@@ -546,15 +546,6 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
-                                    <li class="<?php echo($tab == 'cod_fee' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=cod_fee'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
-                                            <div class="aw-menu-content">
-                                                <span class="aw-menu-title">BIAYA COD</span>
-                                                <span class="aw-menu-desc">Biaya tambahan COD</span>
-                                            </div>
-                                        </a>
-                                    </li>
                                     <li class="<?php echo($tab == 'language' ? 'active' : ''); ?>">
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=language'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-language"></i></span>
@@ -600,8 +591,6 @@ if (!class_exists('AWShipping_Settings')) :
                                     $options = $this->get_general_options('tracking');
                                     $is_premium = true;
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
-                                elseif ($tab === 'cod_fee') :
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-cod-fee.php';
                                 elseif ($tab === 'language') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-language.php';
                                 endif;
@@ -944,6 +933,21 @@ if (!class_exists('AWShipping_Settings')) :
                         'description' => 'Klik pada peta atau gunakan kotak pencarian untuk mengatur lokasi toko Anda. Ini akan otomatis memperbarui koordinat di atas. <br><small>📍 Didukung oleh OpenStreetMap - tidak perlu API key!</small>'
                     ],
 
+                    // Operational Schedule Section
+                    'instant_excluded_days_title' => [
+                        'id' => 'instant_excluded_days_title',
+                        'title' => 'Jadwal Operasional',
+                        'type' => 'title',
+                        'description' => 'Konfigurasi hari-hari dimana layanan kurir instan tidak tersedia'
+                    ],
+                    'instant_excluded_days' => [
+                        'id' => 'instant_excluded_days',
+                        'title' => 'Hari Libur Kurir Instan',
+                        'type' => 'multiselect_days',
+                        'default' => [],
+                        'description' => 'Pilih hari-hari dimana layanan kurir instan tidak tersedia. Pada hari-hari yang dipilih, opsi pengiriman instan tidak akan ditampilkan di checkout.',
+                    ],
+
                 ];
             } elseif ($type == 'international') {
                 $options = [
@@ -980,9 +984,9 @@ if (!class_exists('AWShipping_Settings')) :
                         'id' => 'insurance_enable',
                         'title' => 'Aktifkan Asuransi',
                         'type' => 'checkbox',
-                        'label' => 'Aktifkan ke semua produk',
+                        'label' => 'Aktifkan fitur asuransi',
                         'default' => 'no',
-                        'description' => 'Dengan mencentang ini, maka semua produk yang ada akan diasuransikan dan pengaturan di metapost akan diabaikan.',
+                        'description' => 'Aktifkan opsi asuransi pengiriman di halaman checkout. Asuransi dihitung dari subtotal keranjang.',
                     ],
                     'insurance_force_selection' => [
                         'id' => 'insurance_force_selection',
@@ -993,21 +997,21 @@ if (!class_exists('AWShipping_Settings')) :
                             'optional' => 'Opsional - Pengguna dapat memilih',
                             'forced' => 'Wajib - Otomatis ditambahkan',
                         ],
-                        'description' => 'Pilih apakah asuransi wajib atau opsional untuk produk.',
+                        'description' => 'Pilih apakah asuransi wajib atau opsional untuk pesanan.',
                     ],
                     'insurance_label' => [
                         'id' => 'insurance_label',
                         'title' => 'Label Asuransi',
                         'type' => 'text',
-                        'default' => 'Asuransikan produk ini seharga {harga} ?',
-                        'description' => 'Teks ini akan muncul dihalaman produk yang diasuransikan. Gunakan <code>{harga}</code> untuk menampilkan harga asuransi.',
+                        'default' => 'Asuransikan pesanan ini seharga {harga} ?',
+                        'description' => 'Teks yang muncul di halaman checkout untuk pilihan asuransi. Gunakan <code>{harga}</code> untuk menampilkan harga asuransi.',
                     ],
                     'insurance_label_mandatory' => [
                         'id' => 'insurance_label_mandatory',
                         'title' => 'Label Asuransi Wajib',
                         'type' => 'text',
-                        'default' => 'Produk ini di asuransikan seharga {harga}.',
-                        'description' => 'Teks ini akan muncul dihalaman produk yang wajib diasuransikan. Gunakan <code>{harga}</code> untuk menampilkan harga asuransi.',
+                        'default' => 'Pesanan ini diasuransikan seharga {harga}.',
+                        'description' => 'Teks yang muncul di halaman checkout saat asuransi wajib. Gunakan <code>{harga}</code> untuk menampilkan harga asuransi.',
                     ],
                     'insurance_checkout_label' => [
                         'id' => 'insurance_checkout_label',
@@ -1021,14 +1025,14 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Formula Asuransi',
                         'type' => 'text',
                         'default' => '0.05',
-                        'description' => 'Formula asuransi yang digunakan untuk menghitung harga asuransi. Misalnya, 0.05 berarti 5% dari harga produk.',
+                        'description' => 'Persentase dari subtotal keranjang untuk menghitung asuransi. Misalnya, 0.05 = 5% dari subtotal.',
                     ],
                     'insurance_formula_plus' => [
                         'id' => 'insurance_formula_plus',
                         'title' => 'Penambahan Formula Asuransi',
                         'type' => 'text',
                         'default' => '5000',
-                        'description' => 'Penambahan harga asuransi yang digunakan untuk menghitung harga asuransi. Misalnya, 5000 berarti ditambah 5.000 dari harga asuransi.',
+                        'description' => 'Biaya tambahan tetap yang ditambahkan ke perhitungan asuransi. Rumus: (subtotal x formula) + penambahan.',
                     ]
                 ];
             } elseif ($type == 'check_ongkir') {

@@ -246,12 +246,26 @@ function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $cou
     $services = $options['services'] ?? [];
     $instant_enable = $options['instant_enable'] ?? 'no';
     if ($instant_enable == 'yes') {
-        $origin_latlng = $options['position_latitude'] . ',' . $options['position_longitude'];
-        $params['origin_latlng'] = $origin_latlng;
-        $params['latlng'] = $customer_lat;
+        // Check if today is an excluded day for instant shipping
+        $excluded_days = $options['instant_excluded_days'] ?? [];
+        if (!empty($excluded_days) && is_array($excluded_days)) {
+            $excluded_days = array_map('intval', $excluded_days);
+        } else {
+            $excluded_days = [];
+        }
 
-        $services_instant = $options['services_instant'] ?? [];
-        $services = array_merge($services, $services_instant);
+        // Get current day in Asia/Jakarta timezone (0=Sunday, 6=Saturday)
+        $current_day = (int) (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('w');
+
+        // Only add instant services if today is not an excluded day
+        if (!in_array($current_day, $excluded_days, true)) {
+            $origin_latlng = $options['position_latitude'] . ',' . $options['position_longitude'];
+            $params['origin_latlng'] = $origin_latlng;
+            $params['latlng'] = $customer_lat;
+
+            $services_instant = $options['services_instant'] ?? [];
+            $services = array_merge($services, $services_instant);
+        }
     }
 
     $currency_converter_enable = $options['currency_converter_enable'] ?? 'no';

@@ -181,10 +181,14 @@ if (isset($_POST['action'])) {
                                 <ul style="margin: 0; padding-left: 20px;">
                                     <?php foreach ($tariff['shipping_cost'] as $service) : ?>
                                         <li>
-                                            <?php echo esc_html($service['name']); ?>: 
-                                            <strong>Rp <?php echo number_format($service['cost'], 0, ',', '.'); ?></strong>
-                                            <?php if (!empty($tariff['weight_multiplier']) && $tariff['weight_multiplier'] == 1) : ?>
-                                                <small>/kg</small>
+                                            <?php echo esc_html($service['name']); ?>:
+                                            <?php if (floatval($service['cost']) == 0) : ?>
+                                                <strong style="color: #46b450;">Gratis</strong>
+                                            <?php else : ?>
+                                                <strong>Rp <?php echo number_format($service['cost'], 0, ',', '.'); ?></strong>
+                                                <?php if (!empty($tariff['weight_multiplier']) && $tariff['weight_multiplier'] == 1) : ?>
+                                                    <small>/kg</small>
+                                                <?php endif; ?>
                                             <?php endif; ?>
                                         </li>
                                     <?php endforeach; ?>

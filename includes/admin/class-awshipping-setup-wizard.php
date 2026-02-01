@@ -76,16 +76,6 @@ class AWShipping_Setup_Wizard {
                 'view' => array($this, 'services_step'),
                 'handler' => array($this, 'services_save'),
             ),
-            'smart-analysis' => array(
-                'name' => __('Fitur Resi', 'agenwebsite-shipping'),
-                'view' => array($this, 'smart_analysis_step'),
-                'handler' => '',
-            ),
-            'analysis-result' => array(
-                'name' => __('Status Aktivasi', 'agenwebsite-shipping'),
-                'view' => array($this, 'analysis_result_step'),
-                'handler' => '',
-            ),
         );
         
         $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : current(array_keys($this->steps));
@@ -133,16 +123,6 @@ class AWShipping_Setup_Wizard {
                     'name' => __('Pilih Layanan', 'agenwebsite-shipping'),
                     'view' => array($this, 'services_step'),
                     'handler' => array($this, 'services_save'),
-                ),
-                'smart-analysis' => array(
-                    'name' => __('Fitur Resi', 'agenwebsite-shipping'),
-                    'view' => array($this, 'smart_analysis_step'),
-                    'handler' => '',
-                ),
-                'analysis-result' => array(
-                    'name' => __('Status Aktivasi', 'agenwebsite-shipping'),
-                    'view' => array($this, 'analysis_result_step'),
-                    'handler' => '',
                 ),
             );
         }
@@ -346,22 +326,6 @@ class AWShipping_Setup_Wizard {
     }
 
     /**
-     * Smart analysis step - analyze store products and orders
-     */
-    public function smart_analysis_step() {
-        $wizard = $this;
-        include aw_shipping_plugin_path() . '/views/admin/wizard/step-smart-analysis.php';
-    }
-
-    /**
-     * Analysis result step - show analysis outcome
-     */
-    public function analysis_result_step() {
-        $wizard = $this;
-        include aw_shipping_plugin_path() . '/views/admin/wizard/step-analysis-result.php';
-    }
-
-    /**
      * Save license selection
      */
     public function license_selection_save() {
@@ -504,7 +468,7 @@ class AWShipping_Setup_Wizard {
         $options['services'] = $services;
         update_option('aw_shipping_settings', $options);
 
-        // Redirect to next step (smart-analysis)
+        // Redirect to plugin settings (wizard completed)
         wp_redirect($this->get_next_step_link());
         exit;
     }

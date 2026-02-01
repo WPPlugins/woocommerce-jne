@@ -16,26 +16,7 @@ $license_data = get_option('aw_shipping_license', array());
 $license_code = aw_shipping_license();
 $license_type = isset($license_data['type']) ? $license_data['type'] : 'free';
 $is_free = $license_type === 'free';
-
-// Check eligibility via API
-$smart_analysis = new AWShipping_Smart_Analysis();
-$eligibility = $smart_analysis->check_eligibility_api();
-$analysis_status = $eligibility['analysis_status'] ?? 'not_analyzed';
-
-// Show access denied if not approved
-if ($analysis_status !== 'approved') :
 ?>
-<div class="aw-fulfillment-container">
-    <div class="aw-access-denied">
-        <span class="dashicons dashicons-lock"></span>
-        <h3>Akses Terbatas</h3>
-        <p>Anda perlu menyelesaikan proses verifikasi toko terlebih dahulu untuk mengakses fitur ini.</p>
-        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>" class="button button-primary">
-            Kembali ke Dashboard
-        </a>
-    </div>
-</div>
-<?php else : ?>
 <div class="aw-fulfillment-container">
     <!-- Header Section -->
     <div class="aw-fulfillment-header">
@@ -297,4 +278,3 @@ jQuery(document).ready(function($) {
     }
 });
 </script>
-<?php endif; ?>

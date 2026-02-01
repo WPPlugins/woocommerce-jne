@@ -985,47 +985,54 @@ if (!class_exists('AWShipping_Ajax')):
                 'data' => array()
             );
 
-            if (!current_user_can('manage_options')) {
-                wp_send_json($output);
-                wp_die();
-            }
-
             $term = sanitize_text_field($_POST['term'] ?? '');
 
-            if (strlen($term) < 2) {
-                wp_send_json($output);
-                wp_die();
-            }
-
-            // Search products by name, SKU, or ID
-            $args = array(
-                'status' => 'publish',
-                'limit' => 20,
-                'orderby' => 'name',
-                'order' => 'ASC',
-            );
+            $results = array();
 
             // Check if search term is numeric (could be product ID)
             if (is_numeric($term)) {
-                $args['include'] = array(intval($term));
+                $product = wc_get_product(intval($term));
+                if ($product && $product->get_status() === 'publish') {
+                    $sku = $product->get_sku();
+                    $results[] = array(
+                        'id' => $product->get_id(),
+                        'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product->get_id(),
+                        'name' => $product->get_name(),
+                        'sku' => $sku
+                    );
+                }
             } else {
-                $args['s'] = $term;
-            }
+                // Search products by title using LIKE query for partial matching
+                global $wpdb;
 
-            $products = wc_get_products($args);
-            $results = array();
+                $like_term = '%' . $wpdb->esc_like($term) . '%';
 
-            foreach ($products as $product) {
-                // For variable products, we use the parent ID
-                $product_id = $product->get_id();
-                $sku = $product->get_sku();
-
-                $results[] = array(
-                    'id' => $product_id,
-                    'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product_id,
-                    'name' => $product->get_name(),
-                    'sku' => $sku
+                $product_ids = $wpdb->get_col(
+                    $wpdb->prepare(
+                        "SELECT ID FROM {$wpdb->posts}
+                        WHERE post_type = 'product'
+                        AND post_status = 'publish'
+                        AND post_title LIKE %s
+                        ORDER BY post_title ASC
+                        LIMIT 20",
+                        $like_term
+                    )
                 );
+
+
+                foreach ($product_ids as $product_id) {
+                    $product = wc_get_product($product_id);
+                    if ($product) {
+                        $sku = $product->get_sku();
+
+                        $results[] = array(
+                            'id' => $product_id,
+                            'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product_id,
+                            'name' => $product->get_name(),
+                            'sku' => $sku
+                        );
+                    }
+                }
             }
 
             // Also search by SKU if not already found by name

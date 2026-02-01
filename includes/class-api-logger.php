@@ -86,7 +86,6 @@ class AWShipping_API_Logger
         '/payment/topup' => 'Create Top Up',
         '/payment/topup/history' => 'Top Up History',
         '/payment/topup/status' => 'Check Top Up Status',
-        '/payment/kyc/status' => 'Get KYC Status',
         '/payment/deduction/history' => 'Deduction History',
 
         // Shipment endpoints
@@ -95,13 +94,9 @@ class AWShipping_API_Logger
         '/shipment/pickup-times' => 'Get Pickup Times',
         '/shipment/create-order' => 'Create Shipment',
         '/shipment/request-pickup' => 'Request Pickup',
-        '/shipment/cod/status' => 'Get COD Status',
         '/shipment/cancel' => 'Cancel Shipment',
         '/shipment/track' => 'Track Shipment',
 
-        // Analysis endpoints
-        '/analysis/smart' => 'Smart Analysis',
-        '/analysis/status' => 'Analysis Status',
     );
 
     /**

@@ -428,7 +428,9 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
             }
             
             foreach ($tariff['shipping_cost'] as $service) {
-                if (empty($service['name']) || empty($service['cost'])) {
+                // Allow cost to be 0 (for pickup in store, etc.)
+                // Use is_numeric() to allow 0 but reject empty strings/null
+                if (empty($service['name']) || !is_numeric($service['cost'])) {
                     continue;
                 }
                 
