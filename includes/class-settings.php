@@ -196,6 +196,62 @@ if (!class_exists('AWShipping_Settings')) :
                     </div>
                 <?php endif; ?>
 
+                <?php
+                // Check if WooCommerce checkout is using blocks
+                $is_using_blocks_checkout = false;
+                if (function_exists('wc_get_page_id') && function_exists('has_block')) {
+                    $checkout_page_id = wc_get_page_id('checkout');
+                    if ($checkout_page_id > 0) {
+                        $checkout_page = get_post($checkout_page_id);
+                        if ($checkout_page && has_block('woocommerce/checkout', $checkout_page)) {
+                            $is_using_blocks_checkout = true;
+                        }
+                    }
+                }
+
+                // Only show blocks integration notice if checkout is using blocks
+                if ($is_using_blocks_checkout) :
+                    // Check for WooCommerce Blocks Integration plugin
+                    if (!function_exists('is_plugin_active')) {
+                        include_once(ABSPATH . 'wp-admin/includes/plugin.php');
+                    }
+
+                    $blocks_plugin_path = 'agenwebsite-shipping-blocks/agenwebsite-shipping-blocks.php';
+                    $blocks_plugin_file = WP_PLUGIN_DIR . '/' . $blocks_plugin_path;
+                    $blocks_plugin_exists = file_exists($blocks_plugin_file);
+                    $blocks_plugin_active = is_plugin_active($blocks_plugin_path);
+
+                    if (!$blocks_plugin_exists) : ?>
+                        <div class="notice notice-warning is-dismissible">
+                            <p>
+                                <strong><?php _e('WooCommerce Blocks Compatibility Required', 'agenwebsite-shipping'); ?></strong>
+                            </p>
+                            <p>
+                                <?php _e('Your checkout page is using WooCommerce Blocks. To ensure compatibility, please install the AgenWebsite Shipping - WooCommerce Blocks Integration plugin.', 'agenwebsite-shipping'); ?>
+                            </p>
+                            <p>
+                                <a href="https://www.agenwebsite.com/account/download/" target="_blank" class="button button-primary">
+                                    <?php _e('Download Integration Plugin', 'agenwebsite-shipping'); ?>
+                                </a>
+                            </p>
+                        </div>
+                    <?php elseif ($blocks_plugin_exists && !$blocks_plugin_active) : ?>
+                        <div class="notice notice-info is-dismissible">
+                            <p>
+                                <strong><?php _e('WooCommerce Blocks Integration Plugin Detected', 'agenwebsite-shipping'); ?></strong>
+                            </p>
+                            <p>
+                                <?php _e('Your checkout page is using WooCommerce Blocks. The AgenWebsite Shipping - WooCommerce Blocks Integration plugin is installed but not activated. Please activate it to enable compatibility.', 'agenwebsite-shipping'); ?>
+                            </p>
+                            <p>
+                                <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="button button-primary">
+                                    <?php _e('Activate Plugin', 'agenwebsite-shipping'); ?>
+                                </a>
+                            </p>
+                        </div>
+                    <?php endif;
+                endif; ?>
+
                 <div class="agenwebsite-head">
                     <div class="description">
                         <h1>AgenWebsite Shipping

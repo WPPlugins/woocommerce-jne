@@ -97,6 +97,13 @@ if (!class_exists('AWShippingInstantCourier')) :
                 $default_latitude = !empty($data[0]) ? $data[0] : '-6.1753917';
                 $default_longitude = !empty($data[1]) ? $data[1] : '106.8271533';
 
+                $localize = [
+                    'ajax_url' => admin_url('admin-ajax.php'),
+                    'public_api_url' => esc_url_raw('https://api-public.agenwebsite.com'),
+                    '_wpnonce' => wp_create_nonce('aw_shipping_nonce'),
+                ];
+                wp_localize_script('aw-shipping-instant', 'aw_shipping', $localize);
+
                 $instant_localize = [
                     'default_latitude' => $default_latitude,
                     'default_longitude' => $default_longitude,
@@ -122,13 +129,13 @@ if (!class_exists('AWShippingInstantCourier')) :
 
         /**
          * Generate dynamic CSS styles based on admin settings
-         *
+         * 
          * @return string CSS styles
          */
         private function generate_dynamic_styles()
         {
             $options = aw_shipping_options();
-
+            
             // Get settings with defaults
             $primary_color = $options['instant_primary_color'] ?? '#ff7f00';
             $button_style = $options['instant_button_style'] ?? 'rounded';
@@ -136,11 +143,11 @@ if (!class_exists('AWShippingInstantCourier')) :
             $map_height = $options['pinpoint_map_height'] ?? '400';
             $enable_animations = $options['instant_enable_animations'] ?? 'yes';
             $custom_css = $options['instant_custom_css'] ?? '';
-
+            
             // Calculate color variations
             $primary_hover = $this->darken_color($primary_color, 10);
             $primary_dark = $this->darken_color($primary_color, 20);
-
+            
             // Button style properties
             $button_styles = [
                 'rounded' => 'border-radius: 8px;',
@@ -149,9 +156,9 @@ if (!class_exists('AWShippingInstantCourier')) :
                 'modern' => 'border-radius: 12px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);',
                 'minimal' => 'border-radius: 4px; border: none; background-color: ' . $primary_color . ';'
             ];
-
+            
             $button_style_css = $button_styles[$button_style] ?? $button_styles['rounded'];
-
+            
             // Modal size properties
             $modal_sizes = [
                 'small' => 'max-width: 400px;',
@@ -159,12 +166,12 @@ if (!class_exists('AWShippingInstantCourier')) :
                 'large' => 'max-width: 800px;',
                 'fullscreen' => 'width: 90vw; max-width: none; height: 90vh;'
             ];
-
+            
             $modal_size_css = $modal_sizes[$modal_size] ?? $modal_sizes['medium'];
-
+            
             // Map height with minimum
             $map_height_value = max(250, intval($map_height));
-
+            
             // Generate CSS
             $css = "
 /* AgenWebsite Shipping - Dynamic Instant Courier Styles */
@@ -232,18 +239,18 @@ if (!class_exists('AWShippingInstantCourier')) :
 }
 ";
             }
-
+            
             // Add custom CSS if provided
             if (!empty($custom_css)) {
                 $css .= "\n/* Custom CSS from Admin Settings */\n" . $custom_css;
             }
-
+            
             return $css;
         }
-
+        
         /**
          * Darken a hex color by a percentage
-         *
+         * 
          * @param string $hex Hex color code
          * @param int $percent Percentage to darken (0-100)
          * @return string Darkened hex color
@@ -252,17 +259,17 @@ if (!class_exists('AWShippingInstantCourier')) :
         {
             // Remove # if present
             $hex = ltrim($hex, '#');
-
+            
             // Convert to RGB
             $r = hexdec(substr($hex, 0, 2));
             $g = hexdec(substr($hex, 2, 2));
             $b = hexdec(substr($hex, 4, 2));
-
+            
             // Calculate darker values
             $r = max(0, min(255, $r - ($r * $percent / 100)));
             $g = max(0, min(255, $g - ($g * $percent / 100)));
             $b = max(0, min(255, $b - ($b * $percent / 100)));
-
+            
             // Convert back to hex
             return '#' . sprintf('%02x%02x%02x', $r, $g, $b);
         }
@@ -272,9 +279,9 @@ if (!class_exists('AWShippingInstantCourier')) :
             if (is_checkout()) {
                 $options = aw_shipping_options();
                 if (($options['instant_enable'] ?? 'no') != 'yes') return;
-
+                
                 echo '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>';
-
+                
                 // Add dynamic styles
                 $dynamic_styles = $this->generate_dynamic_styles();
                 if (!empty($dynamic_styles)) {
@@ -297,19 +304,19 @@ if (!class_exists('AWShippingInstantCourier')) :
                     $modal_size = $options['pinpoint_modal_size'] ?? 'medium';
                     $enable_animations = $options['instant_enable_animations'] ?? 'yes';
                     $primary_color = $options['instant_primary_color'] ?? '#ff7f00';
-
+                    
                     // Build wrapper classes
                     $wrapper_classes = array('modal-instant-courier-wrapper');
                     if ($enable_animations === 'no') {
                         $wrapper_classes[] = 'no-animations';
                     }
-
+                    
                     // Build button classes
                     $button_classes = array('button', 'alt', 'button-pinpoint-instant_courier');
                     $button_classes[] = 'button-style-' . $button_style;
-
+                    
                     ?>
-                    <div id="modal_aw_instant_courier"
+                    <div id="modal_aw_instant_courier" 
                          class="<?php echo esc_attr(implode(' ', $wrapper_classes)); ?>"
                          data-button-style="<?php echo esc_attr($button_style); ?>"
                          data-modal-size="<?php echo esc_attr($modal_size); ?>"

@@ -904,50 +904,6 @@
         updateCityData: function(latLng) {
             const self = this;
             const latLngString = `${latLng.lat},${latLng.lng}`;
-
-            // Set AJAX loading state
-            this.loadingStates.ajax = true;
-
-            $.ajax({
-                url: aw_shipping.ajax_url,
-                type: 'POST',
-                data: {
-                    action: 'agenwebsite_shipping_search_data',
-                    nonce: aw_shipping._wpnonce,
-                    latlng: latLngString
-                },
-                beforeSend: function() {
-                    // Show shimmer loading on city field
-                    self.showLoading('#agenwebsite_billing_city', 'shimmer');
-                },
-                success: function(response) {
-                    if (response.data && response.data[0]) {
-                        const data = response.data[0];
-                        const value = `${data.province}, ${data.city}, ${data.district}`;
-
-                        // Animate the update
-                        $('#billing_postcode').val(data.zipcode).addClass('aw-pulse');
-
-                        // Update city select with new option
-                        const option = `<option selected value="${value}">${value}</option>`;
-                        $('#agenwebsite_billing_city').append(option).trigger('change').addClass('aw-bounce-in');
-
-                        // Remove animation classes after animation completes
-                        setTimeout(() => {
-                            $('#billing_postcode, #agenwebsite_billing_city').removeClass('aw-pulse aw-bounce-in');
-                        }, 1000);
-                    }
-                },
-                error: function(_xhr, _status, error) {
-                    console.error('Failed to update city data:', error);
-                    self.showError('Failed to update location data. Please try again.');
-                },
-                complete: function() {
-                    // Hide loading states
-                    self.hideLoading('#agenwebsite_billing_city');
-                    self.loadingStates.ajax = false;
-                }
-            });
         }
     };
 

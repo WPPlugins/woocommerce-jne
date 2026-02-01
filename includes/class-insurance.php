@@ -21,7 +21,7 @@ if (!class_exists('AWShipping_Insurance')) :
             add_filter('woocommerce_add_cart_item_data', array(&$this, 'add_cart_item_data'), 10, 2);
             add_filter('woocommerce_get_cart_item_from_session', array(&$this, 'get_cart_item_from_session'), 10, 2);
             add_filter('woocommerce_get_item_data', array(&$this, 'get_item_data'), 10, 2);
-            add_action('woocommerce_add_order_item_meta', array(&$this, 'add_order_item_meta'), 10, 2);
+            add_action('woocommerce_new_order_item', array(&$this, 'add_order_item_meta'), 10, 2);
         }
 
         public function asuransi_is($post_id)

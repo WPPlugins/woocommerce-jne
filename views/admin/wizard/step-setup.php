@@ -189,20 +189,18 @@ $selected_couriers = $current_options['courier'] ?? array();
             
             <div class="aw-wizard-form-group">
                 <label for="default_weight">
-                    <?php esc_html_e('Berat Default Produk', 'agenwebsite-shipping'); ?>
+                    <?php esc_html_e('Berat Default Produk (kg)', 'agenwebsite-shipping'); ?>
                 </label>
                 <div class="aw-wizard-input-group">
                     <input type="number" 
                            id="default_weight" 
                            name="default_weight" 
                            class="small-text" 
-                           value="<?php echo esc_attr($default_weight); ?>"
-                           min="100"
-                           step="100">
+                           value="<?php echo esc_attr($default_weight); ?>">
                     <span class="aw-wizard-input-suffix"><?php esc_html_e('gram', 'agenwebsite-shipping'); ?></span>
                 </div>
                 <p class="description">
-                    <?php esc_html_e('Berat yang akan digunakan jika produk tidak memiliki data berat. Minimal 100 gram.', 'agenwebsite-shipping'); ?>
+                    <?php esc_html_e('Berat yang akan digunakan jika produk tidak memiliki data berat.', 'agenwebsite-shipping'); ?>
                 </p>
             </div>
         </div>
