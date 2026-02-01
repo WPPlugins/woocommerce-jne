@@ -3,7 +3,7 @@ Contributors: agenwebsite
 Donate link: http://www.agenwebsite.com/products/woocommerce-jne-shipping
 Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki
 Requires at least: 4.0
-Tested up to: 4.3.1
+Tested up to: 4.4.2
 License: GPLv2
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -46,6 +46,7 @@ Dengan beragam fitur yang ditawarkan, plugin ini sungguh powerful dan menjadikan
 * Shortcode JNE Tracking
 * Widget Cek Ongkir
 * Shortcode Cek Ongkir
+* Cek Ongkir di tab halaman produk.
 
 [Upgrade ke full version](http://www.agenwebsite.com/products/woocommerce-jne-shipping "Upgrade Ke Full Version dari AgenWebsite") dan dapatkan beragam fitur tambahan, update yang menarik serta [support dan bantuan](http://www.agenwebsite.com/support "Support dan Bantuan dari AgenWebsite") jika terjadi permasalahan dalam penggunaannya.
 
@@ -59,7 +60,7 @@ Dibawah ini adalah 3 cara mudah untuk melakukan instalasi pada plugin WooCommerc
 2. Lalu siapkan file data kota dgn format CSV yang akan Anda upload ke WooCommerce JNE Anda.
 3. Anda sudah bisa menggunakan plugin ini, serta dapat mengkonfigurasi plugin sesuai dengan keinginan Anda.
 
-Kami menyediakan [dokumentasi](http://docs.agenwebsite.com/?url=WooCommerce%20JNE%20Shipping "Dokumentasi WooCommerce JNE Shipping") untuk Anda apabila mengalami kesulitan dalam menginstall atau mengupdate plugin WooCommerce JNE. Bila masih mengalami kesulitan kami bersedia membantu Anda melalui [Ticket Support](http://www.agenwebsite.com/ticket "Support Ticket AgenWebsite").
+Kami menyediakan [dokumentasi](http://docs.agenwebsite.com/products/woocommerce-jne-shipping "Dokumentasi WooCommerce JNE Shipping") untuk Anda apabila mengalami kesulitan dalam menginstall atau mengupdate plugin WooCommerce JNE. Bila masih mengalami kesulitan kami bersedia membantu Anda melalui [Ticket Support](http://www.agenwebsite.com/ticket "Support Ticket AgenWebsite").
 
 Jika mengupdate plugin, harap menghapus plugin lama. Kemudian menginstall yang baru.
 
@@ -69,7 +70,7 @@ Jika mengupdate plugin, harap menghapus plugin lama. Kemudian menginstall yang b
 
 Untuk bantuan pengguna dan dokumentasi silahkan melihat petunjuk kami
 
-Untuk memperluas wawasan tentang Plugin JNE Shipping, lihat [dokumentasi](http://docs.agenwebsite.com/?url=WooCommerce%20JNE%20Shipping)
+Untuk memperluas wawasan tentang Plugin JNE Shipping, lihat [dokumentasi](http://docs.agenwebsite.com/products/woocommerce-jne-shipping)
 
 = Dimana saya bisa mendapatkan bantuan atau berbicara dengan pengguna lain? =
 
@@ -107,6 +108,9 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 - FIX - Calculate JNE Weight
 - FIX - Sorting default shipping ( Full & Exclusive Version )
 - TWEAK - Support with POS Shipping
+
+= Version 8.1.02 =
+- FIX - Compatible to WordPress 4.4.2
 
 = Version 8.1.01 =
 - Perbaikan Free Shipping ( Exclusive Version )
@@ -320,3 +324,5 @@ Dan juga ikuti aktivitas sosial media kami di [Facebook](https://www.facebook.co
 
 = 1.0.0 =
 * Product Launching
+
+**© 2012-2026 AgenWebsite - Developer Plugin WordPress Terpercaya Indonesia**

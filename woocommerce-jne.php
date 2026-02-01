@@ -1,17 +1,20 @@
 <?php
 /**
- * Plugin Name: WooCommerce JNE Shipping ( Free Version )
- * Plugin URI: http://www.agenwebsite.com/products/woocommerce-pos-shipping
- * Description: Plugin untuk WooCommerce dengan penambahan metode shipping JNE.
- * Version: 8.1.02
- * Author: AgenWebsite
- * Author URI: http://agenwebsite.com
  *
+ * @link 			http://agenwebsite.com
+ * @since 			8.0.0
+ * @package 		WooCommerce JNE
  *
- * Copyright 2015 AgenWebsite. All Rights Reserved.
- * This Software should not be used or changed without the permission
- * of AgenWebsite.
- * 
+ * @wordpress-plugin
+ * Plugin Name: 	WooCommerce JNE Shipping ( Free Version )
+ * Plugin URI:		http://www.agenwebsite.com/products/woocommerce-jne-shipping
+ * Description:		Plugin untuk WooCommerce dengan penambahan metode shipping JNE.
+ * Version:			8.1.04
+ * Author:			AgenWebsite
+ * Author URI:		http://agenwebsite.com
+ * License:			GPL-2.0+
+ * License URI:		http://www.gnu.org/licenses/gpl-2.0.txt
+ *
  */
 
 if ( !defined( 'ABSPATH' ) ) { exit; } // Exit if accessed directly
@@ -28,7 +31,7 @@ class WooCommerce_JNE{
 	/**
 	 * @var string
 	 */
-	public $version = '8.1.02';
+	public $version = '8.1.04';
 
 	/**
 	 * @var string
@@ -64,7 +67,7 @@ class WooCommerce_JNE{
 	 * @var string
 	 * @since 8.0.0
 	 */
-	public $url_dokumen = 'http://docs.agenwebsite.com/?url=WooCommerce%20JNE%20Shipping';
+	public $url_dokumen = 'http://docs.agenwebsite.com/products/woocommerce-jne-shipping';
 	public $url_support = 'http://www.agenwebsite.com/support';
 		
 	/**
