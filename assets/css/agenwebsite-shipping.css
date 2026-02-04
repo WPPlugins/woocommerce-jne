@@ -60,15 +60,16 @@
     height: 100% !important;
     background-color: rgba(44, 62, 80, 0.5) !important;
     z-index: 999999 !important;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
-    display: block !important;
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+    display: none !important;
     box-sizing: border-box !important;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
 }
 
 #aw-city-popup-overlay.aw-city-popup-overlay.show {
+    display: block !important;
     opacity: 1 !important;
     visibility: visible !important;
 }

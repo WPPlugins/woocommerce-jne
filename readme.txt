@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.7
+Stable tag: 9.2.8
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -190,6 +190,9 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 13. Cetak packing slip label pengiriman thermal
 
 == Changelog ==
+
+= 9.2.8 =
+Popup pemilihan kota/kecamatan kini menutup otomatis setelah memilih lokasi. Tombol close dan ESC key juga berfungsi normal - tidak ada lagi popup yang tertinggal menutupi form checkout.
 
 = 9.2.7 =
 Toko dengan jadwal operasional tetap kini bisa mengatur jam buka untuk layanan pengiriman instan. Pelanggan hanya melihat opsi kurir instan saat toko beroperasi - tidak ada lagi pesanan yang masuk di luar jam kerja.
