@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     <div class="aw-modal-container aw-modal-large">
         <!-- Modal Header -->
         <div class="aw-modal-header">
-            <h2><?php esc_html_e('Buat AWB Pengiriman', 'agenwebsite-shipping'); ?></h2>
+            <h2><?php esc_html_e('Buat Resi Pengiriman', 'agenwebsite-shipping'); ?></h2>
             <button type="button" class="aw-modal-close" data-dismiss="modal" aria-label="Close">
                 <span>&times;</span>
             </button>
@@ -166,6 +166,14 @@ if (!defined('ABSPATH')) {
                     </div>
 
                     <div class="aw-cost-breakdown">
+                        <div class="aw-cost-row" id="aw-original-price-row" style="display: none;">
+                            <span class="aw-cost-label"><?php esc_html_e('Harga Normal', 'agenwebsite-shipping'); ?></span>
+                            <span class="aw-cost-value" id="aw-original-price" style="text-decoration: line-through; color: #94a3b8;">-</span>
+                        </div>
+                        <div class="aw-cost-row aw-cost-discount" id="aw-discount-row" style="display: none;">
+                            <span class="aw-cost-label" style="color: #16a34a;"><?php esc_html_e('Diskon Ongkir', 'agenwebsite-shipping'); ?></span>
+                            <span class="aw-cost-value" id="aw-discount-amount" style="color: #16a34a; font-weight: 600;">-</span>
+                        </div>
                         <div class="aw-cost-row">
                             <span class="aw-cost-label"><?php esc_html_e('Ongkos Kirim', 'agenwebsite-shipping'); ?></span>
                             <span class="aw-cost-value" id="aw-shipping-cost">-</span>
@@ -179,6 +187,23 @@ if (!defined('ABSPATH')) {
                         <div class="aw-cost-row aw-cost-total">
                             <span class="aw-cost-label"><?php esc_html_e('Total Pembayaran', 'agenwebsite-shipping'); ?></span>
                             <span class="aw-cost-value" id="aw-total-cost">-</span>
+                        </div>
+
+                        <!-- PRO Upgrade Teaser (shown only for free users when discount_preview > 0) -->
+                        <div class="aw-cost-pro-teaser-wrapper" id="aw-pro-teaser-row" style="display: none;">
+                            <div class="aw-cost-row aw-cost-pro-teaser">
+                                <span class="aw-cost-label">
+                                    <span class="aw-pro-badge">PRO</span>
+                                    <?php esc_html_e('Hemat', 'agenwebsite-shipping'); ?> <strong id="aw-pro-teaser-savings">-</strong>
+                                </span>
+                                <span class="aw-cost-value">
+                                    <span style="font-size: 12px; color: #64748b;"><?php esc_html_e('Cukup bayar', 'agenwebsite-shipping'); ?></span>
+                                    <strong id="aw-pro-teaser-total" style="color: #16a34a;">-</strong>
+                                </span>
+                            </div>
+                            <div class="aw-pro-teaser-desc">
+                                <?php esc_html_e('Upgrade ke PRO untuk diskon ongkir & gratis biaya admin', 'agenwebsite-shipping'); ?>
+                            </div>
                         </div>
 
                         <!-- Remaining Balance Row (shown only when payment_type is 'balance') -->

@@ -413,17 +413,13 @@ if (!class_exists('AWShipping_Settings')) :
                     ?>
                     <?php
                     $main_section = 'settings'; // Default
-                    if ($tab == 'custom_tarif') {
-                        $main_section = 'custom_tarif';
-                    } elseif ($tab == 'subsidi_ongkir') {
-                        $main_section = 'subsidi_ongkir';
-                    } elseif ($tab == 'diagnostic') {
+                    if ($tab == 'diagnostic') {
                         $main_section = 'diagnostic';
                     } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper') {
                         $main_section = 'fulfillment';
                     }
                     // Settings includes all shipping options
-                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking'];
+                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking', 'cod_fee', 'language', 'custom_tarif', 'subsidi_ongkir'];
                     if (in_array($tab, $settings_tabs)) {
                         $main_section = 'settings';
                     }
@@ -445,16 +441,6 @@ if (!class_exists('AWShipping_Settings')) :
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
                             <span class="dashicons dashicons-store"></span>
                             Generate Resi
-                        </a>
-                        <a class="aw-top-nav-item <?php echo($main_section == 'custom_tarif' ? 'active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
-                            <span class="dashicons dashicons-tag"></span>
-                            Tarif Custom
-                        </a>
-                        <a class="aw-top-nav-item <?php echo($main_section == 'subsidi_ongkir' ? 'active' : ''); ?>"
-                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=subsidi_ongkir'); ?>">
-                            <span class="dashicons dashicons-money"></span>
-                            Subsidi Ongkir
                         </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'diagnostic' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=diagnostic'); ?>">
@@ -546,6 +532,33 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
+                                    <li class="<?php echo($tab == 'cod_fee' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=cod_fee'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">BIAYA COD<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-desc">Biaya tambahan COD</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'custom_tarif' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-tag"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">TARIF CUSTOM<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-desc">Tarif pengiriman kustom</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'subsidi_ongkir' ? 'active' : ''); ?> premium-item">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=subsidi_ongkir'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">SUBSIDI ONGKIR<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-desc">Diskon ongkir regional</span>
+                                            </div>
+                                        </a>
+                                    </li>
                                     <li class="<?php echo($tab == 'language' ? 'active' : ''); ?>">
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=language'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-language"></i></span>
@@ -591,22 +604,20 @@ if (!class_exists('AWShipping_Settings')) :
                                     $options = $this->get_general_options('tracking');
                                     $is_premium = true;
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'cod_fee') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-cod-fee.php';
                                 elseif ($tab === 'language') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-language.php';
+                                elseif ($tab === 'custom_tarif') :
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php';
+                                elseif ($tab === 'subsidi_ongkir') :
+                                    $is_premium = true;
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php';
                                 endif;
                                 ?>
                             </div>
                         </div>
-                        <?php elseif ($tab === 'custom_tarif') : ?>
-                            <?php 
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-custom-tariff.php'; 
-                            ?>
-                        <?php elseif ($tab === 'subsidi_ongkir') : ?>
-                            <?php
-                            $is_premium = true;
-                            require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php';
-                            ?>
                         <?php elseif ($main_section === 'fulfillment') : ?>
                         <div class="aw-settings-container">
                             <!-- Left Sidebar Navigation for Fulfillment -->

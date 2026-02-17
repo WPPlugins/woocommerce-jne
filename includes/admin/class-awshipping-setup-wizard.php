@@ -76,8 +76,18 @@ class AWShipping_Setup_Wizard {
                 'view' => array($this, 'services_step'),
                 'handler' => array($this, 'services_save'),
             ),
+            'smart-analysis' => array(
+                'name' => __('Fitur Resi', 'agenwebsite-shipping'),
+                'view' => array($this, 'smart_analysis_step'),
+                'handler' => '',
+            ),
+            'analysis-result' => array(
+                'name' => __('Status Aktivasi', 'agenwebsite-shipping'),
+                'view' => array($this, 'analysis_result_step'),
+                'handler' => '',
+            ),
         );
-        
+
         $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : current(array_keys($this->steps));
         
         if (!empty($_POST['save_step']) && isset($this->steps[$this->step]['handler'])) {
@@ -123,6 +133,16 @@ class AWShipping_Setup_Wizard {
                     'name' => __('Pilih Layanan', 'agenwebsite-shipping'),
                     'view' => array($this, 'services_step'),
                     'handler' => array($this, 'services_save'),
+                ),
+                'smart-analysis' => array(
+                    'name' => __('Fitur Resi', 'agenwebsite-shipping'),
+                    'view' => array($this, 'smart_analysis_step'),
+                    'handler' => '',
+                ),
+                'analysis-result' => array(
+                    'name' => __('Status Aktivasi', 'agenwebsite-shipping'),
+                    'view' => array($this, 'analysis_result_step'),
+                    'handler' => '',
                 ),
             );
         }
@@ -323,6 +343,22 @@ class AWShipping_Setup_Wizard {
     public function services_step() {
         $wizard = $this;
         include aw_shipping_plugin_path() . '/views/admin/wizard/step-services.php';
+    }
+
+    /**
+     * Smart Analysis step
+     */
+    public function smart_analysis_step() {
+        $wizard = $this;
+        include aw_shipping_plugin_path() . '/views/admin/wizard/step-smart-analysis.php';
+    }
+
+    /**
+     * Analysis Result step
+     */
+    public function analysis_result_step() {
+        $wizard = $this;
+        include aw_shipping_plugin_path() . '/views/admin/wizard/step-analysis-result.php';
     }
 
     /**

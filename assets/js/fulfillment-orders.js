@@ -626,7 +626,8 @@
                 var logisticName = rate.logistic_name || rate.courier_name || rate.courier || '-';
                 var rateName = rate.rate_name || rate.service_name || rate.service || '-';
                 var price = rate.price || rate.cost || 0;
-                var cashback = rate.cashback || 0;
+                var discount = rate.discount || 0;
+                var discountPreview = rate.discount_preview || 0;
                 var isFlatRate = rate.is_flat_rate || false;
                 var logoUrl = rate.logistic_logo_url || rate.logo_url || rate.courier_logo || '';
                 var rateCode = rate.rate_code || rate.service_code || '';
@@ -695,14 +696,25 @@
                 '</div>';
 
                 // Pricing
-                html += '<div class="aw-rate-pricing">' +
-                    '<div class="aw-rate-price-display">Rp ' + self.formatNumber(price) + '</div>';
+                var discountedPrice = rate.discounted_price || price;
+                html += '<div class="aw-rate-pricing">';
 
-                if (cashback > 0) {
-                    html += '<div class="aw-rate-cashback">' +
-                        '<span class="aw-cashback-label">Cashback: </span>' +
-                        '<span class="aw-cashback-amount">Rp ' + self.formatNumber(cashback) + '</span>' +
+                if (discount > 0) {
+                    // Paid user: show strikethrough original + discounted price
+                    html += '<div class="aw-rate-price-display" style="color: #16a34a;">Rp ' + self.formatNumber(discountedPrice) + '</div>';
+                    html += '<div class="aw-rate-discount">' +
+                        '<span class="aw-discount-original" style="text-decoration: line-through; color: #94a3b8; font-size: 12px;">Rp ' + self.formatNumber(price) + '</span> ' +
+                        '<span class="aw-discount-badge" style="background: #dcfce7; color: #16a34a; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px;">Hemat Rp ' + self.formatNumber(discount) + '</span>' +
                     '</div>';
+                } else {
+                    html += '<div class="aw-rate-price-display">Rp ' + self.formatNumber(price) + '</div>';
+                    // Free user: show PRO teaser with potential savings
+                    if (discountPreview > 0) {
+                        html += '<div class="aw-rate-pro-teaser">' +
+                            '<span class="aw-pro-badge">PRO</span> ' +
+                            '<span class="aw-pro-teaser-text">Rp ' + self.formatNumber(price - discountPreview) + ' (Hemat Rp ' + self.formatNumber(discountPreview) + ')</span>' +
+                        '</div>';
+                    }
                 }
 
                 html += '</div></div></div>';
@@ -726,9 +738,36 @@
         updateCostSummary: function() {
             if (!this.selectedRate) return;
 
-            var shippingCost = parseInt(this.selectedRate.price || this.selectedRate.cost || 0);
+            var originalPrice = parseInt(this.selectedRate.price || this.selectedRate.cost || 0);
+            var discount = parseInt(this.selectedRate.discount || 0);
+            var discountPreview = parseInt(this.selectedRate.discount_preview || 0);
+            var shippingCost = parseInt(this.selectedRate.discounted_price || originalPrice);
             var adminFee = awFulfillment.is_free_license ? Math.ceil(shippingCost * 0.1) : 0;
             var total = shippingCost + adminFee;
+
+            // Show/hide discount rows based on paid vs free
+            if (discount > 0) {
+                // Paid user: show actual discount breakdown
+                $('#aw-original-price').text('Rp ' + this.formatNumber(originalPrice));
+                $('#aw-discount-amount').text('- Rp ' + this.formatNumber(discount));
+                $('#aw-original-price-row').show();
+                $('#aw-discount-row').show();
+                $('#aw-pro-teaser-row').hide();
+            } else if (discountPreview > 0) {
+                // Free user: show PRO upgrade teaser
+                var proPrice = originalPrice - discountPreview;
+                var proAdminFee = 0; // PRO users don't pay admin fee
+                var proTotal = proPrice;
+                $('#aw-pro-teaser-savings').text('Rp ' + this.formatNumber(discountPreview));
+                $('#aw-pro-teaser-total').text('Rp ' + this.formatNumber(proTotal));
+                $('#aw-pro-teaser-row').show();
+                $('#aw-original-price-row').hide();
+                $('#aw-discount-row').hide();
+            } else {
+                $('#aw-original-price-row').hide();
+                $('#aw-discount-row').hide();
+                $('#aw-pro-teaser-row').hide();
+            }
 
             $('#aw-shipping-cost').text('Rp ' + this.formatNumber(shippingCost));
             $('#aw-admin-fee').text('Rp ' + this.formatNumber(adminFee));
@@ -801,7 +840,7 @@
         updateRemainingBalance: function() {
             if (!this.selectedRate) return;
 
-            var shippingCost = parseInt(this.selectedRate.price || this.selectedRate.cost || 0);
+            var shippingCost = parseInt(this.selectedRate.discounted_price || this.selectedRate.price || this.selectedRate.cost || 0);
             var adminFee = awFulfillment.is_free_license ? Math.ceil(shippingCost * 0.1) : 0;
             var total = shippingCost + adminFee;
             var remaining = this.currentBalance - total;
@@ -846,7 +885,7 @@
             }
 
             // Calculate total cost
-            var shippingCost = parseInt(this.selectedRate.price || this.selectedRate.cost || 0);
+            var shippingCost = parseInt(this.selectedRate.discounted_price || this.selectedRate.price || this.selectedRate.cost || 0);
             var adminFee = awFulfillment.is_free_license ? Math.ceil(shippingCost * 0.1) : 0;
             var total = shippingCost + adminFee;
             var remaining = this.currentBalance - total;

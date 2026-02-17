@@ -99,13 +99,13 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
             foreach ($columns as $key => $column) {
                 $new_columns[$key] = $column;
                 if ($key === 'order_total') {
-                    $new_columns['aw_fulfillment'] = __('Fulfillment', 'agenwebsite-shipping');
+                    $new_columns['aw_fulfillment'] = __('Resi', 'agenwebsite-shipping');
                 }
             }
 
             // If order_total column doesn't exist, add at the end
             if (!isset($new_columns['aw_fulfillment'])) {
-                $new_columns['aw_fulfillment'] = __('Fulfillment', 'agenwebsite-shipping');
+                $new_columns['aw_fulfillment'] = __('Resi', 'agenwebsite-shipping');
             }
 
             return $new_columns;
@@ -280,7 +280,7 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                         <button type="button"
                                 class="button button-primary button-small aw-create-shipment"
                                 data-order-id="<?php echo esc_attr($order_id); ?>">
-                            Create AWB
+                            Generate Resi
                         </button>
                     </div>
                     <?php

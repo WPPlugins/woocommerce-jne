@@ -19,6 +19,7 @@ $enabled = isset($cod_fee['enabled']) && $cod_fee['enabled'] === 'yes' ? 'yes' :
 $fee_type = isset($cod_fee['fee_type']) ? $cod_fee['fee_type'] : 'fixed';
 $apply_to_shipping = isset($cod_fee['apply_to_shipping']) && $cod_fee['apply_to_shipping'] === 'yes' ? 'yes' : 'no';
 $label = isset($cod_fee['label']) ? $cod_fee['label'] : 'Biaya COD';
+$rounding = isset($cod_fee['rounding']) ? intval($cod_fee['rounding']) : 500;
 $courier_fees = isset($cod_fee['courier_fees']) ? $cod_fee['courier_fees'] : array();
 
 // Load couriers from data helper
@@ -95,6 +96,19 @@ if (!is_array($couriers)) {
                         <span class="description">Sertakan ongkos kirim dalam perhitungan persentase.</span>
                     </label>
                     <p class="field-description">Jika dicentang, biaya persentase dihitung dari <strong>(Total Pesanan + Ongkos Kirim)</strong>. Jika tidak, hanya dari Total Pesanan saja.</p>
+                </td>
+            </tr>
+
+            <!-- Rounding -->
+            <tr class="wrap-cod_fee_rounding">
+                <th scope="row">
+                    <label for="agenwebsite_shipping[cod_fee][rounding]">
+                        Pembulatan
+                    </label>
+                </th>
+                <td colspan="2">
+                    <input type="number" name="agenwebsite_shipping[cod_fee][rounding]" id="cod_fee_rounding" value="<?php echo esc_attr($rounding); ?>" min="0" step="1" class="regular-text" style="width: 120px;" autocomplete="off">
+                    <p class="field-description">Biaya COD akan dibulatkan ke atas ke kelipatan nilai ini. Contoh: jika diisi <strong>500</strong>, maka Rp 3.250 menjadi Rp 3.500. Isi <strong>0</strong> untuk menonaktifkan pembulatan.</p>
                 </td>
             </tr>
 

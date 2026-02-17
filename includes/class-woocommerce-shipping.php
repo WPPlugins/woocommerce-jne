@@ -296,30 +296,35 @@ class AWShipping_Main extends WC_Shipping_Method
 
         foreach ($api_cost as $line) {
             $original_price = $line['price'];
-            
-            // Calculate potential discount for session storage (but don't apply to rate)
-            $discount_amount = 0;
+            $discounted_price = isset($line['discounted_price']) ? $line['discounted_price'] : $original_price;
+            $api_discount = isset($line['discount']) ? $line['discount'] : 0;
+            $discount_preview = isset($line['discount_preview']) ? $line['discount_preview'] : 0;
+
+            // Calculate potential subsidy discount for session storage (but don't apply to rate)
+            $subsidy_discount_amount = 0;
             if ($subsidy && $shipping_subsidy_obj) {
-                $discount_amount = $shipping_subsidy_obj->calculate_discount($subsidy, $original_price);
-                
+                $subsidy_discount_amount = $shipping_subsidy_obj->calculate_discount($subsidy, $original_price);
+
                 // Track maximum discount for session storage
-                if ($discount_amount > $max_discount_amount) {
-                    $max_discount_amount = $discount_amount;
+                if ($subsidy_discount_amount > $max_discount_amount) {
+                    $max_discount_amount = $subsidy_discount_amount;
                     $subsidy_name = $subsidy['name'] ?? '';
                 }
             }
-            
+
             $etd = isset($line['etd']) && !empty($line['etd']) ? ' (' . $line['etd'] . ')' : '';
             $label = $line['label'] . $etd;
-            
+
             $rate = apply_filters('woocommerce_agenwebsite_tarif', array(
                 'id' => $this->id . '_' . $line['service_id'],
                 'label' => $label,
-                'cost' => $original_price, // Keep original price, discount will be applied as fee
+                'cost' => $discounted_price, // Paid users get reduced cost via API discount
                 'meta_data' => array_merge($line, array(
                     'original_price' => $original_price,
-                    'discount_amount' => $discount_amount,
-                    'subsidy_applied' => $discount_amount > 0 ? $subsidy['name'] : null
+                    'api_discount' => $api_discount,
+                    'discount_preview' => $discount_preview,
+                    'discount_amount' => $subsidy_discount_amount,
+                    'subsidy_applied' => $subsidy_discount_amount > 0 ? $subsidy['name'] : null
                 ))
             ));
 

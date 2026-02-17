@@ -8,7 +8,7 @@
 
 .wc-block-components-agenwebsite_shipping_city-form__agenwebsite_shipping_city .select2-container {
     border: 0;
-    font-size: 1em !important;
+    font-size: 1em;
     padding: 1.5em .5em 0;
     margin: 0;
 }
@@ -65,7 +65,7 @@
     transition: none;
     display: none !important;
     box-sizing: border-box !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 }
 
 #aw-city-popup-overlay.aw-city-popup-overlay.show {
@@ -95,8 +95,8 @@
     display: flex !important;
     flex-direction: column !important;
     box-sizing: border-box !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
-    font-size: 14px !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 14px;
     line-height: 1.5 !important;
     color: #333333 !important;
     overflow: hidden !important;
@@ -117,7 +117,7 @@
     flex: none !important;
     background: #ffffff !important;
     box-sizing: border-box !important;
-    font-family: inherit !important;
+    font-family: inherit;
 }
 
 /* Popup title */
@@ -126,10 +126,10 @@
     display: block !important;
     margin: 0 0 12px 0 !important;
     padding: 0 !important;
-    font-size: 18px !important;
-    font-weight: 600 !important;
+    font-size: 18px;
+    font-weight: 600;
     color: #1f2937 !important;
-    font-family: inherit !important;
+    font-family: inherit;
     line-height: 1.3 !important;
 }
 
@@ -144,14 +144,14 @@
     background: #f3f4f6 !important;
     border: none !important;
     border-radius: 50% !important;
-    font-size: 20px !important;
+    font-size: 20px;
     cursor: pointer !important;
     color: #6b7280 !important;
     padding: 0 !important;
     line-height: 32px !important;
     text-align: center !important;
     transition: background-color 0.2s ease, color 0.2s ease !important;
-    font-family: inherit !important;
+    font-family: inherit;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -175,13 +175,13 @@
     padding: 12px 16px !important;
     border: 1px solid #d1d5db !important;
     border-radius: 6px !important;
-    font-size: 16px !important;
+    font-size: 16px;
     outline: none !important;
     transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #1f2937 !important;
-    font-family: inherit !important;
+    font-family: inherit;
     line-height: 1.5 !important;
 }
 
@@ -226,7 +226,7 @@
     transition: background-color 0.15s ease !important;
     background: #ffffff !important;
     box-sizing: border-box !important;
-    font-family: inherit !important;
+    font-family: inherit;
 }
 
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-result-item:hover {
@@ -241,10 +241,10 @@
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-result-text {
     all: initial !important;
     display: block !important;
-    font-size: 14px !important;
+    font-size: 14px;
     color: #374151 !important;
     line-height: 1.5 !important;
-    font-family: inherit !important;
+    font-family: inherit;
 }
 
 /* Loading state */
@@ -254,8 +254,8 @@
     text-align: center !important;
     padding: 40px 20px !important;
     color: #6b7280 !important;
-    font-family: inherit !important;
-    font-size: 14px !important;
+    font-family: inherit;
+    font-size: 14px;
 }
 
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-loading-spinner {
@@ -285,8 +285,8 @@
     padding: 40px 20px !important;
     color: #6b7280 !important;
     font-style: italic !important;
-    font-family: inherit !important;
-    font-size: 14px !important;
+    font-family: inherit;
+    font-size: 14px;
 }
 
 /* Input trigger styles */
@@ -324,13 +324,13 @@
     }
 
     #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup-title {
-        font-size: 16px !important;
+        font-size: 16px;
         margin-bottom: 10px !important;
         padding-right: 30px !important;
     }
 
     #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-search-input {
-        font-size: 16px !important; /* Prevents zoom on iOS */
+        font-size: 16px; /* Prevents zoom on iOS */
         padding: 10px 14px !important;
     }
 
@@ -339,7 +339,7 @@
     }
 
     #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-result-text {
-        font-size: 13px !important;
+        font-size: 13px;
     }
 
     #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup-close {
@@ -347,7 +347,7 @@
         right: 12px !important;
         width: 28px !important;
         height: 28px !important;
-        font-size: 18px !important;
+        font-size: 18px;
         line-height: 28px !important;
     }
 }
@@ -385,9 +385,9 @@
 .aw-cart-city-field-wrapper label {
     display: block !important;
     margin-bottom: 8px !important;
-    font-weight: 600 !important;
+    font-weight: 600;
     color: #374151 !important;
-    font-size: 14px !important;
+    font-size: 14px;
 }
 
 .aw-cart-city-field-wrapper .aw-cart-city-input {
@@ -396,7 +396,7 @@
     border: 1px solid #d1d5db !important;
     border-radius: 6px !important;
     background: #ffffff !important;
-    font-size: 14px !important;
+    font-size: 14px;
     cursor: pointer !important;
     transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
     box-sizing: border-box !important;
@@ -433,7 +433,7 @@
 
     .aw-cart-city-field-wrapper .aw-cart-city-input {
         padding: 10px 35px 10px 12px !important;
-        font-size: 16px !important; /* Prevents zoom on iOS */
+        font-size: 16px; /* Prevents zoom on iOS */
     }
 }
 
@@ -1335,4 +1335,51 @@ tr.woocommerce-shipping-totals > td {
     .aw-checkout-insurance-wrapper .aw-insurance-text {
         font-size: 12px;
     }
+}
+
+/* =============================================
+   Checkout Shipping Discount Styles
+   ============================================= */
+
+/* Paid user: strikethrough original price + hemat badge */
+.aw-rate-original-price {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.aw-rate-original-price del {
+    text-decoration: line-through;
+}
+
+.aw-rate-discount-badge {
+    display: inline-flex;
+    background: #dcfce7;
+    color: #16a34a;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* Free user: PRO teaser */
+.aw-rate-pro-teaser {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.aw-pro-badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
+}
+
+.aw-pro-teaser-text {
+    color: #16a34a;
+    font-weight: 500;
 }

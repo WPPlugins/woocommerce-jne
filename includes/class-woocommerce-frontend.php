@@ -30,6 +30,12 @@ if (!class_exists('AWShipping_WooFrontend')) :
             // Apply shipping subsidy as cart fee (negative amount for discount)
             add_action('woocommerce_cart_calculate_fees', array(&$this, 'apply_shipping_subsidy_fee'));
 
+            // Display discount info after shipping rate on checkout
+            add_action('woocommerce_after_shipping_rate', array(&$this, 'render_shipping_discount_info'), 10, 2);
+
+            // Apply COD fee when COD payment method is selected
+            add_action('woocommerce_cart_calculate_fees', array(&$this, 'apply_cod_fee'), 20);
+
             // Clear session on order completion
             add_action('woocommerce_thankyou', array(&$this, 'clear_shipping_subsidy_session'));
             add_action('woocommerce_order_status_completed', array(&$this, 'clear_shipping_subsidy_session'));
@@ -257,6 +263,159 @@ if (!class_exists('AWShipping_WooFrontend')) :
                     error_log('AgenWebsite Shipping Subsidy Session Clear Error: ' . $e->getMessage());
                 }
             }
+        }
+
+        /**
+         * Render discount info after shipping rate on checkout
+         *
+         * @param WC_Shipping_Rate $method
+         * @param int $index
+         * @return void
+         * @since 2.4.0
+         */
+        public function render_shipping_discount_info($method, $index)
+        {
+            // Only act on our shipping method
+            if (strpos($method->get_method_id(), 'agenwebsite_shipping') === false) {
+                return;
+            }
+
+            $meta_data = $method->get_meta_data();
+            $api_discount = isset($meta_data['api_discount']) ? floatval($meta_data['api_discount']) : 0;
+            $discount_preview = isset($meta_data['discount_preview']) ? floatval($meta_data['discount_preview']) : 0;
+            $original_price = isset($meta_data['original_price']) ? floatval($meta_data['original_price']) : 0;
+
+            if ($api_discount > 0 && $original_price > 0) {
+                // Paid user: show strikethrough original price + savings badge
+                $original_formatted = 'Rp ' . number_format($original_price, 0, ',', '.');
+                $discount_formatted = 'Rp ' . number_format($api_discount, 0, ',', '.');
+                echo '<span class="aw-rate-original-price"><del>' . esc_html($original_formatted) . '</del></span> ';
+                echo '<span class="aw-rate-discount-badge">Hemat ' . esc_html($discount_formatted) . '</span>';
+            } elseif ($discount_preview > 0 && $original_price > 0) {
+                // Free user: show PRO teaser with potential savings
+                $discounted_price = $original_price - $discount_preview;
+                $discounted_formatted = 'Rp ' . number_format($discounted_price, 0, ',', '.');
+                $preview_formatted = 'Rp ' . number_format($discount_preview, 0, ',', '.');
+                echo '<span class="aw-rate-pro-teaser">';
+                echo '<span class="aw-pro-badge">PRO</span> ';
+                echo '<span class="aw-pro-teaser-text">' . esc_html($discounted_formatted) . ' (Hemat ' . esc_html($preview_formatted) . ')</span>';
+                echo '</span>';
+            }
+        }
+
+        /**
+         * Apply COD fee when COD payment method is selected
+         *
+         * @return void
+         * @since 2.3.9
+         */
+        public function apply_cod_fee()
+        {
+            try {
+                if (!WC() || !WC()->session || !WC()->cart) {
+                    return;
+                }
+
+                // Check if COD payment method is selected
+                $chosen_payment = WC()->session->get('chosen_payment_method');
+                if ($chosen_payment !== 'cod') {
+                    return;
+                }
+
+                // Check if COD fee is enabled in settings
+                $options = aw_shipping_options();
+                $cod_fee = isset($options['cod_fee']) ? $options['cod_fee'] : array();
+
+                if (empty($cod_fee) || !isset($cod_fee['enabled']) || $cod_fee['enabled'] !== 'yes') {
+                    return;
+                }
+
+                // Get the selected courier from the current shipping method
+                $courier_id = $this->get_selected_courier_from_shipping();
+                if (empty($courier_id)) {
+                    return;
+                }
+
+                // Get fee for this courier
+                $courier_fees = isset($cod_fee['courier_fees']) ? $cod_fee['courier_fees'] : array();
+                $courier_fee_value = isset($courier_fees[$courier_id]) ? floatval($courier_fees[$courier_id]) : 0;
+
+                if ($courier_fee_value <= 0) {
+                    return;
+                }
+
+                $fee_type = isset($cod_fee['fee_type']) ? $cod_fee['fee_type'] : 'fixed';
+                $fee_label = isset($cod_fee['label']) && !empty($cod_fee['label']) ? $cod_fee['label'] : 'Biaya COD';
+                $fee_amount = 0;
+
+                if ($fee_type === 'percentage') {
+                    $base_amount = WC()->cart->get_subtotal();
+
+                    // Include shipping cost if configured
+                    $apply_to_shipping = isset($cod_fee['apply_to_shipping']) && $cod_fee['apply_to_shipping'] === 'yes';
+                    if ($apply_to_shipping) {
+                        $base_amount += WC()->cart->get_shipping_total();
+                    }
+
+                    $fee_amount = ($base_amount * $courier_fee_value) / 100;
+                } else {
+                    $fee_amount = $courier_fee_value;
+                }
+
+                // Apply rounding (default 500)
+                $rounding = isset($cod_fee['rounding']) ? intval($cod_fee['rounding']) : 500;
+                if ($rounding > 0) {
+                    $fee_amount = ceil($fee_amount / $rounding) * $rounding;
+                }
+
+                if ($fee_amount > 0) {
+                    WC()->cart->add_fee($fee_label, $fee_amount, false);
+                }
+            } catch (Exception $e) {
+                if (defined('WP_DEBUG') && WP_DEBUG) {
+                    error_log('AgenWebsite COD Fee Error: ' . $e->getMessage());
+                }
+            }
+        }
+
+        /**
+         * Get the selected courier ID from the chosen shipping method
+         *
+         * @return string Courier ID (e.g., 'jne', 'jnt', 'sicepat') or empty string
+         * @since 2.3.9
+         */
+        private function get_selected_courier_from_shipping()
+        {
+            $chosen_methods = WC()->session->get('chosen_shipping_methods');
+            if (empty($chosen_methods) || !is_array($chosen_methods)) {
+                return '';
+            }
+
+            $chosen_method = $chosen_methods[0];
+            if (empty($chosen_method)) {
+                return '';
+            }
+
+            // Only process AgenWebsite shipping methods
+            if (strpos($chosen_method, 'agenwebsite_shipping') === false) {
+                return '';
+            }
+
+            // Look up the courier from the shipping package rate meta_data
+            $packages = WC()->shipping()->get_packages();
+            if (!empty($packages)) {
+                foreach ($packages as $package) {
+                    if (isset($package['rates'][$chosen_method])) {
+                        $rate = $package['rates'][$chosen_method];
+                        $meta_data = $rate->get_meta_data();
+                        if (isset($meta_data['courier'])) {
+                            return strtolower($meta_data['courier']);
+                        }
+                    }
+                }
+            }
+
+            return '';
         }
     }
 

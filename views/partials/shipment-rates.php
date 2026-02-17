@@ -71,7 +71,7 @@ if (!empty($preferred_service_code)) {
                data-rate-code="<?php echo esc_attr($rate_code); ?>"
                data-logistic="<?php echo esc_attr($logistic_name); ?>"
                data-price="<?php echo esc_attr($price); ?>"
-               data-cashback="<?php echo esc_attr($rate['cashback'] ?? 0); ?>"
+               data-discount="<?php echo esc_attr($rate['discount'] ?? 0); ?>"
                data-rate-json="<?php echo esc_attr(json_encode($rate)); ?>"
                <?php echo $should_check ? 'checked' : ''; ?>>
 
@@ -119,10 +119,20 @@ if (!empty($preferred_service_code)) {
                 <div class="aw-rate-price">
                     <?php echo wp_kses_post($price_formatted); ?>
                 </div>
-                <?php if (!empty($rate['cashback']) && $rate['cashback'] > 0): ?>
-                <div class="aw-rate-cashback">
-                    <span class="aw-cashback-label"><?php esc_html_e('Cashback:', 'agenwebsite-shipping'); ?></span>
-                    <span class="aw-cashback-amount"><?php echo wp_kses_post($rate['cashback_formatted'] ?? wc_price($rate['cashback'])); ?></span>
+                <?php
+                $rate_discount = isset($rate['discount']) ? floatval($rate['discount']) : 0;
+                $rate_discount_preview = isset($rate['discount_preview']) ? floatval($rate['discount_preview']) : 0;
+                $rate_discounted_price = isset($rate['discounted_price']) ? floatval($rate['discounted_price']) : $price;
+                ?>
+                <?php if ($rate_discount > 0): ?>
+                <div class="aw-rate-discount">
+                    <span class="aw-discount-original" style="text-decoration: line-through; color: #94a3b8; font-size: 12px;"><?php echo wp_kses_post(wc_price($price)); ?></span>
+                    <span class="aw-discount-badge" style="background: #dcfce7; color: #16a34a; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px;">Hemat <?php echo wp_kses_post(wc_price($rate_discount)); ?></span>
+                </div>
+                <?php elseif ($rate_discount_preview > 0): ?>
+                <div class="aw-rate-pro-teaser" style="display: flex; align-items: center; gap: 4px; font-size: 11px; margin-top: 2px;">
+                    <span class="aw-pro-badge" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 3px;">PRO</span>
+                    <span class="aw-pro-teaser-text" style="color: #16a34a; font-weight: 500;"><?php echo wp_kses_post(wc_price($price - $rate_discount_preview)); ?> (Hemat <?php echo wp_kses_post(wc_price($rate_discount_preview)); ?>)</span>
                 </div>
                 <?php endif; ?>
             </div>
