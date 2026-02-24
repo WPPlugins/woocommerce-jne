@@ -1,3 +1,6 @@
+## Version 9.2.11
+- FIX - Call to undefined function agenwebsite_use_consolidated_menu() - menu helper file was not loaded
+
 ## Version 9.2.10
 - Menambahkan fitur menu terpadu untuk semua plugin AgenWebsite
 
