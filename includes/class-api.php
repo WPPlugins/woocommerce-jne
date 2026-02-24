@@ -102,6 +102,9 @@ if (!class_exists('AWShipping_Api')):
                 case 'couriers':
                     $uri .= '/shipping/couriers';
                     break;
+                case 'cross_sell_products':
+                    $uri .= '/cross-sell/products';
+                    break;
             }
 
             $uri .= $this->build_param($param);

@@ -125,14 +125,25 @@ if (!class_exists('AWShipping_Settings')) :
          */
         public function add_menu_page()
         {
-            add_menu_page(
-                'AgenWebsite Shipping',
-                'AgenWebsite Shipping',
-                'manage_options',
-                'agenwebsite_shipping',
-                array($this, 'submenu_page_callback'),
-                ''
-            );
+            if (agenwebsite_use_consolidated_menu()) {
+                add_submenu_page(
+                    'agenwebsite-parent',
+                    'AgenWebsite Shipping',
+                    'Shipping',
+                    'manage_options',
+                    'agenwebsite_shipping',
+                    array($this, 'submenu_page_callback')
+                );
+            } else {
+                add_menu_page(
+                    'AgenWebsite Shipping',
+                    'AgenWebsite Shipping',
+                    'manage_options',
+                    'agenwebsite_shipping',
+                    array($this, 'submenu_page_callback'),
+                    ''
+                );
+            }
         }
 
         /**
@@ -417,6 +428,8 @@ if (!class_exists('AWShipping_Settings')) :
                         $main_section = 'diagnostic';
                     } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper') {
                         $main_section = 'fulfillment';
+                    } elseif ($tab == 'cross_sell') {
+                        $main_section = 'cross_sell';
                     }
                     // Settings includes all shipping options
                     $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking', 'cod_fee', 'language', 'custom_tarif', 'subsidi_ongkir'];
@@ -429,7 +442,7 @@ if (!class_exists('AWShipping_Settings')) :
                         $main_section = 'fulfillment';
                     }
                     ?>
-                    
+
                     <!-- Top Navigation Bar -->
                     <div class="aw-top-nav">
                         <a class="aw-top-nav-item <?php echo($main_section == 'settings' ? 'active' : ''); ?>"
@@ -441,6 +454,11 @@ if (!class_exists('AWShipping_Settings')) :
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment'); ?>">
                             <span class="dashicons dashicons-store"></span>
                             Generate Resi
+                        </a>
+                        <a class="aw-top-nav-item <?php echo($main_section == 'cross_sell' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=cross_sell'); ?>">
+                            <span class="dashicons dashicons-plus-alt"></span>
+                            Fitur Tambahan
                         </a>
                         <a class="aw-top-nav-item <?php echo($main_section == 'diagnostic' ? 'active' : ''); ?>"
                            href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=diagnostic'); ?>">
@@ -677,6 +695,11 @@ if (!class_exists('AWShipping_Settings')) :
                                 ?>
                             </div>
                         </div>
+                        <?php elseif ($main_section === 'cross_sell') : ?>
+                            <?php
+                            $cross_sell = new AWShipping_CrossSell();
+                            $cross_sell->render();
+                            ?>
                         <?php elseif ($tab === 'diagnostic') : ?>
                             <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-diagnostic.php'; ?>
                         <?php endif; ?>

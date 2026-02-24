@@ -1,3 +1,6 @@
+## Version 9.2.10
+- Menambahkan fitur menu terpadu untuk semua plugin AgenWebsite
+
 ## Version 9.2.9
 - Pengguna Eksklusif kini mendapat diskon ongkir otomatis! Harga pengiriman langsung dipotong saat checkout dan pembuatan resi - tampil jelas dengan harga coret dan label "Hemat". Pengguna Gratis bisa melihat preview potensi penghematan dengan badge PRO sebagai teaser upgrade.
 

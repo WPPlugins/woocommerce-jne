@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.9
+Stable tag: 9.2.10
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -190,6 +190,9 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 13. Cetak packing slip label pengiriman thermal
 
 == Changelog ==
+
+= 9.2.10 =
+Menambahkan fitur menu terpadu untuk semua plugin AgenWebsite
 
 = 9.2.9 =
 Pengguna Eksklusif kini mendapat diskon ongkir otomatis! Harga pengiriman langsung dipotong saat checkout dan pembuatan resi - tampil jelas dengan harga coret dan label "Hemat". Pengguna Gratis bisa melihat preview potensi penghematan dengan badge PRO sebagai teaser upgrade.

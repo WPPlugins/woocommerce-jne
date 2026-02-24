@@ -3335,3 +3335,236 @@
         justify-content: center;
     }
 }
+
+/* ===== Cross-Sell Section ===== */
+.aw-cross-sell-section {
+    margin: 0;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-top: none;
+}
+
+.aw-cross-sell-header {
+    margin-bottom: 20px;
+}
+
+.aw-cross-sell-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 4px 0;
+}
+
+.aw-cross-sell-header p {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+}
+
+.aw-cross-sell-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.aw-cross-sell-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.aw-cross-sell-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #c7d2fe;
+}
+
+.aw-cross-sell-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.aw-cross-sell-image {
+    margin: -20px -20px 16px -20px;
+    border-radius: 10px 10px 0 0;
+    overflow: hidden;
+    background: #f8fafc;
+}
+
+.aw-cross-sell-image img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+    display: block;
+}
+
+.aw-cross-sell-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.aw-cross-sell-title-wrap h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 2px 0;
+    line-height: 1.3;
+}
+
+.aw-cross-sell-tagline {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+.aw-cross-sell-desc {
+    font-size: 13px;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+}
+
+.aw-cross-sell-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px 0;
+    flex-grow: 1;
+}
+
+.aw-cross-sell-features li {
+    font-size: 12px;
+    color: #475569;
+    padding: 3px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    line-height: 1.4;
+}
+
+.aw-cross-sell-check {
+    color: #22c55e;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.aw-cross-sell-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid #f1f5f9;
+    margin-top: auto;
+}
+
+.aw-cross-sell-price {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.aw-cross-sell-footer .aw-button {
+    font-size: 12px;
+    padding: 6px 14px;
+    text-decoration: none;
+}
+
+.aw-cross-sell-footer .aw-button-secondary {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+.aw-cross-sell-footer .aw-button-secondary:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.aw-cross-sell-status {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.aw-cross-sell-status--active {
+    color: #16a34a;
+}
+
+.aw-cross-sell-status--inactive {
+    color: #94a3b8;
+}
+
+.aw-cross-sell-btn-full {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 10px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    transition: background 0.15s, color 0.15s;
+    box-sizing: border-box;
+}
+
+.aw-cross-sell-btn-full:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.aw-cross-sell-btn-full--primary {
+    background: #f60;
+    color: #fff;
+    border-color: #f60;
+}
+
+.aw-cross-sell-btn-full--primary:hover {
+    background: #e55c00;
+    color: #fff;
+    border-color: #e55c00;
+}
+
+@media (max-width: 1200px) {
+    .aw-cross-sell-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .aw-cross-sell-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.aw-cross-sell-empty {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.aw-cross-sell-empty h3 {
+    margin: 16px 0 8px;
+    font-size: 16px;
+    color: #1d2327;
+}
+
+.aw-cross-sell-empty p {
+    color: #787c82;
+    font-size: 13px;
+    margin: 0;
+}
