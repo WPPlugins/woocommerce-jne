@@ -294,7 +294,13 @@ class AWShipping_Setup_Wizard {
         if (get_option('aw_shipping_wizard_hidden')) {
             return;
         }
-        
+
+        // Only show welcome notice when no license is set
+        $license = aw_shipping_license();
+        if (!empty($license)) {
+            return;
+        }
+
         ?>
         <div class="notice notice-info">
             <p>
@@ -443,9 +449,9 @@ class AWShipping_Setup_Wizard {
                 update_option('aw_shipping_license', $validation['result']);
             }
             
-            // Check if free license and more than 1 courier selected
+            // Check if free/lite license and more than 1 courier selected
             $license_data = $validation['result'];
-            if (is_array($license_data) && isset($license_data['type']) && $license_data['type'] === 'free' && count($options['courier']) > 1) {
+            if (is_array($license_data) && isset($license_data['type']) && in_array($license_data['type'], ['free', 'lite']) && count($options['courier']) > 1) {
                 // Keep only first courier for free license
                 $options['courier'] = array_slice($options['courier'], 0, 1);
                 update_option('aw_shipping_settings', $options);
@@ -526,7 +532,7 @@ class AWShipping_Setup_Wizard {
         // Mark wizard as completed
         update_option('aw_shipping_wizard_completed', true);
 
-        return admin_url('admin.php?page=agenwebsite_shipping');
+        return admin_url('admin.php?page=agenwebsite_shipping&tab=general');
     }
     
     /**
@@ -634,10 +640,10 @@ class AWShipping_Setup_Wizard {
                         update_option('aw_shipping_license', $validation['result']);
                     }
                     
-                    // Check if free license and more than 1 courier selected
+                    // Check if free/lite license and more than 1 courier selected
                     $license_data = $validation['result'];
-                    if (is_array($license_data) && isset($license_data['type']) && $license_data['type'] === 'free' && count($options['courier']) > 1) {
-                        // Keep only first courier for free license
+                    if (is_array($license_data) && isset($license_data['type']) && in_array($license_data['type'], ['free', 'lite']) && count($options['courier']) > 1) {
+                        // Keep only first courier for free/lite license
                         $options['courier'] = array_slice($options['courier'], 0, 1);
                         update_option('aw_shipping_settings', $options);
                     }
@@ -704,7 +710,7 @@ class AWShipping_Setup_Wizard {
             // Wizard completed
             update_option('aw_shipping_wizard_completed', true);
             wp_send_json_success(array(
-                'redirect' => admin_url('admin.php?page=agenwebsite_shipping'),
+                'redirect' => admin_url('admin.php?page=agenwebsite_shipping&tab=general'),
             ));
         }
     }

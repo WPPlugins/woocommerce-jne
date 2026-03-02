@@ -219,7 +219,7 @@ $can_reanalyze = $config['can_reanalyze'] ?? false;
 
             <!-- Actions -->
             <div class="aw-wizard-approved-actions">
-                <button type="button" class="aw-button aw-button-primary aw-button-hero" id="btn-continue-dashboard" data-redirect="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment')); ?>">
+                <button type="button" class="aw-button aw-button-primary aw-button-hero" id="btn-continue-dashboard" data-redirect="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping&tab=general')); ?>">
                     <?php esc_html_e('Selesai & Lanjut ke Dashboard', 'agenwebsite-shipping'); ?>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="5" y1="12" x2="19" y2="12"></line>

@@ -49,6 +49,98 @@ function aw_shipping_validate_get_license()
     return get_option('aw_shipping_license', '');
 }
 
+/**
+ * Get the current license type string
+ *
+ * @return string License type ('free', 'lite', 'trial', 'exclusive', etc.)
+ */
+function aw_shipping_get_license_type()
+{
+    $validation = aw_shipping_validate_get_license();
+    if (empty($validation) || !is_array($validation) || !isset($validation['type'])) {
+        return 'free';
+    }
+    return $validation['type'];
+}
+
+/**
+ * Check if user has a free license (or no license)
+ *
+ * @return bool
+ */
+function aw_shipping_is_free_license()
+{
+    $type = aw_shipping_get_license_type();
+    return empty($type) || $type === 'free';
+}
+
+/**
+ * Check if user has a lite license
+ *
+ * @return bool
+ */
+function aw_shipping_is_lite_license()
+{
+    return aw_shipping_get_license_type() === 'lite';
+}
+
+/**
+ * Check if user has courier limit (free and lite = 1 courier max)
+ *
+ * @return bool
+ */
+function aw_shipping_has_courier_limit()
+{
+    return aw_shipping_is_free_license() || aw_shipping_is_lite_license();
+}
+
+/**
+ * Check if a specific settings tab is restricted for the current license
+ *
+ * Free  → all premium tabs restricted
+ * Lite  → only international, instant, cod_fee, custom_tarif, subsidi_ongkir restricted
+ * Paid  → nothing restricted
+ *
+ * @param string $tab Tab identifier
+ * @return bool True if the tab is restricted
+ */
+function aw_shipping_is_tab_restricted($tab)
+{
+    $type = aw_shipping_get_license_type();
+
+    // Paid users (trial, exclusive, etc.) have no restrictions
+    if (!in_array($type, ['free', 'lite', ''], true)) {
+        return false;
+    }
+
+    // Tabs restricted for BOTH free and lite
+    $lite_restricted_tabs = [
+        'international',
+        'instant',
+        'cod_fee',
+        'custom_tarif',
+        'subsidi_ongkir',
+    ];
+
+    // Free users: all premium tabs restricted
+    if (aw_shipping_is_free_license()) {
+        $free_restricted_tabs = array_merge($lite_restricted_tabs, [
+            'insurance',
+            'check_ongkir',
+            'tracking',
+            'customize_checkout',
+        ]);
+        return in_array($tab, $free_restricted_tabs, true);
+    }
+
+    // Lite users: only specific tabs restricted
+    if (aw_shipping_is_lite_license()) {
+        return in_array($tab, $lite_restricted_tabs, true);
+    }
+
+    return false;
+}
+
 function aw_shipping_data($type)
 {
     // Map courier types to API categories

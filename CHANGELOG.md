@@ -1,3 +1,6 @@
+## Version 9.2.12
+- Tampilan wizard pemilihan lisensi yang lebih informatif — fitur setiap paket kini terlihat jelas dengan badge PRO dan layout yang lebih rapi
+
 ## Version 9.2.11
 - FIX - Call to undefined function agenwebsite_use_consolidated_menu() - menu helper file was not loaded
 

@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 
 $validation = aw_shipping_validate_get_license();
 $type_license = $validation['type'] ?? '';
-$disabled_section = ($type_license == 'free');
+$disabled_section = aw_shipping_is_tab_restricted('subsidi_ongkir');
 
 // Get shipping subsidy instance
 $shipping_subsidy = new AWShipping_Shipping_Subsidy();

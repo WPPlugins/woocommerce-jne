@@ -293,6 +293,147 @@ body.aw-setup * {
     margin: 10px 0 0;
 }
 
+/* 3-column license layout */
+.aw-wizard-license-options-3col {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.aw-wizard-license-tagline {
+    font-size: 13px;
+    color: var(--aw-text-secondary);
+    margin: 0 0 20px;
+}
+
+.aw-wizard-feature-highlight {
+    color: var(--aw-primary-color) !important;
+}
+
+.aw-wizard-feature-highlight strong {
+    color: var(--aw-primary-color);
+}
+
+/* Outline button variant */
+.aw-button.aw-button-outline {
+    background: transparent;
+    border: 2px solid var(--aw-border-color);
+    color: var(--aw-text-secondary);
+}
+
+.aw-button.aw-button-outline:hover {
+    border-color: var(--aw-primary-color);
+    color: var(--aw-primary-color);
+}
+
+/* Trial link under PRO button */
+.aw-wizard-trial-link {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--aw-text-secondary);
+}
+
+.aw-wizard-trial-link span {
+    display: block;
+    margin-bottom: 10px;
+    margin-top: 10px;
+}
+
+.aw-button.aw-button-trial {
+    background: transparent;
+    border: 2px solid var(--aw-primary-color);
+    color: var(--aw-primary-color);
+    font-weight: 600;
+    font-size: 13px;
+    width: 100%;
+}
+
+.aw-button.aw-button-trial:hover {
+    background: var(--aw-primary-color);
+    color: #fff;
+}
+
+.aw-trial-note {
+    font-size: 11px !important;
+    color: var(--aw-text-secondary) !important;
+    opacity: 0.7;
+}
+
+/* Comparison Table */
+.aw-wizard-comparison-table {
+    margin: 40px 0 30px;
+    padding: 30px;
+    background: #f8fafc;
+    border-radius: var(--aw-border-radius);
+    border: 1px solid var(--aw-border-color);
+}
+
+.aw-wizard-comparison-table h3 {
+    text-align: center;
+    margin: 0 0 20px;
+    font-size: 18px;
+    color: var(--aw-text-primary);
+}
+
+.aw-wizard-comparison-table table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.aw-wizard-comparison-table thead th {
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    background: #f1f5f9;
+    color: var(--aw-text-primary);
+    border-bottom: 2px solid var(--aw-border-color);
+}
+
+.aw-wizard-comparison-table thead th:first-child {
+    text-align: left;
+}
+
+.aw-wizard-comparison-table thead th.aw-comparison-highlight {
+    background: var(--aw-primary-color);
+    color: #fff;
+}
+
+.aw-wizard-comparison-table tbody td {
+    padding: 12px 16px;
+    font-size: 13px;
+    text-align: center;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--aw-text-primary);
+}
+
+.aw-wizard-comparison-table tbody td:first-child {
+    text-align: left;
+    font-weight: 500;
+}
+
+.aw-wizard-comparison-table tbody td.aw-comparison-highlight {
+    background: #fff7ed;
+}
+
+.aw-wizard-comparison-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.aw-compare-yes {
+    color: var(--aw-success-color, #22c55e);
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.aw-compare-no {
+    color: #cbd5e1;
+    font-size: 16px;
+}
+
 /* Form Elements */
 .aw-wizard-form-group {
     margin-bottom: 30px;
@@ -372,7 +513,7 @@ body.aw-setup * {
 }
 
 .aw-wizard-courier-card.selected::after {
-    content: '✓';
+    content: 'âœ“';
     position: absolute;
     top: 10px;
     right: 10px;
@@ -948,8 +1089,21 @@ body.aw-setup * {
         grid-template-columns: 1fr;
     }
 
+    .aw-wizard-license-options-3col {
+        grid-template-columns: 1fr;
+    }
+
     .aw-wizard-license-card.featured {
         transform: none;
+    }
+
+    .aw-wizard-comparison-table table {
+        font-size: 12px;
+    }
+
+    .aw-wizard-comparison-table thead th,
+    .aw-wizard-comparison-table tbody td {
+        padding: 8px 6px;
     }
 
     .aw-wizard-courier-grid {

@@ -442,13 +442,12 @@ if (!class_exists('AWShipping_Ajax')):
             }
             
             // Check PRO license
-            $validation = aw_shipping_validate_get_license();
-            if (($validation['type'] ?? '') == 'free') {
+            if (aw_shipping_is_tab_restricted('custom_tarif')) {
                 $output['message'] = 'Fitur Custom Tarif hanya tersedia untuk versi PRO';
                 wp_send_json($output);
                 wp_die();
             }
-            
+
             $tariff_id = intval($_POST['tariff_id'] ?? 0);
             
             // Check if this is a status-only update
@@ -647,13 +646,12 @@ if (!class_exists('AWShipping_Ajax')):
             }
             
             // Check PRO license
-            $validation = aw_shipping_validate_get_license();
-            if (($validation['type'] ?? '') == 'free') {
+            if (aw_shipping_is_tab_restricted('subsidi_ongkir')) {
                 $output['message'] = 'Fitur Subsidi Ongkir hanya tersedia untuk versi PRO';
                 wp_send_json($output);
                 wp_die();
             }
-            
+
             $subsidy_id = intval($_POST['subsidy_id'] ?? 0);
             
             // Check if this is a status-only update

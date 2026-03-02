@@ -3,7 +3,8 @@ $validation = aw_shipping_validate_get_license();
 $type_license = $validation['type'] ?? '';
 
 $is_premium = $is_premium ?? false;
-$disabled_section = ($type_license == 'free' && $is_premium);
+$is_tab_restricted = $is_tab_restricted ?? false;
+$disabled_section = $is_tab_restricted || ($type_license == 'free' && $is_premium);
 ?>
 
 <?php
@@ -15,6 +16,16 @@ if ($disabled_section) : ?>
             </div>
             <div class="aw-upgrade-text">
                 <h3>🚀 Unlock Premium Features</h3>
+                <?php if (aw_shipping_is_lite_license()) : ?>
+                <p>Anda menggunakan <strong>Paket Lite</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses fitur ini dan meningkatkan performa toko Anda!</p>
+                <div class="aw-premium-features">
+                    <span class="feature-item">🌍 International Shipping</span>
+                    <span class="feature-item">⚡ Instant Courier</span>
+                    <span class="feature-item">🚚 Unlimited Kurir</span>
+                    <span class="feature-item">💸 Diskon Ongkir</span>
+                    <span class="feature-item">💰 Biaya COD & Tarif Custom</span>
+                </div>
+                <?php else : ?>
                 <p>You're currently using the <strong>Free version</strong>. Upgrade to <strong>PRO</strong> to access advanced shipping features and boost your store's performance!</p>
                 <div class="aw-premium-features">
                     <span class="feature-item">🌍 International Shipping</span>
@@ -23,6 +34,7 @@ if ($disabled_section) : ?>
                     <span class="feature-item">📦 Package Tracking</span>
                     <span class="feature-item">💰 Shipping Calculator</span>
                 </div>
+                <?php endif; ?>
             </div>
             <div class="aw-upgrade-action">
                 <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=upgrade-banner" target="_blank" class="aw-upgrade-btn">
@@ -399,7 +411,7 @@ if ($disabled_section) : ?>
                             $field_name = 'agenwebsite_shipping[courier][]';
                             $field_id = 'agenwebsite_shipping_courier';
                             $selected_couriers = $data['courier'] ?? [];
-                            $is_free_license = ($validation['type'] ?? '') == 'free';
+                            $is_free_license = aw_shipping_has_courier_limit();
                             $list_courier = aw_shipping_data('couriers');
                             $description = $line['description'] ?? '';
                             

@@ -28,11 +28,11 @@ $current_options = aw_shipping_options();
 $existing_license = get_option('aw_shipping_license');
 $has_valid_license = !empty($existing_license) && !empty($current_options['license']);
 
-// Determine if this is a free license
+// Determine if this license has courier limit (free and lite = 1 courier max)
 $is_free_license = false;
-if ($has_valid_license && isset($existing_license['type']) && $existing_license['type'] === 'free') {
+if ($has_valid_license && isset($existing_license['type']) && in_array($existing_license['type'], ['free', 'lite'])) {
     $is_free_license = true;
-} elseif (!$has_valid_license && $license_type === 'free') {
+} elseif (!$has_valid_license && in_array($license_type, ['free', 'lite'])) {
     $is_free_license = true;
 }
 

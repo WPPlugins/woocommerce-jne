@@ -492,8 +492,7 @@ if (!class_exists('AWShippingInstantCourier')) :
             }
 
             // Check license validation for PRO features
-            $validation = aw_shipping_validate_get_license();
-            $is_free = (is_array($validation) && $validation['type'] == 'free');
+            $is_free = aw_shipping_is_tab_restricted('instant');
 
             if ($is_free) {
                 echo '<div class="aw-premium-feature-notice">';

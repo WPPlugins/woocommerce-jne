@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) {
 
 $validation = aw_shipping_validate_get_license();
 $type_license = $validation['type'] ?? '';
-$disabled_section = ($type_license == 'free');
+$disabled_section = aw_shipping_is_tab_restricted('custom_tarif');
 
 // Get custom tariff instance
 $custom_tariff = new AWShipping_Custom_Tariff();

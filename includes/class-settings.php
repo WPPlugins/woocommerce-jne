@@ -209,9 +209,11 @@ if (!class_exists('AWShipping_Settings')) :
                         }
                     }
                     $validation = aw_shipping_validate_get_license();
-                    if (is_array($validation) && $validation['type'] == 'free' && count($post_options['courier']) > 1) {
+                    if (is_array($validation) && aw_shipping_has_courier_limit() && count($post_options['courier']) > 1) {
                         $error_update = true;
-                        $error_message = 'Free version hanya bisa memilih 1 kurir. Silakan upgrade ke versi PRO untuk memilih lebih dari 1 kurir.';
+                        $error_message = aw_shipping_is_lite_license()
+                            ? 'Paket Lite hanya bisa memilih 1 kurir. Silakan upgrade ke versi PRO untuk memilih lebih dari 1 kurir.'
+                            : 'Free version hanya bisa memilih 1 kurir. Silakan upgrade ke versi PRO untuk memilih lebih dari 1 kurir.';
 
                         $post_options['courier'] = array_slice($post_options['courier'], 0, 1);
                         // Validate and sanitize the options before saving
@@ -227,13 +229,8 @@ if (!class_exists('AWShipping_Settings')) :
                         $post_options = $this->validate_and_sanitize_options($post_options);
 
                         // Enforce free version restrictions for checkout customization settings
-                        $license_validation = aw_shipping_validate_get_license();
-                        $is_free_license = empty($license_validation) ||
-                            (is_array($license_validation) &&
-                            (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
-
-                        if ($is_free_license) {
-                            // Force flat display mode for free users
+                        if (aw_shipping_is_free_license()) {
+                            // Force flat display mode for free users (lite can change display mode)
                             $post_options['display_mode'] = 'flat';
                             // Keep other checkout settings at their defaults for free users
                             $post_options['enable_province_filter'] = 'yes';
@@ -479,13 +476,6 @@ if (!class_exists('AWShipping_Settings')) :
                         <div class="aw-settings-container">
                             <!-- Left Sidebar Navigation -->
                             <div class="aw-sidebar">
-                                <?php
-                                // Determine if PRO badges should be shown
-                                $license_validation = aw_shipping_validate_get_license();
-                                $show_pro_badge = empty($license_validation) ||
-                                                 (is_array($license_validation) &&
-                                                  (!isset($license_validation['type']) || $license_validation['type'] === 'free'));
-                                ?>
                                 <ul class="aw-sidebar-menu">
                                     <li class="<?php echo($tab == 'general' ? 'active' : ''); ?>">
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=general'); ?>">
@@ -500,7 +490,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=international'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-globe"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INTERNATIONAL<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">INTERNATIONAL<?php if (aw_shipping_is_tab_restricted('international')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Opsi pengiriman global</span>
                                             </div>
                                         </a>
@@ -509,7 +499,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=instant'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-bolt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">INSTANT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">INSTANT<?php if (aw_shipping_is_tab_restricted('instant')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Pengiriman hari yang sama</span>
                                             </div>
                                         </a>
@@ -518,7 +508,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=insurance'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-shield-alt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">ASURANSI<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">ASURANSI<?php if (aw_shipping_is_tab_restricted('insurance')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Lindungi pengiriman</span>
                                             </div>
                                         </a>
@@ -527,7 +517,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=check_ongkir'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-calculator"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">CEK ONGKIR TAB<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">CEK ONGKIR TAB<?php if (aw_shipping_is_tab_restricted('check_ongkir')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Kalkulator ongkir</span>
                                             </div>
                                         </a>
@@ -536,7 +526,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=tracking'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-map-marker-alt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">TRACKING<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">TRACKING<?php if (aw_shipping_is_tab_restricted('tracking')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Lacak paket</span>
                                             </div>
                                         </a>
@@ -545,7 +535,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=customize_checkout'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-palette"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">CUSTOMIZE CHECKOUT<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">CUSTOMIZE CHECKOUT<?php if (aw_shipping_is_tab_restricted('customize_checkout')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Tampilan checkout</span>
                                             </div>
                                         </a>
@@ -554,7 +544,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=cod_fee'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">BIAYA COD<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">BIAYA COD<?php if (aw_shipping_is_tab_restricted('cod_fee')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Biaya tambahan COD</span>
                                             </div>
                                         </a>
@@ -563,7 +553,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=custom_tarif'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-tag"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">TARIF CUSTOM<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">TARIF CUSTOM<?php if (aw_shipping_is_tab_restricted('custom_tarif')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Tarif pengiriman kustom</span>
                                             </div>
                                         </a>
@@ -572,7 +562,7 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=subsidi_ongkir'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">SUBSIDI ONGKIR<?php if ($show_pro_badge) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-title">SUBSIDI ONGKIR<?php if (aw_shipping_is_tab_restricted('subsidi_ongkir')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
                                                 <span class="aw-menu-desc">Diskon ongkir regional</span>
                                             </div>
                                         </a>
@@ -592,6 +582,7 @@ if (!class_exists('AWShipping_Settings')) :
                             <!-- Main Content Area -->
                             <div class="aw-content-area">
                                 <?php
+                                $is_tab_restricted = aw_shipping_is_tab_restricted($tab);
                                 if ($tab === 'general') :
                                     $options = $this->get_general_options('general');
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
@@ -893,7 +884,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'courier_service',
                     ],
                 ];
-                if($validation['type'] == 'free') {
+                if(in_array($validation['type'], ['free', 'lite'])) {
                     unset($options['currency_converter_enable']);
                 }
             } elseif ($type == 'instant') {

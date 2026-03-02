@@ -88,7 +88,7 @@ foreach ($courier_list as $courier) {
         </div>
     <?php endif; ?>
     
-    <?php if ($type_license === 'free') : ?>
+    <?php if (in_array($type_license, ['free', 'lite'])) : ?>
         <div class="aw-wizard-notice aw-wizard-notice-info">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"></circle>
@@ -96,8 +96,13 @@ foreach ($courier_list as $courier) {
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
             <div>
+                <?php if ($type_license === 'lite') : ?>
+                <strong><?php esc_html_e('Paket Lite:', 'agenwebsite-shipping'); ?></strong>
+                <?php esc_html_e('Beberapa layanan premium mungkin tidak tersedia dengan Paket Lite.', 'agenwebsite-shipping'); ?>
+                <?php else : ?>
                 <strong><?php esc_html_e('Lisensi Gratis:', 'agenwebsite-shipping'); ?></strong>
                 <?php esc_html_e('Beberapa layanan premium mungkin tidak tersedia dengan lisensi gratis.', 'agenwebsite-shipping'); ?>
+                <?php endif; ?>
             </div>
         </div>
     <?php endif; ?>

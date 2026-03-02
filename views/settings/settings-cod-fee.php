@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+$disabled_section = aw_shipping_is_tab_restricted('cod_fee');
+
 $settings = get_option('aw_shipping_settings', array());
 $cod_fee = isset($settings['cod_fee']) ? $settings['cod_fee'] : array();
 
@@ -29,6 +31,37 @@ if (!is_array($couriers)) {
 }
 ?>
 
+<?php if ($disabled_section) : ?>
+    <div class="aw-upgrade-banner">
+        <div class="aw-upgrade-content">
+            <div class="aw-upgrade-icon">
+                <span class="dashicons dashicons-star-filled"></span>
+            </div>
+            <div class="aw-upgrade-text">
+                <h3>🚀 Fitur Biaya COD - Eksklusif PRO</h3>
+                <?php if (aw_shipping_is_lite_license()) : ?>
+                <p>Anda menggunakan <strong>Paket Lite</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses fitur Biaya COD dan tambahkan biaya tambahan COD per kurir!</p>
+                <?php else : ?>
+                <p>Anda menggunakan <strong>Versi Gratis</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses fitur Biaya COD dan tambahkan biaya tambahan COD per kurir!</p>
+                <?php endif; ?>
+                <div class="aw-premium-features">
+                    <span class="feature-item">💰 Biaya COD Per Kurir</span>
+                    <span class="feature-item">📊 Biaya Tetap & Persentase</span>
+                    <span class="feature-item">🔄 Pembulatan Otomatis</span>
+                </div>
+            </div>
+            <div class="aw-upgrade-action">
+                <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=cod-fee" target="_blank" class="aw-upgrade-btn">
+                    <span class="dashicons dashicons-arrow-up-alt"></span>
+                    UPGRADE KE PRO
+                </a>
+                <p class="aw-upgrade-note">Free trial 14 hari</p>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+<div class="<?php echo $disabled_section ? 'overlay-disabled-section' : ''; ?>">
 <form action="" method="POST">
     <table class="form-table">
         <tbody>
@@ -207,6 +240,7 @@ if (!is_array($couriers)) {
     <input type="hidden" name="tab" value="cod_fee">
     <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary aw-btn aw-btn-primary" style="margin: 10px;" value="Save Changes">
 </form>
+</div>
 
 <script type="text/javascript">
 jQuery(document).ready(function($) {

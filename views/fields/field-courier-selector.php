@@ -34,7 +34,7 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
             <line x1="12" y1="17" x2="12.01" y2="17"></line>
         </svg>
         <div>
-            <strong><?php esc_html_e('Lisensi Gratis', 'agenwebsite-shipping'); ?></strong>
+            <strong><?php echo aw_shipping_is_lite_license() ? esc_html__('Paket Lite', 'agenwebsite-shipping') : esc_html__('Lisensi Gratis', 'agenwebsite-shipping'); ?></strong>
             <?php esc_html_e('Anda hanya dapat memilih 1 kurir.', 'agenwebsite-shipping'); ?>
         </div>
     </div>
@@ -104,7 +104,7 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
             <div class="aw-upgrade-popup-icon">⚠️</div>
         </div>
         <div class="aw-courier-modal-body text-center">
-            <h3><?php esc_html_e('Ups! Lisensi Gratis Terbatas', 'agenwebsite-shipping'); ?></h3>
+            <h3><?php echo aw_shipping_is_lite_license() ? esc_html__('Ups! Paket Lite Terbatas', 'agenwebsite-shipping') : esc_html__('Ups! Lisensi Gratis Terbatas', 'agenwebsite-shipping'); ?></h3>
             <p class="aw-courier-modal-description">
                 <?php esc_html_e('Anda hanya dapat mengaktifkan 1 kurir untuk toko online Anda.', 'agenwebsite-shipping'); ?>
             </p>
@@ -112,10 +112,10 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
                 <?php esc_html_e('Kurir aktif saat ini:', 'agenwebsite-shipping'); ?>
                 <strong id="current-courier-name-<?php echo esc_attr($field_id); ?>"></strong>
             </p>
-            
+
             <div class="aw-courier-modal-upgrade-box">
                 <div class="aw-courier-upgrade-benefits">
-                    <h4><?php esc_html_e('Upgrade ke Premium untuk:', 'agenwebsite-shipping'); ?></h4>
+                    <h4><?php esc_html_e('Upgrade ke PRO untuk:', 'agenwebsite-shipping'); ?></h4>
                     <ul>
                         <li>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
@@ -123,6 +123,20 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
                             </svg>
                             <?php esc_html_e('Aktifkan semua kurir sekaligus', 'agenwebsite-shipping'); ?>
                         </li>
+                        <?php if (aw_shipping_is_lite_license()) : ?>
+                        <li>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <?php esc_html_e('Diskon ongkir eksklusif', 'agenwebsite-shipping'); ?>
+                        </li>
+                        <li>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <?php esc_html_e('Kurir instant, internasional, COD fee', 'agenwebsite-shipping'); ?>
+                        </li>
+                        <?php else : ?>
                         <li>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
                                 <polyline points="20 6 9 17 4 12"></polyline>
@@ -135,6 +149,7 @@ $list_courier = $list_courier ?? aw_shipping_data('couriers');
                             </svg>
                             <?php esc_html_e('Pengiriman internasional', 'agenwebsite-shipping'); ?>
                         </li>
+                        <?php endif; ?>
                         <li>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2">
                                 <polyline points="20 6 9 17 4 12"></polyline>
