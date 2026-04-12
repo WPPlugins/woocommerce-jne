@@ -142,7 +142,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $code = wp_remote_retrieve_response_code($response);
 
             if ($code === 200) {
-                // Check for special statuses from API (like pending_payment)
+                // Check for special statuses from API (like pending_payment or error)
                 $api_status = isset($body['status']) ? $body['status'] : 'success';
 
                 // Preserve pending_payment status from API
@@ -151,6 +151,16 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                         'status' => 'pending_payment',
                         'data' => $body['data'] ?? $body,
                         'message' => $body['message'] ?? 'Pending payment',
+                    );
+                }
+
+                // Detect error status in HTTP 200 response body
+                if ($api_status === 'error') {
+                    return array(
+                        'status' => 'error',
+                        'message' => $body['message'] ?? 'Unknown error',
+                        'error_code' => $body['error_code'] ?? null,
+                        'data' => $body['data'] ?? null,
                     );
                 }
 

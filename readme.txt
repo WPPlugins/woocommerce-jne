@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.12
+Stable tag: 9.2.13
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -190,6 +190,9 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 13. Cetak packing slip label pengiriman thermal
 
 == Changelog ==
+
+= 9.2.13 =
+Perbaikan penanganan error dari API untuk pembuatan resi dan top-up saldo agar pesan error tampil jelas. Label biaya asuransi di checkout kini mengikuti pengaturan "Ubah Bahasa" dengan benar. Tab Cek Ongkir di halaman produk kini mengikuti opsi aktif/nonaktif dan label kustom sesuai pengaturan.
 
 = 9.2.12 =
 Tampilan wizard pemilihan lisensi yang lebih informatif — fitur setiap paket kini terlihat jelas dengan badge PRO dan layout yang lebih rapi. Perbaikan URL API ke endpoint produksi yang benar.

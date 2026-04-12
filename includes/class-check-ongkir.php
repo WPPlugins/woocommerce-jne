@@ -16,6 +16,11 @@ if (!class_exists('AWShipping_CheckOngkir')) :
     {
         public function __construct()
         {
+            $options = aw_shipping_options();
+            if (isset($options['check_ongkir_enable']) && $options['check_ongkir_enable'] !== 'yes') {
+                return;
+            }
+
             add_filter('woocommerce_product_tabs', array(&$this, 'add_product_tabs'));
             add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts'], 10);
         }
@@ -52,8 +57,7 @@ if (!class_exists('AWShipping_CheckOngkir')) :
         public function add_product_tabs($tabs)
         {
             $options = aw_shipping_options();
-            $key_tab_title = 'agenwebsite_check_ongkir_tab_title';
-            $title = $options['agenwebsite_check_ongkir_tab_title'] ?? 'Cek Ongkir';
+            $title = !empty($options['check_ongkir_label']) ? $options['check_ongkir_label'] : 'Cek Ongkir';
 
             $tabs['cekongkir'] = array(
                 'title' => $title,

@@ -299,7 +299,8 @@ if (!class_exists('AWShipping_Insurance')) :
             }
 
             $options = aw_shipping_options();
-            $fee_label = $options['insurance_checkout_label'] ?? ($options['lang_insurance_label'] ?? 'Asuransi Pengiriman');
+            // Language settings (Ubah Bahasa tab) take priority over Asuransi settings tab
+            $fee_label = !empty($options['lang_insurance_label']) ? $options['lang_insurance_label'] : ($options['insurance_checkout_label'] ?? 'Asuransi Pengiriman');
             $required_label = $options['lang_insurance_required'] ?? __('Wajib', 'agenwebsite-shipping');
 
             // Add type indicator for forced insurance

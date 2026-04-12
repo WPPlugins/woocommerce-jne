@@ -133,6 +133,16 @@ if (!class_exists('AWShipping_Wallet')) :
 
             // Accept 200 and 201 as success codes
             if ($code >= 200 && $code < 300) {
+                // Detect error status in HTTP 200 response body
+                if (isset($parsed_body['status']) && $parsed_body['status'] === 'error') {
+                    return array(
+                        'status' => 'error',
+                        'message' => $parsed_body['message'] ?? 'Unknown error',
+                        'error_code' => $parsed_body['error_code'] ?? null,
+                        'data' => $parsed_body['data'] ?? null,
+                    );
+                }
+
                 // Check if API returned success status in body
                 if (isset($parsed_body['status']) && $parsed_body['status'] === 'success') {
                     return array(

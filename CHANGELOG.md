@@ -1,3 +1,8 @@
+## Version 9.2.13
+- FIX - Penanganan error dari API yang dikembalikan dengan status HTTP 200 pada proses pembuatan resi dan top-up saldo, sehingga pesan error tampil jelas ke pengguna
+- FIX - Label biaya asuransi di checkout kini mengikuti pengaturan "Ubah Bahasa" dengan benar (tidak lagi tertimpa oleh pengaturan tab Asuransi)
+- FIX - Tab Cek Ongkir di halaman produk kini mengikuti opsi aktif/nonaktif dan label kustom sesuai pengaturan
+
 ## Version 9.2.12
 - Tampilan wizard pemilihan lisensi yang lebih informatif — fitur setiap paket kini terlihat jelas dengan badge PRO dan layout yang lebih rapi
 
