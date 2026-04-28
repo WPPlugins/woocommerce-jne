@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 ?>
-<div class="aw-checkout-insurance-wrapper aw-insurance-optional <?php echo $is_selected ? 'insurance-active' : ''; ?>" id="aw_checkout_insurance_wrapper">
+<div class="aw-checkout-insurance-wrapper aw-insurance-optional <?php echo $is_selected ? 'insurance-active' : ''; ?>" id="aw_checkout_insurance_wrapper"<?php if (empty($is_visible)) echo ' style="display:none"'; ?>>
     <div class="aw-insurance-content">
         <label for="aw_checkout_insurance" class="aw-insurance-label">
             <input type="checkbox"

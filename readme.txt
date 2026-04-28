@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.13
+Stable tag: 9.2.14
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -190,6 +190,9 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 13. Cetak packing slip label pengiriman thermal
 
 == Changelog ==
+
+= 9.2.14 =
+Asuransi pengiriman kini hanya tampil saat metode AgenWebsite dipilih. Tambah tombol "Switch ke Checkout Klasik" pada notifikasi WooCommerce Blocks dengan toggle di Diagnostik. Perbaikan label asuransi, tracking, dan subsidi di frontend. Perbaikan kurir instan agar provinsi diset sebelum kota. Perbaikan penyimpanan checkbox pengaturan.
 
 = 9.2.13 =
 Perbaikan penanganan error dari API untuk pembuatan resi dan top-up saldo agar pesan error tampil jelas. Label biaya asuransi di checkout kini mengikuti pengaturan "Ubah Bahasa" dengan benar. Tab Cek Ongkir di halaman produk kini mengikuti opsi aktif/nonaktif dan label kustom sesuai pengaturan.

@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.2.13
+ * Version:             9.2.14
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+
@@ -30,7 +30,7 @@ define('AW_SHIPPING_API_URL', 'https://api-v2.agenwebsite.com/v2');
 /**
  * Plugin version constant - single source of truth for version
  */
-define('AW_SHIPPING_VERSION', '1.0.1');
+define('AW_SHIPPING_VERSION', '1.0.2');
 
 /**
  * Retreive plugin url
@@ -124,9 +124,17 @@ function aw_shipping_enqueue_scripts()
                 'service_count' => $options['lang_service_count'] ?? 'layanan',
                 'option_count' => $options['lang_option_count'] ?? 'opsi',
                 // Insurance
+                'insurance_label' => !empty($options['lang_insurance_label']) ? $options['lang_insurance_label'] : ($options['insurance_checkout_label'] ?? 'Asuransi Pengiriman'),
+                'insurance_product' => $options['lang_insurance_product'] ?? 'Asuransi Produk',
+                'insurance_required' => $options['lang_insurance_required'] ?? 'Wajib',
+                'insurance_optional' => $options['lang_insurance_optional'] ?? 'Opsional',
                 'insurance_error' => $options['lang_insurance_error'] ?? 'Gagal memperbarui asuransi. Silakan coba lagi.',
                 // Tracking
+                'tracking_button' => $options['lang_tracking_button'] ?? 'Lacak Resi',
+                'tracking_label' => $options['lang_tracking_label'] ?? 'Nomor Resi',
                 'tracking_error' => $options['lang_tracking_error'] ?? 'Terjadi kesalahan silahkan coba kembali.',
+                // Subsidy
+                'subsidy_label' => $options['lang_subsidy_label'] ?? 'Subsidi Ongkir',
                 // General
                 'general_error' => $options['lang_general_error'] ?? 'Terjadi kesalahan. Silakan coba lagi.',
             ]
@@ -141,9 +149,10 @@ add_action('before_woocommerce_init', function () {
     }
 });
 
-require_once 'includes/function-shipping.php';
 require_once 'includes/agenwebsite-menu-helper.php';
 add_action('admin_menu', 'agenwebsite_register_parent_menu', 5);
+
+require_once 'includes/function-shipping.php';
 require_once 'includes/class-settings.php';
 require_once 'includes/class-woocommerce-frontend.php';
 require_once 'includes/class-api.php';

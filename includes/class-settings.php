@@ -313,8 +313,11 @@ if (!class_exists('AWShipping_Settings')) :
                     }
                 }
 
-                // Only show blocks integration notice if checkout is using blocks
-                if ($is_using_blocks_checkout) :
+                // Only show blocks notice if checkout is using blocks and force_legacy not already enabled
+                $aw_settings_blocks = get_option('aw_shipping_settings', array());
+                $force_legacy_enabled = !empty($aw_settings_blocks['force_legacy_checkout']);
+
+                if ($is_using_blocks_checkout && !$force_legacy_enabled) :
                     // Check for WooCommerce Blocks Integration plugin
                     if (!function_exists('is_plugin_active')) {
                         include_once(ABSPATH . 'wp-admin/includes/plugin.php');
@@ -322,37 +325,68 @@ if (!class_exists('AWShipping_Settings')) :
 
                     $blocks_plugin_path = 'agenwebsite-shipping-blocks/agenwebsite-shipping-blocks.php';
                     $blocks_plugin_file = WP_PLUGIN_DIR . '/' . $blocks_plugin_path;
-                    $blocks_plugin_exists = file_exists($blocks_plugin_file);
                     $blocks_plugin_active = is_plugin_active($blocks_plugin_path);
 
-                    if (!$blocks_plugin_exists) : ?>
-                        <div class="notice notice-warning is-dismissible">
+                    if (!$blocks_plugin_active) :
+                        $blocks_plugin_exists = file_exists(WP_PLUGIN_DIR . '/' . $blocks_plugin_path);
+                    ?>
+                        <div class="notice notice-warning" id="aw-blocks-checkout-notice">
                             <p>
-                                <strong><?php _e('Kompatibilitas WooCommerce Blocks Diperlukan', 'agenwebsite-shipping'); ?></strong>
+                                <strong><?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks', 'agenwebsite-shipping'); ?></strong>
                             </p>
                             <p>
-                                <?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks. Untuk memastikan kompatibilitas, silakan instal plugin AgenWebsite Shipping - WooCommerce Blocks Integration.', 'agenwebsite-shipping'); ?>
+                                <?php _e('Anda dapat menggunakan checkout klasik (shortcode) atau tetap menggunakan WooCommerce Blocks dengan menginstal plugin integrasi.', 'agenwebsite-shipping'); ?>
                             </p>
-                            <p>
-                                <a href="https://www.agenwebsite.com/account/download/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-download-integration" target="_blank" class="aw-button aw-button-primary aw-btn aw-btn-primary">
-                                    <?php _e('Unduh Plugin Integrasi', 'agenwebsite-shipping'); ?>
-                                </a>
-                            </p>
-                        </div>
-                    <?php elseif ($blocks_plugin_exists && !$blocks_plugin_active) : ?>
-                        <div class="notice notice-info is-dismissible">
-                            <p>
-                                <strong><?php _e('Plugin Integrasi WooCommerce Blocks Terdeteksi', 'agenwebsite-shipping'); ?></strong>
-                            </p>
-                            <p>
-                                <?php _e('Halaman checkout Anda menggunakan WooCommerce Blocks. Plugin AgenWebsite Shipping - WooCommerce Blocks Integration sudah terinstal tetapi belum diaktifkan. Silakan aktifkan untuk mengaktifkan kompatibilitas.', 'agenwebsite-shipping'); ?>
-                            </p>
-                            <p>
-                                <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="aw-button aw-button-primary aw-btn aw-btn-primary">
-                                    <?php _e('Aktifkan Plugin', 'agenwebsite-shipping'); ?>
-                                </a>
+                            <p style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <button type="button" id="aw-switch-legacy-checkout" class="button button-primary">
+                                    <?php _e('Switch ke Checkout Klasik', 'agenwebsite-shipping'); ?>
+                                </button>
+                                <span style="color: #50575e; font-size: 13px;"><?php _e('atau', 'agenwebsite-shipping'); ?></span>
+                                <?php if ($blocks_plugin_exists) : ?>
+                                    <a href="<?php echo wp_nonce_url(admin_url('plugins.php?action=activate&plugin=' . urlencode($blocks_plugin_path)), 'activate-plugin_' . $blocks_plugin_path); ?>" class="button button-secondary">
+                                        <?php _e('Aktifkan Plugin WooCommerce Blocks Integration', 'agenwebsite-shipping'); ?>
+                                    </a>
+                                <?php else : ?>
+                                    <a href="https://www.agenwebsite.com/account/downloads/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=blocks-integration" target="_blank" class="button button-secondary">
+                                        <?php _e('Download Plugin WooCommerce Blocks Integration', 'agenwebsite-shipping'); ?>
+                                    </a>
+                                <?php endif; ?>
                             </p>
                         </div>
+                        <script type="text/javascript">
+                        jQuery(function($) {
+                            $('#aw-switch-legacy-checkout').on('click', function() {
+                                var $btn = $(this);
+                                $btn.prop('disabled', true).text('<?php _e('Mengubah...', 'agenwebsite-shipping'); ?>');
+                                $.ajax({
+                                    url: ajaxurl,
+                                    type: 'POST',
+                                    data: {
+                                        action: 'agenwebsite_shipping_toggle_feature',
+                                        feature: 'force_legacy_checkout',
+                                        enabled: 1,
+                                        nonce: '<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>'
+                                    },
+                                    success: function(response) {
+                                        if (response.success) {
+                                            $('#aw-blocks-checkout-notice')
+                                                .removeClass('notice-warning')
+                                                .addClass('notice-success')
+                                                .html('<p><strong>' + response.data.message + '</strong> Halaman akan dimuat ulang...</p>');
+                                            setTimeout(function() { location.reload(); }, 1500);
+                                        } else {
+                                            $btn.prop('disabled', false).text('<?php _e('Switch ke Checkout Klasik', 'agenwebsite-shipping'); ?>');
+                                            alert(response.data.message || 'Terjadi kesalahan');
+                                        }
+                                    },
+                                    error: function() {
+                                        $btn.prop('disabled', false).text('<?php _e('Switch ke Checkout Klasik', 'agenwebsite-shipping'); ?>');
+                                        alert('Terjadi kesalahan saat menghubungi server');
+                                    }
+                                });
+                            });
+                        });
+                        </script>
                     <?php endif;
                 endif; ?>
 
@@ -869,6 +903,8 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Berat Default (kg)',
                         'type' => 'number',
                         'default' => '1',
+                        'step' => '0.1',
+                        'min' => '0',
                         'description' => 'Berat default untuk produk yang tidak memiliki berat.',
                     ],
                     'courier' => [
@@ -1159,7 +1195,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Aktifkan Filter Provinsi',
                         'type' => 'checkbox',
                         'label' => 'Tampilkan field provinsi dan filter hasil berdasarkan provinsi (kecuali kota).',
-                        'default' => 'yes',
+                        'default' => 'no',
                         'description' => 'Ketika diaktifkan, field provinsi akan ditampilkan dan hasil pencarian akan difilter berdasarkan provinsi yang dipilih.',
                         'pro_only' => true,
                     ],
@@ -1638,6 +1674,7 @@ if (!class_exists('AWShipping_Settings')) :
             // List of allowed features to toggle
             $allowed_features = array(
                 'enable_order_list_fulfillment',
+                'force_legacy_checkout',
             );
 
             if (!in_array($feature, $allowed_features)) {
@@ -1653,12 +1690,86 @@ if (!class_exists('AWShipping_Settings')) :
             // Save settings
             update_option($this->opt_setting_key, $settings);
 
+            $pages_info = '';
+            if ($feature === 'force_legacy_checkout') {
+                $pages_modified = $this->swap_checkout_pages($enabled);
+                if (!empty($pages_modified)) {
+                    $pages_info = ' Halaman ' . implode(' & ', $pages_modified) . ' telah diperbarui.';
+                }
+            }
+
             wp_send_json_success(array(
-                'message' => $enabled
+                'message' => ($enabled
                     ? 'Fitur berhasil diaktifkan.'
-                    : 'Fitur berhasil dinonaktifkan.',
+                    : 'Fitur berhasil dinonaktifkan.') . $pages_info,
                 'enabled' => $enabled,
             ));
+        }
+
+        /**
+         * Swap checkout/cart pages between Blocks and Legacy shortcode
+         *
+         * @param bool $force_legacy True = switch to legacy shortcodes, False = switch back to blocks
+         * @return array List of page names that were modified
+         */
+        private function swap_checkout_pages($force_legacy)
+        {
+            if (!function_exists('wc_get_page_id')) {
+                return array();
+            }
+
+            $pages_modified = array();
+
+            $page_map = array(
+                'checkout' => array(
+                    'block'     => 'wp:woocommerce/checkout',
+                    'shortcode' => '[woocommerce_checkout]',
+                    'block_html' => "<!-- wp:woocommerce/checkout -->\n<div class=\"wp-block-woocommerce-checkout is-loading\"></div>\n<!-- /wp:woocommerce/checkout -->",
+                    'label'     => 'Checkout',
+                ),
+                'cart' => array(
+                    'block'     => 'wp:woocommerce/cart',
+                    'shortcode' => '[woocommerce_cart]',
+                    'block_html' => "<!-- wp:woocommerce/cart -->\n<div class=\"wp-block-woocommerce-cart is-loading\"></div>\n<!-- /wp:woocommerce/cart -->",
+                    'label'     => 'Cart',
+                ),
+            );
+
+            foreach ($page_map as $page_type => $config) {
+                $page_id = wc_get_page_id($page_type);
+                if ($page_id <= 0) {
+                    continue;
+                }
+
+                $content = get_post_field('post_content', $page_id);
+                $has_block = strpos($content, $config['block']) !== false;
+                $legacy_content = "<!-- wp:shortcode -->\n" . $config['shortcode'] . "\n<!-- /wp:shortcode -->";
+
+                if ($force_legacy && $has_block) {
+                    $new_content = preg_replace(
+                        '/<!-- wp:woocommerce\/' . preg_quote($page_type, '/') . '[\s\S]*?<!-- \/wp:woocommerce\/' . preg_quote($page_type, '/') . ' -->/',
+                        $legacy_content,
+                        $content
+                    );
+                    wp_update_post(array('ID' => $page_id, 'post_content' => $new_content));
+                    $pages_modified[] = $config['label'];
+                } elseif (!$force_legacy && !$has_block && strpos($content, $config['shortcode']) !== false) {
+                    $new_content = preg_replace(
+                        '/<!-- wp:shortcode -->\s*' . preg_quote($config['shortcode'], '/') . '\s*<!-- \/wp:shortcode -->/',
+                        $config['block_html'],
+                        $content,
+                        1,
+                        $count
+                    );
+                    if ($count === 0) {
+                        $new_content = str_replace($config['shortcode'], $config['block_html'], $content);
+                    }
+                    wp_update_post(array('ID' => $page_id, 'post_content' => $new_content));
+                    $pages_modified[] = $config['label'];
+                }
+            }
+
+            return $pages_modified;
         }
     }
 

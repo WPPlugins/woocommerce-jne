@@ -685,11 +685,11 @@
                         // Update address field (billing_address_1 or shipping_address_1)
                         $(`#${fieldPrefix}_address_1`).val(address);
 
-                        // Update city field with "city, district, subdistrict"
+                        // Prepare city value
                         const cityValue = `${addressData.city}, ${addressData.district}, ${addressData.subdistrict}`;
-                        $(`#${fieldPrefix}_city`).val(cityValue).trigger('change');
 
-                        // Update state/province field
+                        // Update state/province field FIRST — when province filter is enabled,
+                        // a state change handler clears city/postcode, so state must be set before city.
                         const $stateField = $(`#${fieldPrefix}_state`);
                         if ($stateField.length) {
                             // Check if it's a select field
@@ -706,6 +706,9 @@
                                 $stateField.val(addressData.province).trigger('change');
                             }
                         }
+
+                        // Update city field AFTER state (so it isn't wiped by the state change handler)
+                        $(`#${fieldPrefix}_city`).val(cityValue).trigger('change');
 
                         // Update postcode/zipcode field
                         $(`#${fieldPrefix}_postcode`).val(addressData.zipcode).trigger('change');

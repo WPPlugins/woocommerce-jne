@@ -92,6 +92,58 @@ if (!class_exists('AWShipping_Insurance')) :
         }
 
         /**
+         * Check if the currently selected shipping method is AgenWebsite shipping.
+         * Matches both the classic method (`agenwebsite_shipping`) and the zone-based
+         * method (`agenwebsite_shipping_zone`).
+         *
+         * @return bool
+         */
+        private function is_agenwebsite_shipping_selected()
+        {
+            if (!WC()->session) {
+                return false;
+            }
+
+            $chosen_methods = WC()->session->get('chosen_shipping_methods');
+            if (empty($chosen_methods) || !is_array($chosen_methods)) {
+                return false;
+            }
+
+            foreach ($chosen_methods as $chosen) {
+                if (!is_string($chosen) || $chosen === '') {
+                    continue;
+                }
+                if (strpos($chosen, 'agenwebsite_shipping') === 0) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /**
+         * Check if the given order uses an AgenWebsite shipping method.
+         *
+         * @param WC_Order $order
+         * @return bool
+         */
+        private function order_uses_agenwebsite_shipping($order)
+        {
+            if (!$order || !method_exists($order, 'get_shipping_methods')) {
+                return false;
+            }
+
+            foreach ($order->get_shipping_methods() as $method) {
+                $method_id = $method->get_method_id();
+                if (is_string($method_id) && strpos($method_id, 'agenwebsite_shipping') === 0) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /**
          * Get insurance selection from session
          *
          * @return bool
@@ -173,6 +225,13 @@ if (!class_exists('AWShipping_Insurance')) :
                 return;
             }
 
+            // When a non-AW shipping method is active, clear the optional
+            // selection so the checkbox returns unchecked if the user switches back.
+            $is_aw_shipping = $this->is_agenwebsite_shipping_selected();
+            if (!$is_aw_shipping && !$this->is_forced_insurance() && $this->get_insurance_selection()) {
+                $this->set_insurance_selection(false);
+            }
+
             $options = aw_shipping_options();
             $subtotal = WC()->cart->get_subtotal();
             $insurance_price = $this->calculate_checkout_insurance($subtotal);
@@ -183,10 +242,9 @@ if (!class_exists('AWShipping_Insurance')) :
 
             $insurance_price_formatted = wc_price($insurance_price);
             $is_forced = $this->is_forced_insurance();
-            $is_selected = $this->get_insurance_selection();
+            $is_selected = $is_aw_shipping ? $this->get_insurance_selection() : false;
 
             if ($is_forced) {
-                // Forced insurance - show mandatory banner
                 $message = $options['insurance_label_mandatory'] ?? 'Pesanan ini di asuransikan seharga {harga}.';
                 $message = str_replace('{harga}', $insurance_price_formatted, $message);
 
@@ -195,12 +253,12 @@ if (!class_exists('AWShipping_Insurance')) :
                     array(
                         'message' => $message,
                         'insurance_price' => $insurance_price,
+                        'is_visible' => $is_aw_shipping,
                     ),
                     'agenwebsite-shipping',
                     untrailingslashit(aw_shipping_plugin_path()) . '/templates/'
                 );
             } else {
-                // Optional insurance - show checkbox
                 $message = $options['insurance_label'] ?? 'Asuransikan pesanan ini seharga {harga} ?';
                 $message = str_replace('{harga}', $insurance_price_formatted, $message);
 
@@ -210,6 +268,7 @@ if (!class_exists('AWShipping_Insurance')) :
                         'message' => $message,
                         'insurance_price' => $insurance_price,
                         'is_selected' => $is_selected,
+                        'is_visible' => $is_aw_shipping,
                     ),
                     'agenwebsite-shipping',
                     untrailingslashit(aw_shipping_plugin_path()) . '/templates/'
@@ -285,6 +344,11 @@ if (!class_exists('AWShipping_Insurance')) :
                 return;
             }
 
+            // Only add the fee when AgenWebsite shipping is the chosen method.
+            if (!$this->is_agenwebsite_shipping_selected()) {
+                return;
+            }
+
             // Check if insurance is selected
             if (!$this->get_insurance_selection()) {
                 return;
@@ -320,6 +384,11 @@ if (!class_exists('AWShipping_Insurance')) :
          */
         public function save_insurance_to_order_meta($order, $data)
         {
+            // Only persist insurance for orders that use AgenWebsite shipping.
+            if (!$this->order_uses_agenwebsite_shipping($order)) {
+                return;
+            }
+
             // Check if insurance is selected
             if (!$this->get_insurance_selection()) {
                 return;

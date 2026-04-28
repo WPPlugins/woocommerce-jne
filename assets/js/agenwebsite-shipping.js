@@ -920,18 +920,49 @@ jQuery(function ($) {
                 $checkbox.prop('checked', !$checkbox.prop('checked')).trigger('change');
             });
 
-            // Re-initialize after checkout update (to maintain state)
+            // Sync visibility on checkout update and shipping method change
             $(document.body).on('updated_checkout', function () {
+                self.syncState();
+            });
+
+            $(document).on('change', 'input[name^="shipping_method"]', function () {
                 self.syncState();
             });
         },
 
+        isAwShippingSelected: function () {
+            var selected = $('input[name^="shipping_method"]:checked').val() ||
+                           $('input[name^="shipping_method"][type="hidden"]').val() || '';
+            return selected.indexOf('agenwebsite_shipping') === 0;
+        },
+
         syncState: function () {
-            // Sync visual state with checkbox state after checkout update
             var $checkbox = $('#aw_checkout_insurance');
             var $wrapper = $('#aw_checkout_insurance_wrapper');
 
-            if ($checkbox.length && $wrapper.length) {
+            if (!$wrapper.length) return;
+
+            if (!this.isAwShippingSelected()) {
+                $wrapper.hide();
+                if ($checkbox.length && $checkbox.is(':checked')) {
+                    this.isUpdating = true;
+                    $checkbox.prop('checked', false);
+                    $wrapper.removeClass('insurance-active');
+                    var nonce = $('#aw_checkout_insurance_nonce').val();
+                    if (nonce) {
+                        $.post(aw_shipping.ajax_url, {
+                            action: 'aw_checkout_insurance_update',
+                            insurance_selected: false,
+                            nonce: nonce
+                        });
+                    }
+                    this.isUpdating = false;
+                }
+                return;
+            }
+
+            $wrapper.show();
+            if ($checkbox.length) {
                 if ($checkbox.is(':checked')) {
                     $wrapper.addClass('insurance-active');
                 } else {

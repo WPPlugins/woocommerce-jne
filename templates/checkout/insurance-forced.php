@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
 $options = aw_shipping_options();
 $required_label = $options['lang_insurance_required'] ?? __('Wajib', 'agenwebsite-shipping');
 ?>
-<div class="aw-checkout-insurance-wrapper aw-insurance-forced insurance-active" id="aw_checkout_insurance_wrapper">
+<div class="aw-checkout-insurance-wrapper aw-insurance-forced insurance-active" id="aw_checkout_insurance_wrapper"<?php if (empty($is_visible)) echo ' style="display:none"'; ?>>
     <div class="aw-insurance-content">
         <div class="aw-insurance-message">
             <span class="aw-insurance-icon">

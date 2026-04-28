@@ -14,6 +14,21 @@ global $wpdb;
 // Get current settings for feature toggles
 $settings = get_option('aw_shipping_settings', array());
 $enable_order_list_fulfillment = isset($settings['enable_order_list_fulfillment']) ? $settings['enable_order_list_fulfillment'] : true;
+$force_legacy_checkout = isset($settings['force_legacy_checkout']) ? $settings['force_legacy_checkout'] : false;
+
+// Detect checkout/cart page type
+$checkout_page_id = function_exists('wc_get_page_id') ? wc_get_page_id('checkout') : 0;
+$cart_page_id = function_exists('wc_get_page_id') ? wc_get_page_id('cart') : 0;
+$checkout_is_blocks = false;
+$cart_is_blocks = false;
+if ($checkout_page_id > 0) {
+    $checkout_content = get_post_field('post_content', $checkout_page_id);
+    $checkout_is_blocks = strpos($checkout_content, 'wp:woocommerce/checkout') !== false;
+}
+if ($cart_page_id > 0) {
+    $cart_content = get_post_field('post_content', $cart_page_id);
+    $cart_is_blocks = strpos($cart_content, 'wp:woocommerce/cart') !== false;
+}
 
 // Table names
 $custom_tariffs_table = $wpdb->prefix . 'awshipping_custom_tariffs';
@@ -110,6 +125,51 @@ $service_caches = [
                         </label>
                         <span class="aw-toggle-status" id="aw-toggle-status-order-list-fulfillment">
                             <?php echo $enable_order_list_fulfillment ? 'Aktif' : 'Nonaktif'; ?>
+                        </span>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <strong>Paksa Checkout Klasik (Legacy)</strong>
+                    </td>
+                    <td>
+                        <p class="description" style="margin: 0 0 8px;">
+                            Otomatis mengubah halaman Checkout dan Cart dari WooCommerce Blocks ke versi klasik (shortcode).
+                        </p>
+                        <div style="font-size: 12px; line-height: 1.8;">
+                            Checkout:
+                            <?php if ($checkout_page_id > 0) : ?>
+                                <?php if ($checkout_is_blocks) : ?>
+                                    <span style="color: #2271b1; font-weight: 600;">Blocks</span>
+                                <?php else : ?>
+                                    <span style="color: #00a32a; font-weight: 600;">Legacy Shortcode</span>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <span style="color: #d63638;">Tidak ditemukan</span>
+                            <?php endif; ?>
+                            &nbsp;&bull;&nbsp;
+                            Cart:
+                            <?php if ($cart_page_id > 0) : ?>
+                                <?php if ($cart_is_blocks) : ?>
+                                    <span style="color: #2271b1; font-weight: 600;">Blocks</span>
+                                <?php else : ?>
+                                    <span style="color: #00a32a; font-weight: 600;">Legacy Shortcode</span>
+                                <?php endif; ?>
+                            <?php else : ?>
+                                <span style="color: #d63638;">Tidak ditemukan</span>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td>
+                        <label class="aw-toggle-switch">
+                            <input type="checkbox"
+                                   class="aw-feature-toggle"
+                                   data-feature="force_legacy_checkout"
+                                   <?php checked($force_legacy_checkout, true); ?>>
+                            <span class="aw-toggle-slider"></span>
+                        </label>
+                        <span class="aw-toggle-status">
+                            <?php echo $force_legacy_checkout ? 'Aktif' : 'Nonaktif'; ?>
                         </span>
                     </td>
                 </tr>
@@ -556,7 +616,7 @@ jQuery(function($) {
         var $toggle = $(this);
         var feature = $toggle.data('feature');
         var enabled = $toggle.is(':checked');
-        var $statusText = $('#aw-toggle-status-' + feature.replace('enable_', ''));
+        var $statusText = $toggle.closest('td').find('.aw-toggle-status');
 
         $toggle.prop('disabled', true);
 
@@ -573,14 +633,15 @@ jQuery(function($) {
                 if (response.success) {
                     $statusText.text(enabled ? 'Aktif' : 'Nonaktif');
                     showTemporaryMessage(response.data.message, 'success');
+                    if (feature === 'force_legacy_checkout') {
+                        setTimeout(function() { location.reload(); }, 1500);
+                    }
                 } else {
-                    // Revert toggle
                     $toggle.prop('checked', !enabled);
                     showTemporaryMessage(response.data.message || 'Terjadi kesalahan', 'error');
                 }
             },
             error: function() {
-                // Revert toggle
                 $toggle.prop('checked', !enabled);
                 showTemporaryMessage('Terjadi kesalahan saat menghubungi server', 'error');
             },

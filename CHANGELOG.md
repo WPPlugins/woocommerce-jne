@@ -1,3 +1,11 @@
+## Version 9.2.14
+- Asuransi pengiriman kini hanya tampil di checkout saat metode pengiriman AgenWebsite dipilih — otomatis tersembunyi jika kurir lain digunakan
+- Tambah tombol "Switch ke Checkout Klasik" pada notifikasi WooCommerce Blocks, dengan opsi toggle di tab Diagnostik untuk paksa menggunakan checkout legacy
+- FIX - Label asuransi, tracking, dan subsidi ongkir kini tersedia di frontend melalui pengaturan "Ubah Bahasa"
+- FIX - Field angka di pengaturan kini mendukung min/max/step secara fleksibel (tidak wajib keduanya)
+- FIX - Kurir instan: provinsi kini diset sebelum kota agar tidak tertimpa oleh handler perubahan provinsi
+- FIX - Checkbox pengaturan kini tersimpan dengan benar saat dinonaktifkan (hidden input fallback)
+
 ## Version 9.2.13
 - FIX - Penanganan error dari API yang dikembalikan dengan status HTTP 200 pada proses pembuatan resi dan top-up saldo, sehingga pesan error tampil jelas ke pengguna
 - FIX - Label biaya asuransi di checkout kini mengikuti pengaturan "Ubah Bahasa" dengan benar (tidak lagi tertimpa oleh pengaturan tab Asuransi)

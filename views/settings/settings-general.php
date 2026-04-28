@@ -1085,6 +1085,7 @@ if ($disabled_section) : ?>
                             ];
                             $selected_days = is_array($value) ? array_map('intval', $value) : [];
                         ?>
+                            <input type="hidden" name="agenwebsite_shipping[<?php echo $key; ?>]" value="">
                             <div class="aw-multiselect-days">
                                 <?php foreach ($days as $day_num => $day_name) : ?>
                                     <label class="aw-day-checkbox">
@@ -1132,12 +1133,14 @@ if ($disabled_section) : ?>
                                     user-select: none;
                                 }
                             </style>
-                        <?php elseif ($line['type'] == 'number' && isset($line['min']) && isset($line['max'])) : ?>
+                        <?php elseif ($line['type'] == 'number') : ?>
                             <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                     name="agenwebsite_shipping[<?php echo $key; ?>]" type="number"
                                     id="<?php echo $key; ?>" value="<?php echo $value; ?>"
                                     class="regular-text"
-                                    min="<?php echo $line['min']; ?>" max="<?php echo $line['max']; ?>"
+                                    <?php if (isset($line['min'])) : ?>min="<?php echo esc_attr($line['min']); ?>"<?php endif; ?>
+                                    <?php if (isset($line['max'])) : ?>max="<?php echo esc_attr($line['max']); ?>"<?php endif; ?>
+                                    <?php if (isset($line['step'])) : ?>step="<?php echo esc_attr($line['step']); ?>"<?php endif; ?>
                                 <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
                                 <?php echo isset($line['readonly']) && $line['readonly'] == true ? 'readonly' : ''; ?>
                                     autocomplete="off">
