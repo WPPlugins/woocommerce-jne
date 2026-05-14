@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.2.14
+ * Version:             9.2.16
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+

@@ -8,6 +8,19 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+
+// Detect existing license so the previously chosen tier is highlighted
+// and the existing-license input is pre-filled when re-running the wizard.
+$current_options = aw_shipping_options();
+$existing_validation = aw_shipping_validate_get_license();
+$existing_license_type = is_array($existing_validation) ? ($existing_validation['type'] ?? '') : '';
+$existing_license_code = $current_options['license'] ?? '';
+
+$is_current_free  = ($existing_license_type === 'free');
+$is_current_lite  = ($existing_license_type === 'lite');
+$is_current_pro   = in_array($existing_license_type, ['paid', 'premium', 'pro'], true);
+$is_current_trial = ($existing_license_type === 'trial');
+$current_label    = esc_html__('Paket Anda Saat Ini', 'agenwebsite-shipping');
 ?>
 
 <div class="aw-wizard-step aw-wizard-license-selection">
@@ -19,7 +32,10 @@ if (!defined('ABSPATH')) {
     <div class="aw-wizard-license-options aw-wizard-license-options-3col">
 
         <!-- FREE -->
-        <div class="aw-wizard-license-card">
+        <div class="aw-wizard-license-card<?php echo $is_current_free ? ' current' : ''; ?>">
+            <?php if ($is_current_free) : ?>
+                <div class="aw-wizard-license-badge aw-wizard-current-badge"><?php echo $current_label; ?></div>
+            <?php endif; ?>
             <div class="aw-wizard-license-header">
                 <h3><?php esc_html_e('Gratis', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
@@ -66,13 +82,16 @@ if (!defined('ABSPATH')) {
             </div>
             <div class="aw-wizard-license-action">
                 <button type="button" class="aw-button aw-button-outline aw-select-license" data-license-type="free">
-                    <?php esc_html_e('Mulai Gratis', 'agenwebsite-shipping'); ?>
+                    <?php echo $is_current_free ? $current_label : esc_html__('Mulai Gratis', 'agenwebsite-shipping'); ?>
                 </button>
             </div>
         </div>
 
         <!-- LITE -->
-        <div class="aw-wizard-license-card">
+        <div class="aw-wizard-license-card<?php echo $is_current_lite ? ' current' : ''; ?>">
+            <?php if ($is_current_lite) : ?>
+                <div class="aw-wizard-license-badge aw-wizard-current-badge"><?php echo $current_label; ?></div>
+            <?php endif; ?>
             <div class="aw-wizard-license-header">
                 <h3><?php esc_html_e('Lite', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
@@ -119,14 +138,16 @@ if (!defined('ABSPATH')) {
             </div>
             <div class="aw-wizard-license-action">
                 <button type="button" class="aw-button aw-button-secondary aw-select-license" data-license-type="paid">
-                    <?php esc_html_e('Pilih Paket Lite', 'agenwebsite-shipping'); ?>
+                    <?php echo $is_current_lite ? $current_label : esc_html__('Pilih Paket Lite', 'agenwebsite-shipping'); ?>
                 </button>
             </div>
         </div>
 
         <!-- PRO (recommended) -->
-        <div class="aw-wizard-license-card featured">
-            <div class="aw-wizard-license-badge"><?php esc_html_e('BEST VALUE', 'agenwebsite-shipping'); ?></div>
+        <div class="aw-wizard-license-card featured<?php echo ($is_current_pro || $is_current_trial) ? ' current' : ''; ?>">
+            <div class="aw-wizard-license-badge">
+                <?php echo ($is_current_pro || $is_current_trial) ? $current_label : esc_html__('BEST VALUE', 'agenwebsite-shipping'); ?>
+            </div>
             <div class="aw-wizard-license-header">
                 <h3><?php esc_html_e('PRO', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
@@ -173,12 +194,12 @@ if (!defined('ABSPATH')) {
             </div>
             <div class="aw-wizard-license-action">
                 <button type="button" class="aw-button aw-button-primary aw-select-license" data-license-type="paid">
-                    <?php esc_html_e('Pilih Paket PRO', 'agenwebsite-shipping'); ?>
+                    <?php echo $is_current_pro ? $current_label : esc_html__('Pilih Paket PRO', 'agenwebsite-shipping'); ?>
                 </button>
                 <div class="aw-wizard-trial-link">
                     <span><?php esc_html_e('atau', 'agenwebsite-shipping'); ?></span>
                     <button type="button" class="aw-button aw-button-trial aw-select-license" data-license-type="trial">
-                        <?php esc_html_e('Coba PRO Gratis 14 Hari', 'agenwebsite-shipping'); ?>
+                        <?php echo $is_current_trial ? $current_label : esc_html__('Coba PRO Gratis 14 Hari', 'agenwebsite-shipping'); ?>
                     </button>
                     <span class="aw-trial-note"><?php esc_html_e('Tanpa kartu kredit', 'agenwebsite-shipping'); ?></span>
                 </div>
@@ -289,6 +310,7 @@ if (!defined('ABSPATH')) {
                                id="existing_license_key"
                                name="existing_license_key"
                                class="regular-text"
+                               value="<?php echo esc_attr($existing_license_code); ?>"
                                placeholder="<?php esc_attr_e('Masukkan kode lisensi Anda', 'agenwebsite-shipping'); ?>"
                                autocomplete="off">
                         <button type="button" id="activate-existing-license" class="aw-button aw-button-primary aw-btn aw-btn-primary">

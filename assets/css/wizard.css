@@ -228,6 +228,19 @@ body.aw-setup * {
     transform: scale(1.05);
 }
 
+.aw-wizard-license-card.current {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+}
+
+.aw-wizard-license-card.current.featured {
+    border-color: #16a34a;
+}
+
+.aw-wizard-current-badge {
+    background: #16a34a;
+}
+
 .aw-wizard-license-badge {
     position: absolute;
     top: -12px;

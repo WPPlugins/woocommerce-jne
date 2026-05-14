@@ -1,3 +1,15 @@
+## Version 9.2.16
+- FIX - Harga item di fulfillment kini menggunakan harga aktual dari order (setelah diskon/kupon), bukan harga produk asli
+- Validasi provinsi dihapus dari subsidi ongkir dan custom tariff — kini hanya butuh nama dan nilai
+- Field nomor telepon billing dan shipping kini wajib diisi di checkout
+- Timeout API ditingkatkan ke 300 detik untuk mendukung proses yang lebih lama
+
+## Version 9.2.15
+- Fitur COD fee kini otomatis mengaktifkan gateway COD di WooCommerce saat disimpan, dengan indikator status COD di halaman pengaturan
+- COD otomatis disembunyikan saat pelanggan memilih kurir instan (GoSend) — hanya tampil untuk kurir domestik dan internasional
+- Wizard setup kini menandai paket lisensi yang sedang aktif dan pre-fill pengaturan sebelumnya (origin, kurir, lisensi) saat dijalankan ulang
+- Default filter provinsi diubah ke nonaktif untuk pengguna gratis
+
 ## Version 9.2.14
 - Asuransi pengiriman kini hanya tampil di checkout saat metode pengiriman AgenWebsite dipilih — otomatis tersembunyi jika kurir lain digunakan
 - Tambah tombol "Switch ke Checkout Klasik" pada notifikasi WooCommerce Blocks, dengan opsi toggle di tab Diagnostik untuk paksa menggunakan checkout legacy

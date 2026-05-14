@@ -36,6 +36,9 @@ if (!class_exists('AWShipping_WooFrontend')) :
             // Apply COD fee when COD payment method is selected
             add_action('woocommerce_cart_calculate_fees', array(&$this, 'apply_cod_fee'), 20);
 
+            // Filter COD gateway visibility based on selected courier type
+            add_filter('woocommerce_available_payment_gateways', array(&$this, 'filter_cod_gateway_by_courier'));
+
             // Clear session on order completion
             add_action('woocommerce_thankyou', array(&$this, 'clear_shipping_subsidy_session'));
             add_action('woocommerce_order_status_completed', array(&$this, 'clear_shipping_subsidy_session'));
@@ -95,6 +98,14 @@ if (!class_exists('AWShipping_WooFrontend')) :
                     'placeholder' => $city_placeholder
                 );
             }
+
+            if (isset($fields['billing']['billing_phone'])) {
+                $fields['billing']['billing_phone']['required'] = true;
+            }
+            if (isset($fields['shipping']['shipping_phone'])) {
+                $fields['shipping']['shipping_phone']['required'] = true;
+            }
+
             return $fields;
         }
 
@@ -376,6 +387,60 @@ if (!class_exists('AWShipping_WooFrontend')) :
                     error_log('AgenWebsite COD Fee Error: ' . $e->getMessage());
                 }
             }
+        }
+
+        /**
+         * Filter COD payment gateway based on selected shipping courier type.
+         * COD is only available for domestic and international couriers, not instant (e.g., GoSend).
+         */
+        public function filter_cod_gateway_by_courier($available_gateways)
+        {
+            if (is_admin() && !wp_doing_ajax()) {
+                return $available_gateways;
+            }
+
+            if (!isset($available_gateways['cod'])) {
+                return $available_gateways;
+            }
+
+            $options = aw_shipping_options();
+            $cod_fee = $options['cod_fee'] ?? [];
+            if (empty($cod_fee) || ($cod_fee['enabled'] ?? 'no') !== 'yes') {
+                return $available_gateways;
+            }
+
+            if (!WC() || !WC()->session) {
+                return $available_gateways;
+            }
+
+            $chosen_methods = WC()->session->get('chosen_shipping_methods');
+            if (empty($chosen_methods) || !is_array($chosen_methods)) {
+                unset($available_gateways['cod']);
+                return $available_gateways;
+            }
+
+            $chosen_method = $chosen_methods[0] ?? '';
+
+            if (strpos($chosen_method, 'agenwebsite_shipping') === false) {
+                unset($available_gateways['cod']);
+                return $available_gateways;
+            }
+
+            $courier_id = $this->get_selected_courier_from_shipping();
+            if (empty($courier_id)) {
+                unset($available_gateways['cod']);
+                return $available_gateways;
+            }
+
+            $instant_couriers = aw_shipping_data('courier-instant');
+            $instant_courier_ids = is_array($instant_couriers) ? array_column($instant_couriers, 'id') : [];
+
+            if (in_array($courier_id, $instant_courier_ids, true)) {
+                unset($available_gateways['cod']);
+                return $available_gateways;
+            }
+
+            return $available_gateways;
         }
 
         /**

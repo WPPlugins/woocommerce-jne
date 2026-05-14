@@ -399,8 +399,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     $items[] = array(
                         'sku' => $product->get_sku() ?: 'ITEM-' . $product->get_id(),
                         'name' => $product->get_name(),
-                        'price' => wc_price($product->get_price()),
-                        'price_raw' => $product->get_price(),
+                        'price' => wc_price($qty > 0 ? $item->get_total() / $qty : 0),
+                        'price_raw' => $qty > 0 ? $item->get_total() / $qty : 0,
                         'quantity' => (int) $qty,
                         'weight' => round($weight, 2),
                         'length' => (float) ($product->get_length() ?: 10),
@@ -690,7 +690,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     $items[] = array(
                         'sku' => (string) ($product->get_sku() ?: 'ITEM-' . $product->get_id()),
                         'name' => (string) $product->get_name(),
-                        'price' => (float) $product->get_price(),
+                        'price' => (float) ($qty > 0 ? $item->get_total() / $qty : 0),
                         'quantity' => (int) $qty,
                         'weight' => (float) round($weight, 2),
                         'length' => (float) ($product->get_length() ?: 10),

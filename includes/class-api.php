@@ -30,7 +30,7 @@ if (!class_exists('AWShipping_Api')):
             $this->product_version = defined('AW_SHIPPING_VERSION') ? AW_SHIPPING_VERSION : '1.0.0';
             $this->license_code = aw_shipping_license();
             $this->url = AW_SHIPPING_API_URL;
-            $this->timeout = apply_filters('woocommerce_agenwebsite_api_timeout', 20);
+            $this->timeout = apply_filters('woocommerce_agenwebsite_api_timeout', 300);
             
             // Get version information
             $this->wordpress_version = get_bloginfo('version');

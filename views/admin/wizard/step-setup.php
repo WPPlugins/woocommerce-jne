@@ -36,24 +36,13 @@ if ($has_valid_license && isset($existing_license['type']) && in_array($existing
     $is_free_license = true;
 }
 
-// Try to get default values from WooCommerce
-// Set defaults
+// Set defaults from saved settings — pre-fill so re-running the wizard
+// after deactivation doesn't lose existing configuration
 $origin = $current_options['origin'] ?? 'jakarta';
 $zipcode = $current_options['zipcode'] ?? '10110';
 $default_weight = $current_options['default_weight'] ?? 1;
-
-// For wizard, start with no courier selections to force user choice
-// Only use saved selections if returning to edit
-$is_wizard_mode = isset($_GET['page']) && $_GET['page'] === 'aw-setup';
-$wizard_completed = get_option('aw_shipping_wizard_completed', false);
-
-if ($is_wizard_mode && !$wizard_completed) {
-    // First time wizard - no default selections
-    $selected_couriers = array();
-} else {
-    // Editing or returning to wizard - use saved selections
-    $selected_couriers = $current_options['courier'] ?? array();
-}
+$existing_license_code = $current_options['license'] ?? '';
+$selected_couriers = $current_options['courier'] ?? array();
 ?>
 
 <div class="aw-wizard-step aw-wizard-setup">
@@ -185,10 +174,11 @@ if ($is_wizard_mode && !$wizard_completed) {
                     <?php esc_html_e('Kode Lisensi', 'agenwebsite-shipping'); ?>
                     <span class="required">*</span>
                 </label>
-                <input type="text" 
-                       id="license_key" 
-                       name="license_key" 
-                       class="regular-text<?php echo $license_error ? ' error' : ''; ?>" 
+                <input type="text"
+                       id="license_key"
+                       name="license_key"
+                       class="regular-text<?php echo $license_error ? ' error' : ''; ?>"
+                       value="<?php echo esc_attr($existing_license_code); ?>"
                        placeholder="<?php esc_attr_e('Masukkan kode lisensi Anda', 'agenwebsite-shipping'); ?>"
                        autocomplete="off"
                        <?php echo !$has_valid_license ? 'required' : ''; ?>>

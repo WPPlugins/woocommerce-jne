@@ -233,7 +233,7 @@ if (!class_exists('AWShipping_Settings')) :
                             // Force flat display mode for free users (lite can change display mode)
                             $post_options['display_mode'] = 'flat';
                             // Keep other checkout settings at their defaults for free users
-                            $post_options['enable_province_filter'] = 'yes';
+                            $post_options['enable_province_filter'] = 'no';
                             $post_options['enable_city_popup'] = 'yes';
                             $post_options['city_popup_search_position'] = 'top';
                             $post_options['enable_total_weight'] = 'yes';
@@ -242,6 +242,22 @@ if (!class_exists('AWShipping_Settings')) :
                         $current_options = aw_shipping_options();
                         $post_options = array_merge($current_options, $post_options);
                         update_option($this->opt_setting_key, $post_options);
+
+                        // Auto-enable WooCommerce COD gateway when COD fee is enabled
+                        $cod_fee_settings = $post_options['cod_fee'] ?? [];
+                        if (isset($cod_fee_settings['enabled']) && $cod_fee_settings['enabled'] === 'yes') {
+                            $cod_gateway = get_option('woocommerce_cod_settings', []);
+                            if (($cod_gateway['enabled'] ?? 'no') !== 'yes') {
+                                $cod_gateway['enabled'] = 'yes';
+                                if (empty($cod_gateway['title'])) {
+                                    $cod_gateway['title'] = 'Cash on Delivery (COD)';
+                                }
+                                if (!isset($cod_gateway['description'])) {
+                                    $cod_gateway['description'] = 'Bayar saat barang diterima.';
+                                }
+                                update_option('woocommerce_cod_settings', $cod_gateway);
+                            }
+                        }
 
                         $success_update = true;
                         $success_message = 'Pengaturan berhasil disimpan.';

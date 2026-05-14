@@ -212,7 +212,7 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
             global $wpdb;
             
             // Validate required fields
-            if (empty($data['name']) || empty($data['province']) || empty($data['max_discount'])) {
+            if (empty($data['name']) || empty($data['max_discount'])) {
                 return false;
             }
             

@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.14
+Stable tag: 9.2.16
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -190,6 +190,12 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 13. Cetak packing slip label pengiriman thermal
 
 == Changelog ==
+
+= 9.2.16 =
+Harga item di fulfillment kini menggunakan harga aktual dari order (setelah diskon/kupon). Validasi provinsi dihapus dari subsidi ongkir dan custom tariff. Field nomor telepon billing dan shipping kini wajib diisi di checkout. Timeout API ditingkatkan ke 300 detik.
+
+= 9.2.15 =
+Fitur COD fee kini otomatis mengaktifkan gateway COD di WooCommerce. COD disembunyikan untuk kurir instan (GoSend). Wizard setup menandai paket lisensi aktif dan pre-fill pengaturan sebelumnya saat dijalankan ulang.
 
 = 9.2.14 =
 Asuransi pengiriman kini hanya tampil saat metode AgenWebsite dipilih. Tambah tombol "Switch ke Checkout Klasik" pada notifikasi WooCommerce Blocks dengan toggle di Diagnostik. Perbaikan label asuransi, tracking, dan subsidi di frontend. Perbaikan kurir instan agar provinsi diset sebelum kota. Perbaikan penyimpanan checkbox pengaturan.

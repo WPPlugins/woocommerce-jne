@@ -31,6 +31,17 @@ if (!is_array($couriers)) {
 }
 ?>
 
+<?php
+$wc_cod_settings = get_option('woocommerce_cod_settings', []);
+$wc_cod_enabled = ($wc_cod_settings['enabled'] ?? 'no') === 'yes';
+?>
+
+<?php if (!$disabled_section && $enabled === 'yes' && !$wc_cod_enabled) : ?>
+    <div class="notice notice-info" style="margin: 10px 0;">
+        <p><strong>Info:</strong> Menyimpan pengaturan ini akan otomatis mengaktifkan metode pembayaran "Cash on Delivery" di WooCommerce. COD hanya akan ditampilkan saat pelanggan memilih kurir domestik atau internasional dari AgenWebsite Shipping.</p>
+    </div>
+<?php endif; ?>
+
 <?php if ($disabled_section) : ?>
     <div class="aw-upgrade-banner">
         <div class="aw-upgrade-content">
@@ -92,6 +103,14 @@ if (!is_array($couriers)) {
                         <span class="description">Aktifkan biaya tambahan untuk pembayaran COD.</span>
                     </label>
                     <p class="field-description">Ketika diaktifkan, pelanggan yang memilih metode pembayaran COD akan dikenakan biaya tambahan sesuai konfigurasi di bawah.</p>
+                    <p class="field-description" style="margin-top: 8px;">
+                        <?php if ($wc_cod_enabled) : ?>
+                            <span style="color: #46b450;"><span class="dashicons dashicons-yes-alt" style="font-size: 14px; width: 14px; height: 14px; vertical-align: middle;"></span> WooCommerce COD aktif</span> —
+                        <?php else : ?>
+                            <span style="color: #d63638;"><span class="dashicons dashicons-warning" style="font-size: 14px; width: 14px; height: 14px; vertical-align: middle;"></span> WooCommerce COD belum aktif</span> —
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(admin_url('admin.php?page=wc-settings&tab=checkout&path=%2Foffline%2Fcod&from=WCADMIN_PAYMENT_SETTINGS')); ?>" target="_blank">Kelola pengaturan COD WooCommerce <span class="dashicons dashicons-external" style="font-size: 14px; width: 14px; height: 14px; vertical-align: middle;"></span></a>
+                    </p>
                 </td>
             </tr>
 

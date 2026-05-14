@@ -215,7 +215,7 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
             global $wpdb;
             
             // Validate required fields
-            if (empty($data['name']) || empty($data['province']) || empty($data['shipping_cost'])) {
+            if (empty($data['name']) || empty($data['shipping_cost'])) {
                 return false;
             }
             
