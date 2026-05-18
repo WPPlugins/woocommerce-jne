@@ -86,6 +86,12 @@ if (!class_exists('AWShipping_Tracking')) :
                 return $post_id;
             }
 
+            // AWB from fulfillment system is read-only — don't overwrite
+            $is_fulfillment = !empty($order->get_meta('_aw_fulfillment_reference_id', true));
+            if ($is_fulfillment) {
+                return $post_id;
+            }
+
             // Save tracking number using HPOS-compatible methods
             $input = sanitize_text_field($_POST['agenwebsite_awb_number']);
             $order->update_meta_data($this->tracking_meta, $input);
@@ -93,7 +99,21 @@ if (!class_exists('AWShipping_Tracking')) :
             // Save tracking courier using HPOS-compatible methods
             $inputTrackingCourier = sanitize_text_field($_POST['tracking_courier_name']);
             $order->update_meta_data($this->tracking_courier_meta, $inputTrackingCourier);
-            
+
+            // Sync to fulfillment meta so the Resi column and Packing Slip work
+            if (!empty($input)) {
+                $order->update_meta_data('_aw_fulfillment_tracking_number', $input);
+                $order->update_meta_data('_aw_fulfillment_courier', $inputTrackingCourier);
+                $order->update_meta_data('_aw_fulfillment_status', 'shipped');
+            } else {
+                $order->delete_meta_data('_aw_fulfillment_tracking_number');
+                $order->delete_meta_data('_aw_fulfillment_courier');
+                $current_status = $order->get_meta('_aw_fulfillment_status', true);
+                if (strtolower($current_status) === 'shipped') {
+                    $order->delete_meta_data('_aw_fulfillment_status');
+                }
+            }
+
             // Save the order
             $order->save();
 
@@ -145,6 +165,10 @@ if (!class_exists('AWShipping_Tracking')) :
             // Get tracking number using HPOS-compatible methods
             $value_tracking = $order->get_meta($this->tracking_meta);
 
+            // Disable fields if AWB came from the fulfillment system
+            $is_fulfillment = !empty($order->get_meta('_aw_fulfillment_reference_id', true));
+            $disabled = $is_fulfillment ? ' disabled' : '';
+
             // Start Wrapper
             echo '<div class="agenwebsite-shipping_wrapper">' . "\n";
 
@@ -154,14 +178,14 @@ if (!class_exists('AWShipping_Tracking')) :
             echo '<div class="form-wrap"><div class="form-field">' . "\n";
             // Create meta box content
             echo '<label for="agenwebsite_awb_number">' . esc_html($tracking_label) . '</label>' . "\n";
-            echo '<input type="text" name="agenwebsite_awb_number" id="agenwebsite_awb_number" value="' . esc_attr($value_tracking) . '" placeholder="Masukkan nomor resi" />' . "\n";
+            echo '<input type="text" name="agenwebsite_awb_number" id="agenwebsite_awb_number" value="' . esc_attr($value_tracking) . '" placeholder="Masukkan nomor resi"' . $disabled . ' />' . "\n";
 
             echo '</div></div>' . "\n";
 
             echo '<div class="form-wrap"><div class="form-field">' . "\n";
             // Create meta box content
             echo '<label for="tracking_courier_name">Kurir</label>' . "\n";
-            echo '<select name="tracking_courier_name" id="tracking_courier_name" style="width: 100%">';
+            echo '<select name="tracking_courier_name" id="tracking_courier_name" style="width: 100%"' . $disabled . '>';
             foreach ($master_courier as $courier) {
                 if (!in_array($courier['id'], $list_courier)) continue;
                 echo '<option value="' . $courier['id'] . '" ' . selected($courier['id'], $selected_courier, true) . '>' . $courier['title'] . '</option>';
@@ -171,9 +195,66 @@ if (!class_exists('AWShipping_Tracking')) :
 
             echo '</div></div>' . "\n";
 
+            if (!empty($value_tracking)) {
+                $track_nonce = wp_create_nonce('aw_shipping_nonce');
+                echo '<div class="form-wrap" style="margin-top: 8px;">';
+                echo '<button type="button" class="button button-primary" id="aw-metabox-track-btn" data-order-id="' . esc_attr($order->get_id()) . '" data-nonce="' . esc_attr($track_nonce) . '" style="width: 100%;">';
+                echo '<span class="dashicons dashicons-search" style="vertical-align: middle; margin-top: -2px;"></span> ' . esc_html__('Track', 'agenwebsite-shipping');
+                echo '</button>';
+                echo '</div>' . "\n";
+            }
+
             do_action('woocommerce_agenwebsite_tracking_meta_box');
             // End Wrapper
             echo '</div>' . "\n";
+
+            if (!empty($value_tracking)) {
+                include aw_shipping_plugin_path() . '/views/modals/tracking-modal.php';
+                ?>
+                <script>
+                jQuery(function($) {
+                    $('#aw-metabox-track-btn').on('click', function(e) {
+                        e.preventDefault();
+                        var $modal = $('#aw-tracking-modal');
+                        var $body = $('#aw-tracking-modal-body');
+                        var orderId = $(this).data('order-id');
+                        var nonce = $(this).data('nonce');
+
+                        $body.html('<div style="text-align:center;padding:40px 0;"><span class="spinner is-active" style="float:none;"></span><p>Memuat data tracking...</p></div>');
+                        $modal.show();
+
+                        $.ajax({
+                            url: '<?php echo esc_url(admin_url('admin-ajax.php')); ?>',
+                            type: 'POST',
+                            data: {
+                                action: 'agenwebsite_shipping_tracking',
+                                order_id: orderId,
+                                nonce: nonce
+                            },
+                            success: function(response) {
+                                if (response.status === 'success') {
+                                    $body.html(response.message);
+                                } else {
+                                    $body.html('<div class="error-tracking">' + (response.message || 'Gagal mengambil data tracking.') + '</div>');
+                                }
+                            },
+                            error: function() {
+                                $body.html('<div class="error-tracking">Gagal menghubungi server. Silakan coba lagi.</div>');
+                            }
+                        });
+                    });
+
+                    $(document).on('click', '#aw-tracking-modal [data-dismiss="modal"], #aw-tracking-modal .aw-modal-overlay', function() {
+                        $('#aw-tracking-modal').hide();
+                    });
+
+                    $(document).on('keydown', function(e) {
+                        if (e.key === 'Escape') $('#aw-tracking-modal:visible').hide();
+                    });
+                });
+                </script>
+                <?php
+            }
         }
 
         public function register_shipped_order_status()
@@ -217,8 +298,8 @@ if (!class_exists('AWShipping_Tracking')) :
         public function enqueue_scripts()
         {
             if (is_view_order_page()) {
-                wp_enqueue_style('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-tracking.css', array('select2'), '1.0.0', 'all');
-                wp_enqueue_script('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-tracking.js', array('jquery', 'select2'), '1.0.0', true);
+                wp_enqueue_style('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-tracking.css', array('select2'), AW_SHIPPING_VERSION, 'all');
+                wp_enqueue_script('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-tracking.js', array('jquery', 'select2'), AW_SHIPPING_VERSION, true);
 
                 $localize = [
                     'ajax_url' => admin_url('admin-ajax.php'),

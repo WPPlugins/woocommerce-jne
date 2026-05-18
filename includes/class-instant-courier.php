@@ -187,8 +187,8 @@ if (!class_exists('AWShippingInstantCourier')) :
                 wp_enqueue_style('dashicons');
                 
                 // Enqueue plugin CSS and JS
-                wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet'), '1.0.0', 'all');
-                wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), '1.0.0', true);
+                wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet'), AW_SHIPPING_VERSION, 'all');
+                wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), AW_SHIPPING_VERSION, true);
 
                 $customer_id = WC()->session->get_customer_id();
                 $current_latitude = !empty(WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id)) ? WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id) : '';

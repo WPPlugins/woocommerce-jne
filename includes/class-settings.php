@@ -67,15 +67,15 @@ if (!class_exists('AWShipping_Settings')) :
                 wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css', array(), '6.5.1', 'all');
 
                 wp_enqueue_style('select2');
-                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), '2.1.21', 'all');
-                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), '2.1.21', true);
+                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), AW_SHIPPING_VERSION, 'all');
+                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), AW_SHIPPING_VERSION, true);
 
                 // Enqueue custom Kiriman (Fulfillment) styles
                 // Default to 'general' when no tab specified (matches default tab in submenu_page_callback)
                 $current_tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'general';
                 $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
                 if (in_array($current_tab, $fulfillment_tabs)) {
-                    wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), '2.3.0', 'all');
+                    wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), AW_SHIPPING_VERSION, 'all');
                 }
 
                 // Get license type

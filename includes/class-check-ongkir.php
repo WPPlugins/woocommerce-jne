@@ -78,8 +78,8 @@ if (!class_exists('AWShipping_CheckOngkir')) :
         public function enqueue_scripts()
         {
             if (is_product()) {
-                wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-check-ongkir.css', array('select2'), '1.0.0', 'all');
-                wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-check-ongkir.js', array('jquery', 'select2'), '1.0.0', true);
+                wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-check-ongkir.css', array('select2'), AW_SHIPPING_VERSION, 'all');
+                wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-check-ongkir.js', array('jquery', 'select2'), AW_SHIPPING_VERSION, true);
 
                 $localize = [
                     'ajax_url' => admin_url('admin-ajax.php'),

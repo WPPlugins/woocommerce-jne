@@ -26,6 +26,13 @@
         bindEvents: function() {
             var self = this;
 
+            // Track shipment button
+            $(document).on('click', '.aw-track-shipment', function(e) {
+                e.preventDefault();
+                var orderId = $(this).data('order-id');
+                self.trackShipment(orderId);
+            });
+
             // Create AWB button - check eligibility first
             $(document).on('click', '.aw-create-shipment', function(e) {
                 e.preventDefault();
@@ -1718,6 +1725,45 @@
 
             html += '</div>';
             return html;
+        },
+
+        trackShipment: function(orderId) {
+            var $modal = $('#aw-tracking-modal');
+            var $body = $('#aw-tracking-modal-body');
+
+            $body.html(
+                '<div style="text-align: center; padding: 40px 0;">' +
+                '<span class="spinner is-active" style="float: none;"></span>' +
+                '<p>' + (awFulfillment.i18n.loading || 'Memuat...') + '</p>' +
+                '</div>'
+            );
+            $modal.show();
+
+            $.ajax({
+                url: awFulfillment.ajax_url,
+                type: 'POST',
+                data: {
+                    action: 'agenwebsite_shipping_tracking',
+                    order_id: orderId,
+                    nonce: awFulfillment.wallet_nonce
+                },
+                success: function(response) {
+                    if (response.status === 'success') {
+                        $body.html(response.message);
+                    } else {
+                        $body.html(
+                            '<div class="error-tracking">' +
+                            (response.message || 'Gagal mengambil data tracking.') +
+                            '</div>'
+                        );
+                    }
+                },
+                error: function() {
+                    $body.html(
+                        '<div class="error-tracking">Gagal menghubungi server. Silakan coba lagi.</div>'
+                    );
+                }
+            });
         }
     };
 

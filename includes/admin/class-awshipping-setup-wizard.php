@@ -152,9 +152,9 @@ class AWShipping_Setup_Wizard {
             $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : 'welcome';
         }
         
-        wp_enqueue_style('aw-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array(), '1.0.0');
-        wp_enqueue_style('aw-wizard', aw_shipping_plugin_url() . '/assets/css/wizard.css', array(), '1.0.0');
-        wp_enqueue_script('aw-wizard', aw_shipping_plugin_url() . '/assets/js/wizard.js', array('jquery'), '1.0.0', true);
+        wp_enqueue_style('aw-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array(), AW_SHIPPING_VERSION);
+        wp_enqueue_style('aw-wizard', aw_shipping_plugin_url() . '/assets/css/wizard.css', array(), AW_SHIPPING_VERSION);
+        wp_enqueue_script('aw-wizard', aw_shipping_plugin_url() . '/assets/js/wizard.js', array('jquery'), AW_SHIPPING_VERSION, true);
         
         wp_localize_script('aw-wizard', 'aw_wizard', array(
             'ajax_url' => admin_url('admin-ajax.php'),

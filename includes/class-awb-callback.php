@@ -196,6 +196,11 @@ if (!class_exists('AWShipping_AWB_Callback')):
             // Update order with AWB
             $wc_order->update_meta_data($this->meta_keys['tracking_number'], $airwaybill);
             $wc_order->update_meta_data($this->meta_keys['status'], 'shipped');
+
+            // Set customer-facing tracking meta (used by email class and template)
+            $wc_order->update_meta_data('_woocommerce_agenwebsite_tracking_number', $airwaybill);
+            $wc_order->update_meta_data('_woocommerce_agenwebsite_tracking_courier', $wc_order->get_meta('_aw_fulfillment_courier', true));
+
             $wc_order->save();
 
             // Update WooCommerce order status to 'shipped' if custom status exists
@@ -265,6 +270,8 @@ if (!class_exists('AWShipping_AWB_Callback')):
                 '_aw_fulfillment_payment_url',
                 '_aw_fulfillment_payment_expires_at',
                 '_aw_fulfillment_paid_at',
+                '_woocommerce_agenwebsite_tracking_number',
+                '_woocommerce_agenwebsite_tracking_courier',
             );
 
             foreach ($meta_keys_to_remove as $meta_key) {

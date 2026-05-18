@@ -40,7 +40,10 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
             
             // Reset email sent flag when order status changes
             add_action('woocommerce_order_status_changed', array($this, 'reset_email_sent_flag'), 10, 4);
-            
+
+            // Async email sending via Action Scheduler
+            add_action('aw_shipping_send_shipped_email', array($this, 'async_send_email'));
+
             // Call parent constructor
             parent::__construct();
             
@@ -230,15 +233,48 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
             
             // Only send email if tracking number exists
             if ($tracking_number) {
-                // Trigger the email
-                $result = $this->trigger($order_id, $order);
-                
-                // Mark email as sent to prevent duplicate sending
-                if ($result !== false) {
-                    $order->update_meta_data($this->email_sent_meta, 'yes');
-                    $order->update_meta_data($this->email_sent_date_meta, current_time('mysql'));
-                    $order->save();
+                if (function_exists('as_has_scheduled_action') && as_has_scheduled_action('aw_shipping_send_shipped_email', array('order_id' => $order_id), 'agenwebsite-shipping')) {
+                    return;
                 }
+
+                if (function_exists('as_schedule_single_action')) {
+                    as_schedule_single_action(time(), 'aw_shipping_send_shipped_email', array('order_id' => $order_id), 'agenwebsite-shipping');
+                } else {
+                    $this->do_send_email($order_id, $order);
+                }
+            }
+        }
+
+        /**
+         * Send shipped email asynchronously (called by Action Scheduler)
+         */
+        public function async_send_email($order_id)
+        {
+            if (!$order_id) return;
+
+            $order = wc_get_order($order_id);
+            if (!$order) return;
+
+            $email_already_sent = $order->get_meta($this->email_sent_meta);
+            if ($email_already_sent === 'yes') return;
+
+            $tracking_number = $order->get_meta($this->tracking_meta);
+            if (empty($tracking_number)) return;
+
+            $this->do_send_email($order_id, $order);
+        }
+
+        /**
+         * Perform the actual email send and mark as sent
+         */
+        private function do_send_email($order_id, $order)
+        {
+            $result = $this->trigger($order_id, $order);
+
+            if ($result !== false) {
+                $order->update_meta_data($this->email_sent_meta, 'yes');
+                $order->update_meta_data($this->email_sent_date_meta, current_time('mysql'));
+                $order->save();
             }
         }
         
@@ -263,15 +299,12 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
          */
         public function force_resend($order)
         {
-            // Reset the email sent flag first
             $order->delete_meta_data($this->email_sent_meta);
             $order->delete_meta_data($this->email_sent_date_meta);
             $order->save();
-            
-            // Trigger the email
-            $this->maybe_trigger_email($order->get_id());
-            
-            // Add order note
+
+            $this->do_send_email($order->get_id(), $order);
+
             $order->add_order_note(__('Email pengiriman dengan nomor resi telah dikirim ulang ke pelanggan.', 'agenwebsite-shipping'));
         }
         

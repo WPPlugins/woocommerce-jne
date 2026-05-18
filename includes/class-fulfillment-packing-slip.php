@@ -184,8 +184,8 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             $item_names = array();
             $total_weight = 0;
             foreach ($items as $item) {
-                $item_names[] = $item['name'] ?? '';
                 $qty = $item['quantity'] ?? 1;
+                $item_names[] = ($item['name'] ?? '') . ' x' . $qty;
                 $weight = $item['weight'] ?? 1;
                 $total_weight += $weight * $qty;
             }
@@ -342,10 +342,10 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
                 if ($product) {
                     $weight = $this->to_kg($product->get_weight()) ?: 1;
                     $total_weight += $weight * $qty;
-                    $items[] = $product->get_name();
+                    $items[] = $product->get_name() . ' x' . $qty;
                 } else {
                     $total_weight += 1 * $qty;
-                    $items[] = $item->get_name();
+                    $items[] = $item->get_name() . ' x' . $qty;
                 }
             }
 

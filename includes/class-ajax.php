@@ -213,16 +213,27 @@ if (!class_exists('AWShipping_Ajax')):
                     wp_die();
                 }
 
+                $phone = preg_replace('/\s+/', '', $order->get_billing_phone());
+                $verification = substr($phone, -5);
+
                 $body = [
                     'awb' => $awb,
-                    'courier' => $courier
+                    'courier' => $courier,
+                    'verification' => $verification
                 ];
 
                 $response = $api->remote_post('tracking', [], $body);
 
+                if ($response['status'] !== 'success' || empty($response['result'])) {
+                    $output['status'] = 'error';
+                    $output['message'] = $response['message'] ?? 'Gagal mengambil data tracking. Silakan coba beberapa saat lagi.';
+                    wp_send_json($output);
+                    wp_die();
+                }
+
                 $data = [
                     'message' => $response['message'],
-                    'success' => $response['status'] == 'success' ? true : false,
+                    'success' => true,
                     'result' => $response['result']
                 ];
 

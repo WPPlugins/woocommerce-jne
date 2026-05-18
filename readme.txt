@@ -4,7 +4,7 @@ Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
 Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.16
+Stable tag: 9.2.17
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -190,6 +190,9 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 13. Cetak packing slip label pengiriman thermal
 
 == Changelog ==
+
+= 9.2.17 =
+Fitur lacak resi langsung dari daftar order fulfillment dengan modal tracking. Email pengiriman dikirim async via Action Scheduler. Input resi manual sinkron ke meta fulfillment. Resi fulfillment read-only di metabox. Packing slip menampilkan jumlah item. Tracking API dengan verifikasi telepon dan error handling lebih baik.
 
 = 9.2.16 =
 Harga item di fulfillment kini menggunakan harga aktual dari order (setelah diskon/kupon). Validasi provinsi dihapus dari subsidi ongkir dan custom tariff. Field nomor telepon billing dan shipping kini wajib diisi di checkout. Timeout API ditingkatkan ke 300 detik.

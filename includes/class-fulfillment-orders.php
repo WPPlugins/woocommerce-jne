@@ -234,11 +234,6 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                 ?>
                 <div class="aw-fulfillment-shipped" data-order-id="<?php echo esc_attr($order_id); ?>">
                     <span class="aw-awb"><?php echo esc_html($tracking_number); ?></span>
-                    <?php if ($courier): ?>
-                    <small style="display: block; color: #666; font-size: 11px; text-transform: uppercase;">
-                        <?php echo esc_html($courier); ?>
-                    </small>
-                    <?php endif; ?>
                     <div class="aw-actions" style="margin-top: 5px; display: flex; gap: 5px;">
                         <?php if ($label_url): ?>
                         <a href="<?php echo esc_url($label_url); ?>"
@@ -247,6 +242,11 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                             <?php _e('Label', 'agenwebsite-shipping'); ?>
                         </a>
                         <?php endif; ?>
+                        <button type="button"
+                                class="button button-primary button-small aw-track-shipment"
+                                data-order-id="<?php echo esc_attr($order_id); ?>">
+                            <?php _e('Track', 'agenwebsite-shipping'); ?>
+                        </button>
                         <a href="<?php echo esc_url(AWShipping_Fulfillment_Packing_Slip::get_packing_slip_url($order_id)); ?>"
                            target="_blank"
                            class="button button-small">
@@ -266,11 +266,6 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                     ?>
                     <div class="aw-fulfillment-waiting" data-order-id="<?php echo esc_attr($order_id); ?>">
                         <span class="aw-badge aw-badge-waiting"><?php _e('Menunggu Resi', 'agenwebsite-shipping'); ?></span>
-                        <?php if ($courier): ?>
-                        <small style="display: block; color: #666; font-size: 11px; text-transform: uppercase; margin-top: 3px;">
-                            <?php echo esc_html($courier); ?>
-                        </small>
-                        <?php endif; ?>
                     </div>
                     <?php
                 } else {
@@ -506,7 +501,7 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                 'aw-fulfillment-orders',
                 aw_shipping_plugin_url() . '/assets/css/fulfillment-orders.css',
                 array(),
-                '2.2.0'
+                AW_SHIPPING_VERSION
             );
 
             // Enqueue scripts
@@ -514,7 +509,7 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                 'aw-fulfillment-orders',
                 aw_shipping_plugin_url() . '/assets/js/fulfillment-orders.js',
                 array('jquery'),
-                '2.2.0',
+                AW_SHIPPING_VERSION,
                 true
             );
 
@@ -581,6 +576,7 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
             include aw_shipping_plugin_path() . '/views/modals/insufficient-balance-modal.php';
             include aw_shipping_plugin_path() . '/views/modals/eligibility-modal.php';
             include aw_shipping_plugin_path() . '/views/modals/payment-pending-modal.php';
+            include aw_shipping_plugin_path() . '/views/modals/tracking-modal.php';
         }
 
         /**

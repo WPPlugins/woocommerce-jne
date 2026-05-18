@@ -1,3 +1,13 @@
+## Version 9.2.17
+- Fitur lacak resi langsung dari halaman daftar order fulfillment dengan modal tracking baru
+- Email notifikasi pengiriman kini dikirim secara async via Action Scheduler untuk performa lebih baik
+- Input resi manual kini otomatis sinkron ke meta fulfillment (kolom Resi & Packing Slip langsung terupdate)
+- Resi dari fulfillment system kini read-only di metabox order — tidak bisa ditimpa manual
+- AWB callback kini mengisi meta tracking customer-facing untuk kompatibilitas template email
+- Packing slip menampilkan jumlah item (contoh: "Produk x2") agar lebih informatif
+- Tracking API kini menyertakan verifikasi nomor telepon dan penanganan error yang lebih baik
+- Versi aset CSS/JS kini menggunakan konstanta AW_SHIPPING_VERSION untuk cache busting otomatis
+
 ## Version 9.2.16
 - FIX - Harga item di fulfillment kini menggunakan harga aktual dari order (setelah diskon/kupon), bukan harga produk asli
 - Validasi provinsi dihapus dari subsidi ongkir dan custom tariff — kini hanya butuh nama dan nilai
