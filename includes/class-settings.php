@@ -73,7 +73,7 @@ if (!class_exists('AWShipping_Settings')) :
                 // Enqueue custom Kiriman (Fulfillment) styles
                 // Default to 'general' when no tab specified (matches default tab in submenu_page_callback)
                 $current_tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'general';
-                $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
+                $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper', 'fulfillment_callback'];
                 if (in_array($current_tab, $fulfillment_tabs)) {
                     wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), AW_SHIPPING_VERSION, 'all');
                 }
@@ -473,7 +473,7 @@ if (!class_exists('AWShipping_Settings')) :
                     $main_section = 'settings'; // Default
                     if ($tab == 'diagnostic') {
                         $main_section = 'diagnostic';
-                    } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper') {
+                    } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper' || $tab == 'fulfillment_callback') {
                         $main_section = 'fulfillment';
                     } elseif ($tab == 'cross_sell') {
                         $main_section = 'cross_sell';
@@ -484,7 +484,7 @@ if (!class_exists('AWShipping_Settings')) :
                         $main_section = 'settings';
                     }
                     // Fulfillment sub-tabs
-                    $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper'];
+                    $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper', 'fulfillment_callback'];
                     if (in_array($tab, $fulfillment_tabs)) {
                         $main_section = 'fulfillment';
                     }
@@ -718,6 +718,15 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
+                                    <li class="<?php echo($tab == 'fulfillment_callback' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_callback'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-exchange-alt"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">CALLBACK</span>
+                                                <span class="aw-menu-desc">Pengaturan callback & status</span>
+                                            </div>
+                                        </a>
+                                    </li>
                                 </ul>
                             </div>
 
@@ -732,6 +741,9 @@ if (!class_exists('AWShipping_Settings')) :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-deduction.php';
                                 elseif ($tab === 'fulfillment_logs') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-logs.php';
+                                elseif ($tab === 'fulfillment_callback') :
+                                    $options = $this->get_general_options('callback');
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
                                 endif;
                                 ?>
                             </div>
@@ -1618,6 +1630,66 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'text',
                         'default' => 'DETAIL PESANAN',
                         'description' => 'Header untuk bagian detail pesanan (plain text email).',
+                    ],
+                ];
+            } elseif ($type == 'callback') {
+                $order_statuses = function_exists('wc_get_order_statuses') ? wc_get_order_statuses() : [];
+                $status_options = [];
+                foreach ($order_statuses as $status_key => $status_label) {
+                    $clean_key = str_replace('wc-', '', $status_key);
+                    $status_options[$clean_key] = $status_label;
+                }
+
+                $options = [
+                    'callback_awb_title' => [
+                        'id' => 'callback_awb_title',
+                        'title' => 'Callback Resi (AWB)',
+                        'type' => 'title',
+                        'description' => 'Pengaturan saat resi/AWB diterima dari API.',
+                    ],
+                    'callback_awb_success_status' => [
+                        'id' => 'callback_awb_success_status',
+                        'title' => 'Status Order Setelah Resi Diterima',
+                        'type' => 'select',
+                        'options' => $status_options,
+                        'default' => 'shipped',
+                        'description' => 'Status pesanan yang akan diset setelah resi (AWB) berhasil diterima melalui callback.',
+                    ],
+                    'callback_delivered_title' => [
+                        'id' => 'callback_delivered_title',
+                        'title' => 'Tracking Status - Selesai',
+                        'type' => 'title',
+                        'description' => 'Pengaturan saat tracking menunjukkan paket telah diterima (DELIVERED/COMPLETED).',
+                    ],
+                    'callback_auto_complete_on_delivered' => [
+                        'id' => 'callback_auto_complete_on_delivered',
+                        'title' => 'Auto-Complete Pesanan',
+                        'type' => 'checkbox',
+                        'label' => 'Otomatis ubah status pesanan saat tracking menunjukkan paket diterima',
+                        'default' => 'yes',
+                        'description' => 'Jika diaktifkan, pesanan akan otomatis berubah status saat API mengirimkan callback bahwa paket sudah diterima (DELIVERED/COMPLETED).',
+                    ],
+                    'callback_delivered_order_status' => [
+                        'id' => 'callback_delivered_order_status',
+                        'title' => 'Status Order Setelah Diterima',
+                        'type' => 'select',
+                        'options' => $status_options,
+                        'default' => 'completed',
+                        'description' => 'Status pesanan yang akan diset saat paket sudah diterima.',
+                    ],
+                    'callback_failure_title' => [
+                        'id' => 'callback_failure_title',
+                        'title' => 'Callback Gagal',
+                        'type' => 'title',
+                        'description' => 'Pengaturan saat pembuatan resi gagal.',
+                    ],
+                    'callback_failure_revert_status' => [
+                        'id' => 'callback_failure_revert_status',
+                        'title' => 'Kembalikan Status Order ke',
+                        'type' => 'select',
+                        'options' => array_merge(['' => 'Tidak diubah (tetap di status saat ini)'], $status_options),
+                        'default' => '',
+                        'description' => 'Status pesanan yang akan diset jika pembuatan resi gagal. Kosongkan untuk tidak mengubah status. Meta data fulfillment akan dihapus agar bisa di-retry.',
                     ],
                 ];
             }

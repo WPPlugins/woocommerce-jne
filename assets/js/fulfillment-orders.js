@@ -293,6 +293,9 @@
                     $btn.prop('disabled', false).html(originalText);
 
                     if (response.success && response.data.eligible === true) {
+                        // Store instant eligibility flag for use in rate and shipment requests
+                        window.awInstantEligible = response.data.is_instant_eligible || false;
+
                         // Eligible - proceed to open rate modal
                         self.openRateModal(orderId);
                     } else {
@@ -386,6 +389,7 @@
                 success: function(response) {
                     if (response.success) {
                         self.renderOrderPreview(response.data);
+
                         self.loadShippingRates(orderId);
                     } else {
                         $('#aw-quick-loading').hide();

@@ -21,8 +21,10 @@ if (!class_exists('AWShippingInstantCourier')) :
 
         public function __construct()
         {
-            add_filter('woocommerce_checkout_fields', array($this, 'instant_checkout_fields'));
+            add_filter('woocommerce_billing_fields', array($this, 'add_billing_pinpoint_field'), 10, 2);
+            add_filter('woocommerce_shipping_fields', array($this, 'add_shipping_pinpoint_field'), 10, 2);
             add_action('woocommerce_checkout_update_order_meta', [$this, 'checkout_field_update_order_meta']);
+            add_action('woocommerce_checkout_update_order_meta', [$this, 'save_pinpoint_to_user_meta'], 20);
 
             add_action('woocommerce_checkout_update_order_review', [$this, 'set_persitent_checkout']);
 
@@ -36,38 +38,91 @@ if (!class_exists('AWShippingInstantCourier')) :
             add_filter('woocommerce_form_field_aw_map_pinpoint', array($this, 'render_map_pinpoint_field'), 10, 4);
         }
 
-        public function instant_checkout_fields($fields)
+        private function get_pinpoint_default($type = 'billing')
         {
-            $options = aw_shipping_options();
+            $user_id = get_current_user_id();
+            $saved = '';
 
-            $enable = $options['instant_enable'] ?? 'no';
-            if ($enable == 'yes') {
+            if (is_checkout() && WC()->checkout && WC()->session) {
                 $checkout = WC()->checkout;
                 $customer_id = WC()->session->get_customer_id();
-
-                $customer_lat = (!empty($checkout->get_value('agenwebsite_billing_pinpoint')) ? $checkout->get_value('agenwebsite_billing_pinpoint') : WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id));
-
-                $fields['billing']['agenwebsite_billing_pinpoint'] = array(
-                    'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
-                    'required' => false,
-                    'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
-                    'autocomplete' => 'address-level1',
-                    'priority' => 45,
-                    'placeholder' => 'Click to select location',
-                    'default' => $customer_lat,
-                    'type' => 'aw_map_pinpoint'
-                );
-                $fields['shipping']['agenwebsite_shipping_pinpoint'] = array(
-                    'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
-                    'required' => false,
-                    'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
-                    'autocomplete' => 'address-level1',
-                    'priority' => 45,
-                    'placeholder' => 'Click to select location',
-                    'type' => 'aw_map_pinpoint'
-                );
+                $saved = !empty($checkout->get_value('agenwebsite_' . $type . '_pinpoint'))
+                    ? $checkout->get_value('agenwebsite_' . $type . '_pinpoint')
+                    : WC()->session->get('agenwebsite_' . $type . '_pinpoint_' . $customer_id);
             }
+
+            if (empty($saved) && $user_id) {
+                $saved = get_user_meta($user_id, 'agenwebsite_' . $type . '_pinpoint', true);
+            }
+
+            return $saved;
+        }
+
+        public function add_billing_pinpoint_field($fields, $country = '')
+        {
+            $options = aw_shipping_options();
+            if (($options['instant_enable'] ?? 'no') !== 'yes') {
+                return $fields;
+            }
+
+            $fields['agenwebsite_billing_pinpoint'] = array(
+                'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
+                'required' => false,
+                'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
+                'autocomplete' => 'address-level1',
+                'priority' => 45,
+                'placeholder' => 'Click to select location',
+                'default' => $this->get_pinpoint_default('billing'),
+                'type' => 'aw_map_pinpoint',
+            );
             return $fields;
+        }
+
+        public function add_shipping_pinpoint_field($fields, $country = '')
+        {
+            $options = aw_shipping_options();
+            if (($options['instant_enable'] ?? 'no') !== 'yes') {
+                return $fields;
+            }
+
+            $fields['agenwebsite_shipping_pinpoint'] = array(
+                'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
+                'required' => false,
+                'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
+                'autocomplete' => 'address-level1',
+                'priority' => 45,
+                'placeholder' => 'Click to select location',
+                'default' => $this->get_pinpoint_default('shipping'),
+                'type' => 'aw_map_pinpoint',
+            );
+            return $fields;
+        }
+
+        public function save_pinpoint_to_user_meta($order_id)
+        {
+            $user_id = get_current_user_id();
+            if (!$user_id) return;
+
+            $billing_pinpoint = sanitize_text_field($_POST['agenwebsite_billing_pinpoint'] ?? '');
+            if (empty($billing_pinpoint) && !empty($_POST['post_data'])) {
+                parse_str($_POST['post_data'], $post_data);
+                $billing_pinpoint = sanitize_text_field($post_data['agenwebsite_billing_pinpoint'] ?? '');
+            }
+
+            $shipping_pinpoint = sanitize_text_field($_POST['agenwebsite_shipping_pinpoint'] ?? '');
+            if (empty($shipping_pinpoint) && !empty($_POST['post_data'])) {
+                if (!isset($post_data)) {
+                    parse_str($_POST['post_data'], $post_data);
+                }
+                $shipping_pinpoint = sanitize_text_field($post_data['agenwebsite_shipping_pinpoint'] ?? '');
+            }
+
+            if (!empty($billing_pinpoint)) {
+                update_user_meta($user_id, 'agenwebsite_billing_pinpoint', $billing_pinpoint);
+            }
+            if (!empty($shipping_pinpoint)) {
+                update_user_meta($user_id, 'agenwebsite_shipping_pinpoint', $shipping_pinpoint);
+            }
         }
 
         public function checkout_field_update_order_meta($order_id)
@@ -175,44 +230,50 @@ if (!class_exists('AWShippingInstantCourier')) :
 
         function enqueue_scripts()
         {
-            if (is_checkout()) {
-                $options = aw_shipping_options();
-                if (($options['instant_enable'] ?? 'no') != 'yes') return;
+            $is_applicable = is_checkout() || (function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page());
+            if (!$is_applicable) return;
 
-                // Enqueue Leaflet CSS and JS
-                wp_enqueue_style('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', array(), '1.9.4', 'all');
-                wp_enqueue_script('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', array(), '1.9.4', true);
-                
-                // Enqueue dashicons for frontend
-                wp_enqueue_style('dashicons');
-                
-                // Enqueue plugin CSS and JS
-                wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet'), AW_SHIPPING_VERSION, 'all');
-                wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), AW_SHIPPING_VERSION, true);
+            $options = aw_shipping_options();
+            if (($options['instant_enable'] ?? 'no') != 'yes') return;
 
+            wp_enqueue_style('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', array(), '1.9.4', 'all');
+            wp_enqueue_script('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', array(), '1.9.4', true);
+            wp_enqueue_style('dashicons');
+            wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet'), AW_SHIPPING_VERSION, 'all');
+            wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), AW_SHIPPING_VERSION, true);
+
+            $current_latitude = '';
+            if (function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page()) {
+                $user_id = get_current_user_id();
+                if ($user_id) {
+                    $current_latitude = get_user_meta($user_id, 'agenwebsite_billing_pinpoint', true);
+                }
+            } elseif (WC()->session) {
                 $customer_id = WC()->session->get_customer_id();
                 $current_latitude = !empty(WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id)) ? WC()->session->get('agenwebsite_billing_pinpoint_' . $customer_id) : '';
-                $data = explode(',', $current_latitude);
-
-                $default_latitude = !empty($data[0]) ? $data[0] : '-6.1753917';
-                $default_longitude = !empty($data[1]) ? $data[1] : '106.8271533';
-
-                $instant_localize = [
-                    'default_latitude' => $default_latitude,
-                    'default_longitude' => $default_longitude,
-                    'marker_image_url' => aw_shipping_plugin_url() . '/assets/images/marker.png',
-                    // Add UI customization settings
-                    'primary_color' => $options['instant_primary_color'] ?? '#ff7f00',
-                    'button_style' => $options['instant_button_style'] ?? 'rounded',
-                    'modal_size' => $options['pinpoint_modal_size'] ?? 'medium',
-                    'map_height' => $options['pinpoint_map_height'] ?? '400',
-                    'enable_animations' => $options['instant_enable_animations'] ?? 'yes',
-                ];
-                wp_localize_script('aw-shipping-instant', 'aw_shipping_instant', $instant_localize);
-
-                // No longer need Google Maps API
-                // Open source maps (Leaflet) are loaded above
+                if (empty($current_latitude)) {
+                    $user_id = get_current_user_id();
+                    if ($user_id) {
+                        $current_latitude = get_user_meta($user_id, 'agenwebsite_billing_pinpoint', true);
+                    }
+                }
             }
+            $data = explode(',', $current_latitude);
+
+            $default_latitude = !empty($data[0]) ? $data[0] : '-6.1753917';
+            $default_longitude = !empty($data[1]) ? $data[1] : '106.8271533';
+
+            $instant_localize = [
+                'default_latitude' => $default_latitude,
+                'default_longitude' => $default_longitude,
+                'marker_image_url' => aw_shipping_plugin_url() . '/assets/images/marker.png',
+                'primary_color' => $options['instant_primary_color'] ?? '#ff7f00',
+                'button_style' => $options['instant_button_style'] ?? 'rounded',
+                'modal_size' => $options['pinpoint_modal_size'] ?? 'medium',
+                'map_height' => $options['pinpoint_map_height'] ?? '400',
+                'enable_animations' => $options['instant_enable_animations'] ?? 'yes',
+            ];
+            wp_localize_script('aw-shipping-instant', 'aw_shipping_instant', $instant_localize);
         }
 
         /**
@@ -364,23 +425,24 @@ if (!class_exists('AWShippingInstantCourier')) :
 
         public function head_maps()
         {
-            if (is_checkout()) {
-                $options = aw_shipping_options();
-                if (($options['instant_enable'] ?? 'no') != 'yes') return;
-                
-                echo '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>';
-                
-                // Add dynamic styles
-                $dynamic_styles = $this->generate_dynamic_styles();
-                if (!empty($dynamic_styles)) {
-                    echo '<style type="text/css" id="aw-instant-courier-dynamic-styles">' . $dynamic_styles . '</style>';
-                }
+            $is_applicable = is_checkout() || (function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page());
+            if (!$is_applicable) return;
+
+            $options = aw_shipping_options();
+            if (($options['instant_enable'] ?? 'no') != 'yes') return;
+
+            echo '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>';
+
+            $dynamic_styles = $this->generate_dynamic_styles();
+            if (!empty($dynamic_styles)) {
+                echo '<style type="text/css" id="aw-instant-courier-dynamic-styles">' . $dynamic_styles . '</style>';
             }
         }
 
         public function footer_maps()
         {
-            if (is_checkout()) {
+            $is_applicable = is_checkout() || (function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page());
+            if ($is_applicable) {
                 $options = aw_shipping_options();
                 if (($options['instant_enable'] ?? 'no') != 'yes') return;
 

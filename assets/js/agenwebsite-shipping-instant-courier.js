@@ -775,9 +775,10 @@
          * Add user location button to map
          */
         addLocationButton: function () {
+            if (window.innerWidth > 768) return;
+
             const self = this;
 
-            // Create custom control
             const LocationControl = L.Control.extend({
                 options: {
                     position: 'bottomright'
@@ -796,7 +797,7 @@
                     container.style.borderRadius = '2px';
                     container.style.boxShadow = '0 1px 4px rgba(0,0,0,0.3)';
 
-                    container.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m11-11h-6m-6 0H1"></path></svg>';
+                    container.innerHTML = '<svg width="24" height="24" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10 11.5C11.933 11.5 13.5 9.933 13.5 8C13.5 6.067 11.933 4.5 10 4.5C8.067 4.5 6.5 6.067 6.5 8C6.5 9.933 8.067 11.5 10 11.5ZM10 6.5C10.8284 6.5 11.5 7.17157 11.5 8C11.5 8.82843 10.8284 9.5 10 9.5C9.17157 9.5 8.5 8.82843 8.5 8C8.5 7.17157 9.17157 6.5 10 6.5Z" fill="#000000"/><path fill-rule="evenodd" clip-rule="evenodd" d="M2.5 8.12313C2.5 12.3656 6.88183 19.5 10 19.5C13.1182 19.5 17.5 12.3656 17.5 8.12313C17.5 3.91715 14.1464 0.5 10 0.5C5.85362 0.5 2.5 3.91715 2.5 8.12313ZM15.5 8.12313C15.5 11.4027 11.7551 17.5 10 17.5C8.24487 17.5 4.5 11.4027 4.5 8.12313C4.5 5.0134 6.96668 2.5 10 2.5C13.0333 2.5 15.5 5.0134 15.5 8.12313Z" fill="#000000"/></svg>';
 
                     container.onclick = function () {
                         self.getCurrentLocation();
@@ -1017,8 +1018,10 @@
                 // Show the address field
                 $('#woocommerce_instant_courier_from_address_field').removeClass('display-none').addClass('aw-slide-up');
 
-                // Trigger WooCommerce checkout update
-                $('body').trigger('update_checkout');
+                // Trigger WooCommerce checkout update (skip on My Account)
+                if (typeof aw_shipping !== 'undefined' && aw_shipping.page_context !== 'my_account') {
+                    $('body').trigger('update_checkout');
+                }
             }, 800);
         },
 

@@ -20,7 +20,9 @@ if (!class_exists('AWShipping_WooFrontend')) :
             add_action('woocommerce_shipping_init', array(&$this, 'shipping_method'));
             add_filter('woocommerce_shipping_methods', array(&$this, 'add_agenwebsite_shipping_method'));
 
-            add_filter('woocommerce_checkout_fields', array($this, 'one_checkout_fields'), 10);
+            add_filter('woocommerce_billing_fields', array($this, 'add_billing_city_field'), 10, 2);
+            add_filter('woocommerce_shipping_fields', array($this, 'add_shipping_city_field'), 10, 2);
+            add_filter('woocommerce_checkout_fields', array($this, 'checkout_phone_required'), 10);
 
             add_action('woocommerce_review_order_before_shipping', array(&$this, 'show_total_weight'));
 
@@ -62,50 +64,70 @@ if (!class_exists('AWShipping_WooFrontend')) :
             return $methods;
         }
 
-        public function one_checkout_fields($fields)
+        private function get_city_field_config($type = 'billing')
         {
             $options = aw_shipping_options();
-
             $enable = $options['enable'] ?? 'no';
-            $enable_province_filter = $options['enable_province_filter'] ?? 'no';
-
-            if ($enable) {
-                // Adjust field labels based on province filter setting
-                if ($enable_province_filter === 'yes') {
-                    // When province filter is enabled, update the city field label
-                    $city_label = $options['lang_city_label'] ?? __('Kota / Kecamatan', 'agenwebsite-shipping');
-                    $city_placeholder = $options['lang_city_placeholder'] ?? 'Klik untuk memilih kota/kecamatan';
-                } else {
-                    // Default label when province filter is disabled
-                    $city_label = $options['lang_city_label_full'] ?? __('Provinsi / Kota / Kecamatan', 'agenwebsite-shipping');
-                    $city_placeholder = $options['lang_city_placeholder_full'] ?? 'Klik untuk memilih provinsi/kota/kecamatan';
-                }
-                
-                $fields['billing']['agenwebsite_billing_city'] = array(
-                    'label' => $city_label,
-                    'required' => false,
-                    'class' => array('form-row-wide', 'address-field'),
-                    'autocomplete' => 'address-level1',
-                    'priority' => 85,
-                    'placeholder' => $city_placeholder
-                );
-                $fields['shipping']['agenwebsite_shipping_city'] = array(
-                    'label' => $city_label,
-                    'required' => false,
-                    'class' => array('form-row-wide', 'address-field'),
-                    'autocomplete' => 'address-level1',
-                    'priority' => 85,
-                    'placeholder' => $city_placeholder
-                );
+            if (!$enable) {
+                return null;
             }
 
+            $enable_province_filter = $options['enable_province_filter'] ?? 'no';
+            if ($enable_province_filter === 'yes') {
+                $city_label = $options['lang_city_label'] ?? __('Kota / Kecamatan', 'agenwebsite-shipping');
+                $city_placeholder = $options['lang_city_placeholder'] ?? 'Klik untuk memilih kota/kecamatan';
+            } else {
+                $city_label = $options['lang_city_label_full'] ?? __('Provinsi / Kota / Kecamatan', 'agenwebsite-shipping');
+                $city_placeholder = $options['lang_city_placeholder_full'] ?? 'Klik untuk memilih provinsi/kota/kecamatan';
+            }
+
+            $field = array(
+                'label' => $city_label,
+                'required' => false,
+                'class' => array('form-row-wide', 'address-field'),
+                'autocomplete' => 'address-level1',
+                'priority' => 85,
+                'placeholder' => $city_placeholder,
+            );
+
+            $user_id = get_current_user_id();
+            if ($user_id && function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page()) {
+                $meta_key = 'agenwebsite_' . $type . '_city';
+                $saved = get_user_meta($user_id, $meta_key, true);
+                if (!empty($saved)) {
+                    $field['default'] = $saved;
+                }
+            }
+
+            return $field;
+        }
+
+        public function add_billing_city_field($fields, $country = '')
+        {
+            $field = $this->get_city_field_config('billing');
+            if ($field) {
+                $fields['agenwebsite_billing_city'] = $field;
+            }
+            return $fields;
+        }
+
+        public function add_shipping_city_field($fields, $country = '')
+        {
+            $field = $this->get_city_field_config('shipping');
+            if ($field) {
+                $fields['agenwebsite_shipping_city'] = $field;
+            }
+            return $fields;
+        }
+
+        public function checkout_phone_required($fields)
+        {
             if (isset($fields['billing']['billing_phone'])) {
                 $fields['billing']['billing_phone']['required'] = true;
             }
             if (isset($fields['shipping']['shipping_phone'])) {
                 $fields['shipping']['shipping_phone']['required'] = true;
             }
-
             return $fields;
         }
 

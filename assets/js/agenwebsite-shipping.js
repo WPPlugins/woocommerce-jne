@@ -311,9 +311,11 @@ jQuery(function ($) {
                 $('button[name="calc_shipping"]').trigger('click');
             }
 
-            // Trigger checkout update for checkout pages
+            // Trigger checkout update for checkout pages (skip on My Account)
             if (this.currentField.includes('billing') || this.currentField.includes('shipping')) {
-                $('body').trigger('update_checkout', { update_shipping_method: true });
+                if (aw_shipping.page_context !== 'my_account') {
+                    $('body').trigger('update_checkout', { update_shipping_method: true });
+                }
             }
 
             this.closePopup();
@@ -817,7 +819,9 @@ jQuery(function ($) {
             $('#agenwebsite_billing_city').val(null).trigger('change');
             $('#billing_city').val('').trigger('change');
             $('#billing_postcode').val('').trigger('change');
-            $('body').trigger('update_checkout', { update_shipping_method: true });
+            if (aw_shipping.page_context !== 'my_account') {
+                $('body').trigger('update_checkout', { update_shipping_method: true });
+            }
         });
 
         $('#shipping_state').on('change', function () {
@@ -825,7 +829,9 @@ jQuery(function ($) {
             $('#agenwebsite_shipping_city').val(null).trigger('change');
             $('#shipping_city').val('').trigger('change');
             $('#shipping_postcode').val('').trigger('change');
-            $('body').trigger('update_checkout', { update_shipping_method: true });
+            if (aw_shipping.page_context !== 'my_account') {
+                $('body').trigger('update_checkout', { update_shipping_method: true });
+            }
         });
     }
 

@@ -54,6 +54,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             add_action('wp_ajax_aw_fulfillment_request_pickup', array($this, 'ajax_request_pickup'));
             add_action('wp_ajax_aw_fulfillment_get_bulk_orders', array($this, 'ajax_get_bulk_orders'));
             add_action('wp_ajax_aw_fulfillment_check_payment_status', array($this, 'ajax_check_payment_status'));
+            add_action('wp_ajax_aw_shipping_mark_order_completed', array($this, 'ajax_mark_order_completed'));
         }
 
         /**
@@ -222,6 +223,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     'reason' => isset($data['reason']) ? $data['reason'] : '',
                     'message' => isset($data['message']) ? $data['message'] : '',
                     'analysis_status' => isset($data['analysis_status']) ? $data['analysis_status'] : null,
+                    'is_instant_eligible' => isset($data['is_instant_eligible']) ? (bool) $data['is_instant_eligible'] : false,
                 ));
             } else {
                 // API error - return as not eligible with error message
@@ -464,6 +466,9 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 }
             }
 
+            // Check coordinate availability for instant shipping
+            $coordinates = $this->get_order_coordinates($order);
+
             // Return order preview data
             wp_send_json_success(array(
                 'order_id' => $order_id,
@@ -476,7 +481,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'items_count' => $items_count,
                 'total_weight' => round($total_weight, 2),
                 'total_value' => $total_value,
-                'customer_shipping' => $customer_shipping
+                'customer_shipping' => $customer_shipping,
+                'has_coordinates' => !empty($coordinates['receiver_latlng']),
             ));
         }
 
@@ -576,7 +582,6 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 return;
             }
 
-            // Build rate request data
             $rate_data = $this->build_rate_request_data($order);
 
             // Call API for rates
@@ -591,6 +596,44 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     'message' => $response['message'],
                 ));
             }
+        }
+
+        /**
+         * Get order coordinates for instant shipping
+         *
+         * Extracts and validates lat/lng from order pinpoint meta
+         * and shipper settings for instant courier rate calculation.
+         *
+         * @param WC_Order $order
+         * @return array Array with 'shipper_latlng' and 'receiver_latlng' keys
+         */
+        private function get_order_coordinates($order)
+        {
+            $billing_pinpoint = $order->get_meta('agenwebsite_billing_pinpoint');
+            $shipping_pinpoint = $order->get_meta('agenwebsite_shipping_pinpoint');
+
+            $receiver_latlng = !empty($shipping_pinpoint) ? $shipping_pinpoint : $billing_pinpoint;
+
+            if (!empty($receiver_latlng) && strpos($receiver_latlng, ',') !== false) {
+                $parts = array_map('trim', explode(',', $receiver_latlng));
+                if (count($parts) !== 2 || !is_numeric($parts[0]) || !is_numeric($parts[1])) {
+                    $receiver_latlng = null;
+                }
+            } else {
+                $receiver_latlng = null;
+            }
+
+            $settings = get_option('aw_shipping_settings', array());
+            $lat = isset($settings['position_latitude']) ? trim($settings['position_latitude']) : '';
+            $lng = isset($settings['position_longitude']) ? trim($settings['position_longitude']) : '';
+            $shipper_latlng = (!empty($lat) && !empty($lng) && is_numeric($lat) && is_numeric($lng))
+                ? $lat . ',' . $lng
+                : null;
+
+            return array(
+                'shipper_latlng' => $shipper_latlng,
+                'receiver_latlng' => $receiver_latlng,
+            );
         }
 
         /**
@@ -726,7 +769,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             // Shipper email
             $shipper_email = !empty($shipper_settings['email']) ? $shipper_settings['email'] : get_option('admin_email');
 
-            return array(
+            $data = array(
                 'integrator' => 'agenwebsite',
                 'environment' => 'production',
                 'order_id' => (string) $order->get_id(),
@@ -755,6 +798,16 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'items' => $items,
                 'credentials' => new \stdClass(), // Empty object as required by API
             );
+
+            $coordinates = $this->get_order_coordinates($order);
+            if (!empty($coordinates['receiver_latlng'])) {
+                $data['receiver']['latlng'] = $coordinates['receiver_latlng'];
+            }
+            if (!empty($coordinates['shipper_latlng'])) {
+                $data['shipper']['latlng'] = $coordinates['shipper_latlng'];
+            }
+
+            return $data;
         }
 
         /**
@@ -1047,7 +1100,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 return;
             }
 
-            // Build shipment data
+            // Check if instant shipping is eligible (flag passed from frontend)
             $shipment_data = $this->build_shipment_data($order, $rate, $shipment_type, $pickup_time, $payment_type);
 
             // Save shipment data to order meta for packing slip
@@ -1320,7 +1373,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             // API expects 'PICKUP' or 'DROP'
             $api_shipment_type = $shipment_type;
 
-            return array(
+            $data = array(
                 'integrator' => 'agenwebsite',
                 'environment' => 'production',
                 'order_id' => (string) $order->get_id(),
@@ -1357,6 +1410,16 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'cod' => false,
                 'notes' => $order->get_customer_note(),
             );
+
+            $coordinates = $this->get_order_coordinates($order);
+            if (!empty($coordinates['receiver_latlng'])) {
+                $data['receiver']['latlng'] = $coordinates['receiver_latlng'];
+            }
+            if (!empty($coordinates['shipper_latlng'])) {
+                $data['shipper']['latlng'] = $coordinates['shipper_latlng'];
+            }
+
+            return $data;
         }
 
         /**
@@ -1634,6 +1697,39 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $order->add_order_note(
                 __('Previous fulfillment shipment expired (payment not completed). Cleared meta for new AWB creation.', 'agenwebsite-shipping')
             );
+        }
+
+        /**
+         * Mark order as completed (admin manual action from tracking meta box)
+         */
+        public function ajax_mark_order_completed()
+        {
+            check_ajax_referer('aw_shipping_nonce', 'nonce');
+
+            if (!current_user_can('edit_shop_orders')) {
+                wp_send_json_error(__('Permission denied', 'agenwebsite-shipping'));
+            }
+
+            $order_id = absint($_POST['order_id']);
+            $order = wc_get_order($order_id);
+
+            if (!$order) {
+                wp_send_json_error(__('Order not found', 'agenwebsite-shipping'));
+            }
+
+            $order->update_meta_data('_aw_fulfillment_status', 'completed');
+            $order->update_meta_data('_aw_fulfillment_tracking_status', 'COMPLETED');
+            $order->save();
+
+            $order->update_status(
+                'completed',
+                __('Marked as completed by admin via AgenWebsite Shipping', 'agenwebsite-shipping')
+            );
+
+            wp_send_json_success(array(
+                'message' => __('Order marked as completed', 'agenwebsite-shipping'),
+                'order_id' => $order_id,
+            ));
         }
     }
 

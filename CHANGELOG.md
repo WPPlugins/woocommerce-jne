@@ -1,3 +1,12 @@
+## Version 9.2.18
+- Dukungan field kota & pinpoint di halaman My Account > Edit Alamat — pelanggan kini bisa update lokasi pengiriman tanpa harus checkout
+- Field pinpoint billing dan shipping kini terpisah dengan penyimpanan ke user meta untuk persistensi antar sesi
+- Tab baru "Callback" di pengaturan Fulfillment untuk konfigurasi status update dan revert status saat AWB gagal
+- AWB callback kini mendukung tipe status_update untuk transisi order ke completed saat resi menunjukkan terkirim
+- Koordinat order (lat/lng) kini diekstrak untuk kalkulasi tarif kurir instan di fulfillment
+- Kontrol centering peta pinpoint kini hanya tampil di perangkat mobile untuk UX yang lebih bersih
+- Perbaikan trigger update_checkout agar tidak dipanggil di halaman My Account
+
 ## Version 9.2.17
 - Fitur lacak resi langsung dari halaman daftar order fulfillment dengan modal tracking baru
 - Email notifikasi pengiriman kini dikirim secara async via Action Scheduler untuk performa lebih baik

@@ -88,6 +88,11 @@ if (!class_exists('AWShipping_AWB_Callback')):
                         'type' => 'number',
                         'sanitize_callback' => 'floatval',
                     ),
+                    'tracking_status' => array(
+                        'required' => false,
+                        'type' => 'string',
+                        'sanitize_callback' => 'sanitize_text_field',
+                    ),
                 ),
             ));
         }
@@ -153,8 +158,11 @@ if (!class_exists('AWShipping_AWB_Callback')):
          */
         public function handle_awb_callback($request)
         {
-            // Check if this is a failure callback
+            // Check callback type by status field
             $status = $request->get_param('status');
+            if ($status === 'status_update') {
+                return $this->handle_status_update_callback($request);
+            }
             if ($status === 'failed') {
                 return $this->handle_failure_callback($request);
             }
@@ -279,7 +287,7 @@ if (!class_exists('AWShipping_AWB_Callback')):
             }
             $wc_order->save();
 
-            // Add order note (do NOT change order status per requirement)
+            // Add order note
             $note = sprintf(
                 /* translators: 1: error message, 2: credited amount formatted as currency */
                 __('Shipment creation failed: %1$s. Payment of %2$s has been credited to your AgenWebsite balance.', 'agenwebsite-shipping'),
@@ -287,6 +295,19 @@ if (!class_exists('AWShipping_AWB_Callback')):
                 wc_price($balance_credited)
             );
             $wc_order->add_order_note($note);
+
+            // Revert order status if configured
+            $settings = aw_shipping_options();
+            $revert_status = $settings['callback_failure_revert_status'] ?? '';
+            if (!empty($revert_status)) {
+                $current_status = $wc_order->get_status();
+                if ($current_status !== $revert_status) {
+                    $wc_order->update_status(
+                        $revert_status,
+                        __('Order status reverted after AWB generation failure', 'agenwebsite-shipping')
+                    );
+                }
+            }
 
             $this->log_callback('Failure callback processed - meta cleared', $request, true);
 
@@ -298,6 +319,73 @@ if (!class_exists('AWShipping_AWB_Callback')):
                 'message' => __('Failure callback processed - order ready for retry', 'agenwebsite-shipping'),
                 'order_id' => $order_id,
                 'wc_order_id' => $wc_order->get_id(),
+            ), 200);
+        }
+
+        /**
+         * Handle status update callback - transition order to completed when tracking shows delivered
+         *
+         * @param WP_REST_Request $request The REST request object
+         * @return WP_REST_Response Response object
+         */
+        private function handle_status_update_callback($request)
+        {
+            $order_id = $request->get_param('order_id');
+            $tracking_status = $request->get_param('tracking_status');
+
+            $this->log_callback('Processing status update callback', $request, null);
+
+            $wc_order = $this->find_order_by_api_id($order_id);
+
+            if (!$wc_order) {
+                $this->log_callback('Order not found for status update: ' . $order_id, $request, false);
+                return new WP_REST_Response(array(
+                    'success' => false,
+                    'message' => __('Order not found', 'agenwebsite-shipping'),
+                    'order_id' => $order_id,
+                ), 404);
+            }
+
+            $settings = aw_shipping_options();
+            $auto_complete = ($settings['callback_auto_complete_on_delivered'] ?? 'yes') === 'yes';
+            $delivered_status = $settings['callback_delivered_order_status'] ?? 'completed';
+
+            // Update fulfillment meta
+            $wc_order->update_meta_data($this->meta_keys['status'], strtolower($tracking_status));
+            $wc_order->update_meta_data('_aw_fulfillment_tracking_status', $tracking_status);
+            $wc_order->save();
+
+            // Transition WC order status if auto-complete is enabled
+            if ($auto_complete && in_array($tracking_status, array('DELIVERED', 'COMPLETED'))) {
+                $current_status = $wc_order->get_status();
+                if (in_array($current_status, array('shipped', 'processing'))) {
+                    $wc_order->update_status(
+                        $delivered_status,
+                        sprintf(
+                            /* translators: %s: tracking status */
+                            __('Order marked as %s via tracking status callback', 'agenwebsite-shipping'),
+                            $tracking_status
+                        )
+                    );
+                }
+            }
+
+            $wc_order->add_order_note(sprintf(
+                /* translators: %s: tracking status */
+                __('Tracking status update received: %s', 'agenwebsite-shipping'),
+                $tracking_status
+            ));
+
+            $this->log_callback('Status update callback processed', $request, true);
+
+            do_action('aw_shipping_status_update_callback_received', $wc_order, $tracking_status, $order_id);
+
+            return new WP_REST_Response(array(
+                'success' => true,
+                'message' => __('Status update processed', 'agenwebsite-shipping'),
+                'order_id' => $order_id,
+                'wc_order_id' => $wc_order->get_id(),
+                'tracking_status' => $tracking_status,
             ), 200);
         }
 
@@ -348,26 +436,25 @@ if (!class_exists('AWShipping_AWB_Callback')):
         }
 
         /**
-         * Update WooCommerce order status to 'shipped' if custom status exists
+         * Update WooCommerce order status after AWB received
          *
-         * Only updates if:
-         * - The 'wc-shipped' status exists in WooCommerce
-         * - The order is currently in 'processing' or 'waiting_awb' status
+         * Uses configurable status from callback settings.
+         * Only updates from 'processing' or 'waiting_awb' status.
          *
          * @param WC_Order $order The WooCommerce order object
          */
         private function update_wc_order_status($order)
         {
-            // Check if custom 'shipped' status exists
-            $order_statuses = wc_get_order_statuses();
+            $settings = aw_shipping_options();
+            $target_status = $settings['callback_awb_success_status'] ?? 'shipped';
 
-            if (isset($order_statuses['wc-shipped'])) {
-                // Allow status change from 'processing' OR 'waiting_awb'
+            $order_statuses = wc_get_order_statuses();
+            if (isset($order_statuses['wc-' . $target_status])) {
                 $current_status = $order->get_status();
                 if (in_array($current_status, array('processing', 'waiting_awb'))) {
                     $order->update_status(
-                        'shipped',
-                        __('AWB received - order shipped', 'agenwebsite-shipping')
+                        $target_status,
+                        __('AWB received - order status updated', 'agenwebsite-shipping')
                     );
                 }
             }

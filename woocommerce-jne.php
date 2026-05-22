@@ -9,7 +9,7 @@
  * Plugin Name:         AgenWebsite Shipping - Plugin Ongkos Kirim Semua Kurir di Indonesia
  * Plugin URI:          https://www.agenwebsite.com/products/agenwebsite-shipping
  * Description:         Plugin untuk WooCommerce dengan penambahan metode shipping di Indonesia.
- * Version:             9.2.17
+ * Version:             9.2.18
  * Author:              AgenWebsite
  * Author URI:          https://www.agenwebsite.com
  * License:             GPL-2.0+
@@ -30,7 +30,7 @@ define('AW_SHIPPING_API_URL', 'https://api-v2.agenwebsite.com/v2');
 /**
  * Plugin version constant - single source of truth for version
  */
-define('AW_SHIPPING_VERSION', '1.0.2');
+define('AW_SHIPPING_VERSION', '1.0.3');
 
 /**
  * Retreive plugin url
@@ -78,10 +78,15 @@ function aw_shipping_settings_links($links)
     return array_merge($plugin_links, $links);
 }
 
+function aw_shipping_is_edit_address_page()
+{
+    return is_account_page() && is_wc_endpoint_url('edit-address');
+}
+
 add_action('wp_enqueue_scripts', 'aw_shipping_enqueue_scripts', 10);
 function aw_shipping_enqueue_scripts()
 {
-    if (is_checkout() || is_cart()) {
+    if (is_checkout() || is_cart() || aw_shipping_is_edit_address_page()) {
         wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array(), AW_SHIPPING_VERSION, 'all');
         wp_enqueue_script('aw-shipping', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping.js', array('jquery'), AW_SHIPPING_VERSION, true);
 
@@ -103,6 +108,7 @@ function aw_shipping_enqueue_scripts()
             'city_popup_search_position' => $options['city_popup_search_position'] ?? 'top',
             'display_mode' => $options['display_mode'] ?? 'grouped',
             'license_type' => $license_type,
+            'page_context' => aw_shipping_is_edit_address_page() ? 'my_account' : (is_checkout() ? 'checkout' : 'cart'),
             'debug' => defined('WP_DEBUG') && WP_DEBUG,
             'i18n' => [
                 // City Popup
