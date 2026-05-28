@@ -199,7 +199,7 @@ if (!class_exists('AWShipping_Tracking')) :
                 $track_nonce = wp_create_nonce('aw_shipping_nonce');
                 echo '<div class="form-wrap" style="margin-top: 8px;">';
                 echo '<button type="button" class="button button-primary" id="aw-metabox-track-btn" data-order-id="' . esc_attr($order->get_id()) . '" data-nonce="' . esc_attr($track_nonce) . '" style="width: 100%;">';
-                echo '<span class="dashicons dashicons-search" style="vertical-align: middle; margin-top: -2px;"></span> ' . esc_html__('Track', 'agenwebsite-shipping');
+                echo '' . esc_html__('Track', 'agenwebsite-shipping');
                 echo '</button>';
                 echo '</div>' . "\n";
             }

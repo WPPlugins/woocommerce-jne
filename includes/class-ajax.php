@@ -209,10 +209,6 @@ if (!class_exists('AWShipping_Ajax')):
                 $awb = $order->get_meta('_woocommerce_agenwebsite_tracking_number');
                 $courier = $order->get_meta('_woocommerce_agenwebsite_tracking_courier');
 
-                if(empty($awb) || empty($courier)){
-                    wp_die();
-                }
-
                 $phone = preg_replace('/\s+/', '', $order->get_billing_phone());
                 $verification = substr($phone, -5);
 

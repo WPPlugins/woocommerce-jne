@@ -7,7 +7,7 @@
         <p>Tanggal Dikirim:
             <strong><?php echo aw_shipping_convert_date($header['shipment_date'], 'd M Y H:i:s'); ?></strong></p>
         <p>Tanggal Diterima:
-            <strong><?php echo !empty($header['received_date']) ? aw_shipping_convert_date($header['received_date'], 'd M Y H:i:s') : '-'; ?></strong></p>
+            <strong><?php echo !empty($header['received_date']) && strtotime($header['received_date']) ? aw_shipping_convert_date($header['received_date'], 'd M Y H:i:s') : '-'; ?></strong></p>
         <p>Nama Penerima:
             <strong><?php echo $header['receiver_name']; ?></strong></p>
     </div>
@@ -23,7 +23,7 @@
         <tbody>
         <?php foreach ($tracking as $key => $row): ?>
             <tr>
-                <td><?php echo $row['date']; ?></td>
+                <td><?php echo aw_shipping_convert_date($row['date'], 'd M Y H:i:s'); ?></td>
                 <td><?php echo $row['description']; ?></td>
             </tr>
         <?php endforeach; ?>

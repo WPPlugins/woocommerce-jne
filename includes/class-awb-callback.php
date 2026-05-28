@@ -83,11 +83,6 @@ if (!class_exists('AWShipping_AWB_Callback')):
                         'type' => 'string',
                         'sanitize_callback' => 'sanitize_text_field',
                     ),
-                    'balance_credited' => array(
-                        'required' => false,
-                        'type' => 'number',
-                        'sanitize_callback' => 'floatval',
-                    ),
                     'tracking_status' => array(
                         'required' => false,
                         'type' => 'string',
@@ -245,7 +240,6 @@ if (!class_exists('AWShipping_AWB_Callback')):
         {
             $order_id = $request->get_param('order_id');
             $error_message = $request->get_param('error_message');
-            $balance_credited = $request->get_param('balance_credited');
 
             // Log incoming failure callback
             $this->log_callback('Processing failure callback', $request, null);
@@ -280,7 +274,19 @@ if (!class_exists('AWShipping_AWB_Callback')):
                 '_aw_fulfillment_paid_at',
                 '_woocommerce_agenwebsite_tracking_number',
                 '_woocommerce_agenwebsite_tracking_courier',
+                '_everpro_service_code',
+                '_everpro_signed_key',
+                '_everpro_pickup_time',
+                '_everpro_reference_id',
+                '_everpro_selected_rate',
+                '_everpro_shipment_data',
+                '_everpro_is_cod',
+                '_everpro_cashback_amount'
             );
+
+            $wc_order->update_meta_data('_everpro_fulfillment_status', 'FAILED');
+            $wc_order->update_meta_data('_everpro_failure_message', $error_message);
+            $wc_order->update_meta_data('_everpro_failure_callback_at', current_time('mysql'));
 
             foreach ($meta_keys_to_remove as $meta_key) {
                 $wc_order->delete_meta_data($meta_key);
@@ -289,10 +295,9 @@ if (!class_exists('AWShipping_AWB_Callback')):
 
             // Add order note
             $note = sprintf(
-                /* translators: 1: error message, 2: credited amount formatted as currency */
-                __('Shipment creation failed: %1$s. Payment of %2$s has been credited to your AgenWebsite balance.', 'agenwebsite-shipping'),
-                $error_message,
-                wc_price($balance_credited)
+                /* translators: 1: error message */
+                __('Shipment creation failed: %1$s.', 'agenwebsite-shipping'),
+                $error_message
             );
             $wc_order->add_order_note($note);
 
@@ -312,7 +317,7 @@ if (!class_exists('AWShipping_AWB_Callback')):
             $this->log_callback('Failure callback processed - meta cleared', $request, true);
 
             // Fire action hook for extensibility
-            do_action('aw_shipping_awb_failure_callback_received', $wc_order, $error_message, $balance_credited, $order_id);
+            do_action('aw_shipping_awb_failure_callback_received', $wc_order, $error_message, $order_id);
 
             return new WP_REST_Response(array(
                 'success' => true,
@@ -449,12 +454,14 @@ if (!class_exists('AWShipping_AWB_Callback')):
             $target_status = $settings['callback_awb_success_status'] ?? 'shipped';
 
             $order_statuses = wc_get_order_statuses();
-            if (isset($order_statuses['wc-' . $target_status])) {
+
+            if (isset($order_statuses['wc-shipped'])) {
+                // Allow status change from 'processing' OR 'waiting_awb' OR 'pending-awb'
                 $current_status = $order->get_status();
-                if (in_array($current_status, array('processing', 'waiting_awb'))) {
+                if (in_array($current_status, array('processing', 'waiting_awb', 'pending-awb'))) {
                     $order->update_status(
-                        $target_status,
-                        __('AWB received - order status updated', 'agenwebsite-shipping')
+                        'shipped',
+                        __('AWB received - order shipped', 'agenwebsite-shipping')
                     );
                 }
             }

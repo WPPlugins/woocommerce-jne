@@ -229,6 +229,7 @@ class AWShipping_Main extends WC_Shipping_Method
         $couriers = array_unique($couriers);
 
         $total_weight = aw_shipping_calculate_weight($package['contents']);
+        $dimensions = aw_shipping_calculate_dimensions($package['contents']);
 
         $method = $is_blocks_checkout ? 'zipcode' : '';
 
@@ -266,7 +267,7 @@ class AWShipping_Main extends WC_Shipping_Method
         }
         
         if ($country == 'ID' && (( !empty($city) && !empty($district) ) || !empty($zipcode))) {
-            $api_cost_domestic = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method);
+            $api_cost_domestic = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method, $dimensions['length'], $dimensions['width'], $dimensions['height']);
             if (!empty($api_cost_domestic)) {
                 $api_cost = array_merge($api_cost, $api_cost_domestic);
             }

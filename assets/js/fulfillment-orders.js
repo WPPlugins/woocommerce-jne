@@ -82,8 +82,34 @@
                 self.loadPickupTimes();
             });
 
-            // Shipment type is fixed to PICKUP - no change handler needed
-            // Pickup times are auto-loaded when rate is selected (see rate selection handler above)
+            // Shipment type selection handler (PICKUP / DROP)
+            $(document).on('click', '.aw-shipment-type-btn', function() {
+                var $btn = $(this);
+                var newType = $btn.data('shipment-type');
+                var currentType = $('#aw-shipment-type').val();
+
+                if (newType === currentType) return;
+
+                // Update visual selection
+                $('.aw-shipment-type-btn').removeClass('selected');
+                $btn.addClass('selected');
+                $('#aw-shipment-type').val(newType);
+                $('.aw-modal-col-right').attr('data-shipment-type', newType);
+
+                // Reset rate selection and cost summary
+                self.selectedRate = null;
+                $('.aw-rate-item').removeClass('selected');
+                $('#aw-cost-summary').hide();
+                $('#aw-create-awb-btn').prop('disabled', true);
+                self.clearCreateAwbError();
+
+                // Hide pickup times immediately
+                $('#aw-pickup-times-wrapper').hide();
+                $('#aw-selected-pickup-time').val('');
+
+                // Re-fetch rates with new shipment type
+                self.loadShippingRates(self.currentOrderId);
+            });
 
             // Payment type selection handler
             $(document).on('click', '.aw-payment-option', function() {
@@ -337,12 +363,18 @@
             $('#aw-quick-error').hide();
             $('#aw-create-awb-error').hide().empty();
             $('#aw-order-preview').empty();
+            $('#aw-order-summary-bar').empty();
             $('#aw-rates-section, #aw-cost-summary, #aw-customer-shipping').hide();
             $('#aw-pickup-times-wrapper').hide();
+            $('#aw-bottom-skeleton-payment, #aw-bottom-skeleton-cost').hide();
             $('#aw-create-awb-btn').prop('disabled', true);
 
-            // Shipment type is always PICKUP (fixed)
+            // Reset shipment type to PICKUP (default)
             $('#aw-shipment-type').val('PICKUP');
+            $('.aw-shipment-type-btn').removeClass('selected');
+            $('.aw-shipment-type-btn[data-shipment-type="PICKUP"]').addClass('selected');
+            $('.aw-modal-col-right').attr('data-shipment-type', 'PICKUP');
+            $('#aw-shipment-type-section').hide();
 
             // Reset payment type selection to balance (default)
             $('#aw-payment-type').val('balance');
@@ -416,27 +448,19 @@
             $('#aw-quick-loading').hide();
             $('#aw-quick-content').show();
 
-            // Order summary section
-            var html = '<div class="aw-order-summary">' +
-                '<div class="aw-summary-grid">' +
-                    '<div class="aw-summary-item">' +
-                        '<label>Order</label>' +
-                        '<span>#' + (data.order_number || data.order_id || '-') + '</span>' +
-                    '</div>' +
-                    '<div class="aw-summary-item">' +
-                        '<label>Total Items</label>' +
-                        '<span>' + (data.items_count || 0) + ' item(s)</span>' +
-                    '</div>' +
-                    '<div class="aw-summary-item">' +
-                        '<label>Berat</label>' +
-                        '<span>' + (data.total_weight || 0) + ' kg</span>' +
-                    '</div>' +
-                    '<div class="aw-summary-item">' +
-                        '<label>Nilai Barang</label>' +
-                        '<span>Rp ' + this.formatNumber(data.total_value || 0) + '</span>' +
-                    '</div>' +
-                '</div>' +
-            '</div>';
+            // Order summary inline (rendered in header)
+            var summaryHtml = '<span class="aw-header-order-info">' +
+                '#' + (data.order_number || data.order_id || '-') +
+                '<span class="aw-header-sep">&middot;</span>' +
+                (data.items_count || 0) + ' item' +
+                '<span class="aw-header-sep">&middot;</span>' +
+                (data.total_weight || 0) + ' kg' +
+                '<span class="aw-header-sep">&middot;</span>' +
+                'Rp ' + this.formatNumber(data.total_value || 0) +
+            '</span>';
+            $('#aw-order-summary-bar').html(summaryHtml);
+
+            var html = '';
 
             // Customer shipping selection (if available)
             if (data.customer_shipping && data.customer_shipping.method) {
@@ -473,7 +497,6 @@
             // Items table
             if (data.items && data.items.length > 0) {
                 html += '<div class="aw-items-section">' +
-                    '<h4><span class="dashicons dashicons-cart"></span> Detail Item</h4>' +
                     '<table class="aw-items-data-table">' +
                         '<thead>' +
                             '<tr>' +
@@ -533,17 +556,23 @@
             $('#aw-rates-loading').css('display', 'flex');
             $('#aw-rates-list, #aw-rates-empty').hide();
 
+            // Show bottom row skeletons while loading
+            $('#aw-bottom-skeleton-payment, #aw-bottom-skeleton-cost').show();
+            $('#aw-payment-type-section, #aw-cost-summary').hide();
+
             $.ajax({
                 url: awFulfillment.ajax_url,
                 type: 'POST',
                 data: {
                     action: 'aw_fulfillment_get_rates',
                     nonce: awFulfillment.nonce,
-                    order_id: orderId
+                    order_id: orderId,
+                    shipment_type: $('#aw-shipment-type').val() || 'PICKUP'
                 },
                 success: function(response) {
                     // Always hide loading first
                     $('#aw-rates-loading').hide().css('display', 'none');
+                    $('#aw-bottom-skeleton-payment, #aw-bottom-skeleton-cost').hide();
 
                     if (response.success) {
                         // Handle nested rates structure from API
@@ -558,16 +587,19 @@
                         if (rates.length > 0) {
                             self.renderRates(rates);
                             $('#aw-rates-list').show();
-                            // Show payment type section when rates are available
+                            // Show shipment type and payment type sections when rates are available
+                            $('#aw-shipment-type-section').show();
                             $('#aw-payment-type-section').show();
                         } else {
                             $('#aw-rates-list').hide();
                             $('#aw-rates-empty').show();
+                            $('#aw-shipment-type-section').hide();
                             $('#aw-payment-type-section').hide();
                         }
                     } else {
                         $('#aw-rates-list').hide();
                         $('#aw-rates-empty').show();
+                        $('#aw-shipment-type-section').hide();
                         $('#aw-payment-type-section').hide();
                         if (response.data && response.data.message) {
                             $('#aw-rates-empty').html('<span class="dashicons dashicons-warning"></span><p>' + self.escapeHtml(response.data.message) + '</p>');
@@ -576,6 +608,7 @@
                 },
                 error: function() {
                     $('#aw-rates-loading').hide().css('display', 'none');
+                    $('#aw-bottom-skeleton-payment, #aw-bottom-skeleton-cost').hide();
                     $('#aw-rates-list').hide();
                     $('#aw-rates-empty').show();
                     $('#aw-payment-type-section').hide();
@@ -967,6 +1000,13 @@
         loadPickupTimes: function() {
             var self = this;
 
+            // Skip pickup times for DROP shipment type
+            if ($('#aw-shipment-type').val() === 'DROP') {
+                $('#aw-pickup-times-wrapper').hide();
+                $('#aw-selected-pickup-time').val('');
+                return;
+            }
+
             // Get selected rate data
             var $selectedRate = $('.aw-rate-item.selected');
             if (!$selectedRate.length) {
@@ -1166,20 +1206,25 @@
             var rateCode = $selectedRateItem.data('rate-code') || '';
             var signedKey = $selectedRateItem.data('signed-key') || '';
 
+            var ajaxData = {
+                action: 'aw_fulfillment_create_shipment',
+                nonce: awFulfillment.nonce,
+                order_id: this.currentOrderId,
+                rate: JSON.stringify(this.selectedRate),
+                rate_code: rateCode,
+                signed_key: signedKey,
+                shipment_type: shipmentType,
+                payment_type: $('#aw-payment-type').val()
+            };
+
+            if (shipmentType === 'PICKUP' && pickupTime) {
+                ajaxData.pickup_time = pickupTime;
+            }
+
             $.ajax({
                 url: awFulfillment.ajax_url,
                 type: 'POST',
-                data: {
-                    action: 'aw_fulfillment_create_shipment',
-                    nonce: awFulfillment.nonce,
-                    order_id: this.currentOrderId,
-                    rate: JSON.stringify(this.selectedRate),
-                    rate_code: rateCode,
-                    signed_key: signedKey,
-                    shipment_type: shipmentType,
-                    pickup_time: pickupTime,
-                    payment_type: $('#aw-payment-type').val()
-                },
+                data: ajaxData,
                 success: function(response) {
                     if (response.success) {
                         // Check if this is a pending payment (Pay Now flow)

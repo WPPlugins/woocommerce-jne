@@ -582,7 +582,12 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 return;
             }
 
-            $rate_data = $this->build_rate_request_data($order);
+            $shipment_type = isset($_POST['shipment_type']) ? sanitize_text_field($_POST['shipment_type']) : 'PICKUP';
+            if (!in_array($shipment_type, array('PICKUP', 'DROP'), true)) {
+                $shipment_type = 'PICKUP';
+            }
+
+            $rate_data = $this->build_rate_request_data($order, $shipment_type);
 
             // Call API for rates
             $response = $this->api_request('/shipment/rates', $rate_data);
@@ -642,7 +647,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
          * @param WC_Order $order
          * @return array
          */
-        private function build_rate_request_data($order)
+        private function build_rate_request_data($order, $shipment_type = 'PICKUP')
         {
             $settings = get_option('aw_shipping_settings', array());
             $origin = isset($settings['origin']) ? $settings['origin'] : array();
@@ -796,6 +801,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     'email' => (string) $shipper_email,
                 ),
                 'items' => $items,
+                'shipment_type' => $shipment_type,
                 'credentials' => new \stdClass(), // Empty object as required by API
             );
 
@@ -1405,11 +1411,14 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'service_code' => $rate['service_code'] ?? $rate['rate_code'] ?? '',
                 'signed_key' => $rate['signed_key'] ?? '',
                 'shipment_type' => $api_shipment_type,
-                'pickup_time' => $pickup_time,
                 'payment_type' => $payment_type,
                 'cod' => false,
                 'notes' => $order->get_customer_note(),
             );
+
+            if ($shipment_type === 'PICKUP' && !empty($pickup_time)) {
+                $data['pickup_time'] = $pickup_time;
+            }
 
             $coordinates = $this->get_order_coordinates($order);
             if (!empty($coordinates['receiver_latlng'])) {

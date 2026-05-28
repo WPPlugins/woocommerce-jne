@@ -1,3 +1,13 @@
+## Version 9.2.19
+- Dukungan tipe pengiriman Drop Off — pengguna kini bisa pilih antara PICKUP atau DROP saat membuat resi di fulfillment
+- Kalkulasi berat volumetrik/dimensi ditambahkan ke perhitungan tarif ongkir — dimensi paket (P/L/T) kini dikirim ke API
+- Refaktor email notifikasi pengiriman — dihapus dari Action Scheduler, kini langsung dikirim via trigger() dengan guard check yang lebih ketat
+- Dukungan meta Everpro di AWB callback — pembersihan meta key Everpro saat gagal dan tracking status Everpro
+- Catatan order saat AWB gagal disederhanakan — tidak lagi menyebutkan kredit saldo
+- Perbaikan format tanggal di halaman tracking — validasi strtotime() dan penggunaan aw_shipping_convert_date() yang konsisten
+- Overhaul UI modal fulfillment — layout dua kolom, skeleton loading, ringkasan order di header, ukuran modal lebih besar (xlarge)
+- Perbaikan AJAX tracking agar tidak wp_die() saat AWB atau kurir kosong
+
 ## Version 9.2.18
 - Dukungan field kota & pinpoint di halaman My Account > Edit Alamat — pelanggan kini bisa update lokasi pengiriman tanpa harus checkout
 - Field pinpoint billing dan shipping kini terpisah dengan penyimpanan ke user meta untuk persistensi antar sesi

@@ -34,15 +34,11 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
             $this->template_html  = 'emails/customer-shipped-order.php';
             $this->template_plain = 'emails/plain/customer-shipped-order.php';
             
-            // Triggers for this email
+            // Trigger via WooCommerce's standard email notification system
             add_action('woocommerce_order_status_shipped_notification', array($this, 'trigger'), 10, 2);
-            add_action('woocommerce_order_status_shipped', array($this, 'maybe_trigger_email'));
-            
+
             // Reset email sent flag when order status changes
             add_action('woocommerce_order_status_changed', array($this, 'reset_email_sent_flag'), 10, 4);
-
-            // Async email sending via Action Scheduler
-            add_action('aw_shipping_send_shipped_email', array($this, 'async_send_email'));
 
             // Call parent constructor
             parent::__construct();
@@ -78,26 +74,52 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
          */
         public function trigger($order_id, $order = false)
         {
-            $this->setup_locale();
-            
             if ($order_id && !is_a($order, 'WC_Order')) {
                 $order = wc_get_order($order_id);
             }
-            
-            if (is_a($order, 'WC_Order')) {
-                $this->object                         = $order;
-                $this->recipient                      = $this->object->get_billing_email();
-                $this->placeholders['{order_date}']   = wc_format_datetime($this->object->get_date_created());
-                $this->placeholders['{order_number}'] = $this->object->get_order_number();
+
+            if (!is_a($order, 'WC_Order')) {
+                return false;
             }
-            
+
+            // Guard: skip if already sent for this order
+            if ($order->get_meta($this->email_sent_meta) === 'yes') {
+                return false;
+            }
+
+            // Guard: skip if tracking number not set yet
+            $tracking_number = $order->get_meta($this->tracking_meta);
+            if (empty($tracking_number)) {
+                return false;
+            }
+
+            // Guard: check plugin-level email enabled setting
+            $tracking_option = aw_shipping_options();
+            $email_enabled = isset($tracking_option['tracking_email_enabled']) ? $tracking_option['tracking_email_enabled'] : 'yes';
+            if ($email_enabled !== 'yes') {
+                return false;
+            }
+
+            $this->setup_locale();
+
+            $this->object                         = $order;
+            $this->recipient                      = $this->object->get_billing_email();
+            $this->placeholders['{order_date}']   = wc_format_datetime($this->object->get_date_created());
+            $this->placeholders['{order_number}'] = $this->object->get_order_number();
+
             $result = false;
             if ($this->is_enabled() && $this->get_recipient()) {
                 $result = $this->send($this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments());
             }
-            
+
+            if ($result !== false) {
+                $order->update_meta_data($this->email_sent_meta, 'yes');
+                $order->update_meta_data($this->email_sent_date_meta, current_time('mysql'));
+                $order->save();
+            }
+
             $this->restore_locale();
-            
+
             return $result;
         }
         
@@ -202,83 +224,6 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
         }
         
         /**
-         * Check and trigger email when order status changes to shipped
-         * This is the main entry point for sending shipped emails
-         */
-        public function maybe_trigger_email($order_id)
-        {
-            if (!$order_id) return;
-            
-            $order = wc_get_order($order_id);
-            if (!$order) return;
-            
-            // Check if email is enabled in settings
-            $tracking_option = aw_shipping_options();
-            $email_enabled = isset($tracking_option['tracking_email_enabled']) ? $tracking_option['tracking_email_enabled'] : 'yes';
-            
-            if ($email_enabled !== 'yes') {
-                return;
-            }
-            
-            // Check if shipped email has already been sent for this order
-            $email_already_sent = $order->get_meta($this->email_sent_meta);
-            
-            // If email has already been sent, don't send again
-            if ($email_already_sent === 'yes') {
-                return;
-            }
-            
-            // Get tracking number
-            $tracking_number = $order->get_meta($this->tracking_meta);
-            
-            // Only send email if tracking number exists
-            if ($tracking_number) {
-                if (function_exists('as_has_scheduled_action') && as_has_scheduled_action('aw_shipping_send_shipped_email', array('order_id' => $order_id), 'agenwebsite-shipping')) {
-                    return;
-                }
-
-                if (function_exists('as_schedule_single_action')) {
-                    as_schedule_single_action(time(), 'aw_shipping_send_shipped_email', array('order_id' => $order_id), 'agenwebsite-shipping');
-                } else {
-                    $this->do_send_email($order_id, $order);
-                }
-            }
-        }
-
-        /**
-         * Send shipped email asynchronously (called by Action Scheduler)
-         */
-        public function async_send_email($order_id)
-        {
-            if (!$order_id) return;
-
-            $order = wc_get_order($order_id);
-            if (!$order) return;
-
-            $email_already_sent = $order->get_meta($this->email_sent_meta);
-            if ($email_already_sent === 'yes') return;
-
-            $tracking_number = $order->get_meta($this->tracking_meta);
-            if (empty($tracking_number)) return;
-
-            $this->do_send_email($order_id, $order);
-        }
-
-        /**
-         * Perform the actual email send and mark as sent
-         */
-        private function do_send_email($order_id, $order)
-        {
-            $result = $this->trigger($order_id, $order);
-
-            if ($result !== false) {
-                $order->update_meta_data($this->email_sent_meta, 'yes');
-                $order->update_meta_data($this->email_sent_date_meta, current_time('mysql'));
-                $order->save();
-            }
-        }
-        
-        /**
          * Reset email sent flag when order status changes from shipped
          */
         public function reset_email_sent_flag($order_id, $status_from, $status_to, $order)
@@ -303,7 +248,7 @@ if (!class_exists('WC_Email_Customer_Shipped_Order')) :
             $order->delete_meta_data($this->email_sent_date_meta);
             $order->save();
 
-            $this->do_send_email($order->get_id(), $order);
+            $this->trigger($order->get_id(), $order);
 
             $order->add_order_note(__('Email pengiriman dengan nomor resi telah dikirim ulang ke pelanggan.', 'agenwebsite-shipping'));
         }

@@ -314,7 +314,59 @@ function aw_shipping_calculate_weight($products = NULL)
     return ($return == 'array') ? $output : $weight;
 }
 
-function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $courier, $customer_lat = '', $method = 'origin')
+function aw_shipping_calculate_dimensions($products)
+{
+    $length = 0;
+    $width = 0;
+    $height = 0;
+
+    $dimension_unit = get_option('woocommerce_dimension_unit');
+
+    $multipliers = array(
+        'mm' => 0.1,
+        'cm' => 1,
+        'm'  => 100,
+        'in' => 2.54,
+        'yd' => 91.44,
+    );
+    $multiplier = isset($multipliers[$dimension_unit]) ? $multipliers[$dimension_unit] : 1;
+
+    if (is_array($products)) {
+        foreach ($products as $item_id => $item) {
+            $product = $item['data'];
+
+            if ($product->is_downloadable() || $product->is_virtual()) {
+                continue;
+            }
+
+            $qty = isset($item['quantity']) ? $item['quantity'] : 1;
+
+            $item_length = $product->get_length() ? floatval($product->get_length()) * $multiplier : 10;
+            $item_width = $product->get_width() ? floatval($product->get_width()) * $multiplier : 10;
+            $item_height = $product->get_height() ? floatval($product->get_height()) * $multiplier : 5;
+
+            if ($item_length > $length) {
+                $length = $item_length;
+            }
+            if ($item_width > $width) {
+                $width = $item_width;
+            }
+            $height += $item_height * $qty;
+        }
+    }
+
+    if ($length <= 0) $length = 10;
+    if ($width <= 0) $width = 10;
+    if ($height <= 0) $height = 5;
+
+    return array(
+        'length' => round($length, 1),
+        'width'  => round($width, 1),
+        'height' => round($height, 1),
+    );
+}
+
+function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $courier, $customer_lat = '', $method = 'origin', $length = 0, $width = 0, $height = 0)
 {
     $output = [];
 
@@ -333,6 +385,9 @@ function aw_shipping_get_costs($state, $city, $district, $zipcode, $weight, $cou
         'method' => $method,
         'origin' => $options['origin'] ?? '',
         'origin_zipcode' => $options['zipcode'] ?? '',
+        'length' => $length,
+        'width' => $width,
+        'height' => $height,
     );
 
     $services = $options['services'] ?? [];
