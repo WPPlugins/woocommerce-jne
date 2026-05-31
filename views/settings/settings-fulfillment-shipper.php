@@ -117,7 +117,6 @@ $origin_zipcode = isset($settings['zipcode']) ? $settings['zipcode'] : '';
                         </th>
                         <td colspan="2">
                             <button type="button" class="button button-secondary" id="aw-open-location-search">
-                                <span class="dashicons dashicons-location-alt" style="vertical-align: middle;"></span>
                                 Cari Lokasi Pengirim
                             </button>
                             <p class="field-description">Klik untuk mencari dan memilih lokasi pengirim. Field di bawah akan terisi otomatis.</p>

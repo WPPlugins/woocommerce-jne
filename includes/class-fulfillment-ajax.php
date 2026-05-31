@@ -38,6 +38,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             'payment_url' => '_aw_fulfillment_payment_url',
             'payment_expires_at' => '_aw_fulfillment_payment_expires_at',
             'shipment_data' => '_aw_fulfillment_shipment_data',
+            'coupon_code' => '_aw_fulfillment_coupon_code',
+            'coupon_discount' => '_aw_fulfillment_coupon_discount',
         );
 
         /**
@@ -55,6 +57,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             add_action('wp_ajax_aw_fulfillment_get_bulk_orders', array($this, 'ajax_get_bulk_orders'));
             add_action('wp_ajax_aw_fulfillment_check_payment_status', array($this, 'ajax_check_payment_status'));
             add_action('wp_ajax_aw_shipping_mark_order_completed', array($this, 'ajax_mark_order_completed'));
+            add_action('wp_ajax_aw_fulfillment_validate_coupon', array($this, 'ajax_validate_coupon'));
+            add_action('wp_ajax_aw_fulfillment_get_eligible_coupons', array($this, 'ajax_get_eligible_coupons'));
         }
 
         /**
@@ -1082,6 +1086,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $shipment_type = isset($_POST['shipment_type']) ? sanitize_text_field($_POST['shipment_type']) : 'PICKUP';
             $pickup_time = isset($_POST['pickup_time']) ? sanitize_text_field($_POST['pickup_time']) : '';
             $payment_type = isset($_POST['payment_type']) ? sanitize_text_field($_POST['payment_type']) : 'balance';
+            $coupon_code = isset($_POST['coupon_code']) ? sanitize_text_field($_POST['coupon_code']) : '';
 
             // Get rate_code and signed_key from POST (may be passed separately from JS)
             $rate_code = isset($_POST['rate_code']) ? sanitize_text_field($_POST['rate_code']) : '';
@@ -1108,6 +1113,11 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
 
             // Check if instant shipping is eligible (flag passed from frontend)
             $shipment_data = $this->build_shipment_data($order, $rate, $shipment_type, $pickup_time, $payment_type);
+
+            // Add coupon code to shipment data if provided
+            if (!empty($coupon_code)) {
+                $shipment_data['coupon_code'] = $coupon_code;
+            }
 
             // Save shipment data to order meta for packing slip
             $order->update_meta_data($this->meta_keys['shipment_data'], json_encode($shipment_data));
@@ -1187,6 +1197,12 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $order->update_meta_data($this->meta_keys['service_code'], $rate['service_code'] ?? $rate['service'] ?? '');
             $order->update_meta_data($this->meta_keys['payment_type'], $payment_type);
             $order->update_meta_data($this->meta_keys['shipping_cost'], $rate['price'] ?? $rate['cost'] ?? 0);
+
+            // Save coupon meta if applied
+            if (!empty($order_data['coupon_code'])) {
+                $order->update_meta_data($this->meta_keys['coupon_code'], $order_data['coupon_code']);
+                $order->update_meta_data($this->meta_keys['coupon_discount'], $order_data['coupon_discount'] ?? 0);
+            }
 
             // Check if airwaybill is returned immediately
             if (!empty($order_data['airwaybill'])) {
@@ -1692,6 +1708,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'payment_url',
                 'payment_expires_at',
                 'shipment_data',
+                'coupon_code',
+                'coupon_discount',
             );
 
             foreach ($keys_to_clear as $key) {
@@ -1706,6 +1724,52 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $order->add_order_note(
                 __('Previous fulfillment shipment expired (payment not completed). Cleared meta for new AWB creation.', 'agenwebsite-shipping')
             );
+        }
+
+        /**
+         * AJAX: Validate a coupon code
+         */
+        public function ajax_validate_coupon()
+        {
+            if (!$this->verify_request()) return;
+
+            $coupon_code = isset($_POST['coupon_code']) ? sanitize_text_field($_POST['coupon_code']) : '';
+            $shipping_cost = isset($_POST['shipping_cost']) ? intval($_POST['shipping_cost']) : 0;
+
+            if (empty($coupon_code)) {
+                wp_send_json_error(array('message' => __('Kode kupon diperlukan', 'agenwebsite-shipping'), 'error_code' => 'missing_code'));
+                return;
+            }
+
+            $response = $this->api_request('/coupon/validate', array(
+                'coupon_code' => $coupon_code,
+                'shipping_cost' => $shipping_cost,
+            ));
+
+            if ($response['status'] === 'success') {
+                wp_send_json_success($response['data']);
+            } else {
+                wp_send_json_error(array(
+                    'message' => $response['message'] ?? __('Kupon tidak valid', 'agenwebsite-shipping'),
+                    'error_code' => $response['error_code'] ?? 'invalid_coupon',
+                ));
+            }
+        }
+
+        /**
+         * AJAX: Get eligible coupons for current license
+         */
+        public function ajax_get_eligible_coupons()
+        {
+            if (!$this->verify_request()) return;
+
+            $response = $this->api_request('/coupon/eligible', array());
+
+            if ($response['status'] === 'success') {
+                wp_send_json_success($response['data']);
+            } else {
+                wp_send_json_error(array('message' => $response['message'] ?? __('Gagal memuat kupon', 'agenwebsite-shipping')));
+            }
         }
 
         /**

@@ -18,6 +18,10 @@
         currentBalance: 0,
         balanceLoaded: false,
         paymentStatusPollInterval: null,
+        appliedCoupon: null,
+        couponValidating: false,
+        eligibleCouponsLoaded: false,
+        eligibleCoupons: [],
 
         init: function() {
             this.bindEvents();
@@ -80,6 +84,62 @@
 
                 // Auto-load pickup times when rate is selected (like everpro pattern)
                 self.loadPickupTimes();
+            });
+
+            // Coupon trigger button
+            $(document).on('click', '#aw-coupon-trigger', function(e) {
+                e.preventDefault();
+                self.openCouponModal();
+            });
+
+            // Coupon apply button
+            $(document).on('click', '#aw-coupon-apply-btn', function(e) {
+                e.preventDefault();
+                var code = $('#aw-coupon-code-input').val().trim().toUpperCase();
+                if (code) self.validateAndApplyCoupon(code);
+            });
+
+            // Enter key on coupon input
+            $(document).on('keypress', '#aw-coupon-code-input', function(e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    $('#aw-coupon-apply-btn').click();
+                }
+            });
+
+            // Select coupon from list (click entire row = instant apply)
+            $(document).on('click', '.aw-coupon-item:not(.applied)', function(e) {
+                e.preventDefault();
+                var code = $(this).data('coupon-code');
+                if (!code) return;
+                // Find coupon data from cached list and apply directly
+                var coupon = null;
+                for (var i = 0; i < self.eligibleCoupons.length; i++) {
+                    if (self.eligibleCoupons[i].code === code) {
+                        coupon = self.eligibleCoupons[i];
+                        break;
+                    }
+                }
+                if (coupon) {
+                    self.applyCoupon({
+                        code: coupon.code,
+                        discount_amount: coupon.discount_amount || coupon.discount_value || 0,
+                        discount_type: coupon.discount_type || 'fixed_amount',
+                        description: coupon.description || coupon.name || ''
+                    });
+                    self.closeCouponModal();
+                }
+            });
+
+            // Remove coupon buttons
+            $(document).on('click', '#aw-coupon-remove-btn, #aw-coupon-remove-inline', function(e) {
+                e.preventDefault();
+                self.removeCoupon();
+            });
+
+            // Close coupon modal
+            $(document).on('click', '[data-dismiss="aw-coupon-modal"], #aw-coupon-modal > .aw-modal-overlay', function(e) {
+                if (e.target === this) self.closeCouponModal();
             });
 
             // Shipment type selection handler (PICKUP / DROP)
@@ -357,6 +417,14 @@
             this.selectedRate = null;
             this.balanceLoaded = false;
 
+            // Reset coupon state
+            this.appliedCoupon = null;
+            this.eligibleCouponsLoaded = false;
+            this.eligibleCoupons = [];
+            $('#aw-coupon-row').hide();
+            $('#aw-coupon-trigger').hide().removeClass('has-coupon');
+            $('.aw-coupon-trigger-text').text(awFulfillment.i18n.coupon || 'Kupon');
+
             // Reset modal state - show loading, hide content
             $('#aw-quick-loading').show();
             $('#aw-quick-content').hide();
@@ -481,16 +549,10 @@
             }
 
             // Address grid (everpro pattern: field-based layout with labels)
-            html += '<div class="aw-info-grid">' +
-                // Receiver (Penerima) - shown first like everpro pattern
+            html += '<div class="aw-info-grid aw-info-grid-single">' +
                 '<div class="aw-info-box">' +
                     '<h4><span class="dashicons dashicons-location"></span> Penerima</h4>' +
                     this.buildAddressFieldsHtml(data.receiver) +
-                '</div>' +
-                // Shipper (Pengirim)
-                '<div class="aw-info-box">' +
-                    '<h4><span class="dashicons dashicons-store"></span> Pengirim</h4>' +
-                    this.buildAddressFieldsHtml(data.shipper) +
                 '</div>' +
             '</div>';
 
@@ -786,8 +848,17 @@
             var discount = parseInt(this.selectedRate.discount || 0);
             var discountPreview = parseInt(this.selectedRate.discount_preview || 0);
             var shippingCost = parseInt(this.selectedRate.discounted_price || originalPrice);
-            var adminFee = awFulfillment.is_free_license ? Math.ceil(shippingCost * 0.1) : 0;
-            var total = shippingCost + adminFee;
+
+            // Apply coupon discount
+            var couponDiscount = 0;
+            if (this.appliedCoupon) {
+                couponDiscount = Math.min(this.appliedCoupon.discount_amount, shippingCost);
+            }
+            var effectiveShippingCost = shippingCost - couponDiscount;
+
+            // Admin fee on effective (post-coupon) cost
+            var adminFee = awFulfillment.is_free_license ? Math.ceil(effectiveShippingCost * 0.1) : 0;
+            var total = effectiveShippingCost + adminFee;
 
             // Show/hide discount rows based on paid vs free
             if (discount > 0) {
@@ -813,9 +884,34 @@
                 $('#aw-pro-teaser-row').hide();
             }
 
+            // Show/hide coupon row
+            if (couponDiscount > 0) {
+                $('#aw-coupon-code-display').text(this.appliedCoupon.code);
+                $('#aw-coupon-discount-display').text('- Rp ' + this.formatNumber(couponDiscount));
+                $('#aw-coupon-row').show();
+            } else {
+                $('#aw-coupon-row').hide();
+            }
+
+            // Show coupon trigger button when cost summary is visible
+            $('#aw-coupon-trigger').show();
+
             $('#aw-shipping-cost').text('Rp ' + this.formatNumber(shippingCost));
             $('#aw-admin-fee').text('Rp ' + this.formatNumber(adminFee));
             $('#aw-total-cost').html('<strong>Rp ' + this.formatNumber(total) + '</strong>');
+
+            // Handle zero-cost shipment (coupon covers everything)
+            if (total === 0) {
+                this.clearCreateAwbError();
+                $('#aw-create-awb-btn').prop('disabled', false)
+                    .html('<span class="dashicons dashicons-clipboard"></span> ' + (awFulfillment.i18n.free_awb || 'Buat AWB (Gratis)'));
+            }
+
+            // Reset button text if it was previously showing free
+            var $createBtn = $('#aw-create-awb-btn');
+            if ($createBtn.text().indexOf('Gratis') !== -1) {
+                $createBtn.html('<span class="dashicons dashicons-clipboard"></span> Buat AWB');
+            }
 
             // Always update payment type UI to reflect correct state
             // This handles both balance (shows balance info, checks sufficiency)
@@ -885,8 +981,10 @@
             if (!this.selectedRate) return;
 
             var shippingCost = parseInt(this.selectedRate.discounted_price || this.selectedRate.price || this.selectedRate.cost || 0);
-            var adminFee = awFulfillment.is_free_license ? Math.ceil(shippingCost * 0.1) : 0;
-            var total = shippingCost + adminFee;
+            var couponDiscount = this.appliedCoupon ? Math.min(this.appliedCoupon.discount_amount, shippingCost) : 0;
+            var effectiveShippingCost = shippingCost - couponDiscount;
+            var adminFee = awFulfillment.is_free_license ? Math.ceil(effectiveShippingCost * 0.1) : 0;
+            var total = effectiveShippingCost + adminFee;
             var remaining = this.currentBalance - total;
 
             // Update remaining balance display only
@@ -928,10 +1026,21 @@
                 return;
             }
 
-            // Calculate total cost
+            // Calculate total cost (with coupon)
             var shippingCost = parseInt(this.selectedRate.discounted_price || this.selectedRate.price || this.selectedRate.cost || 0);
-            var adminFee = awFulfillment.is_free_license ? Math.ceil(shippingCost * 0.1) : 0;
-            var total = shippingCost + adminFee;
+            var couponDiscount = this.appliedCoupon ? Math.min(this.appliedCoupon.discount_amount, shippingCost) : 0;
+            var effectiveShippingCost = shippingCost - couponDiscount;
+            var adminFee = awFulfillment.is_free_license ? Math.ceil(effectiveShippingCost * 0.1) : 0;
+            var total = effectiveShippingCost + adminFee;
+
+            // Zero-cost: enable button immediately, no balance needed
+            if (total === 0) {
+                this.clearCreateAwbError();
+                $createBtn.prop('disabled', false);
+                this.updateRemainingBalance();
+                return;
+            }
+
             var remaining = this.currentBalance - total;
 
             if (remaining < 0) {
@@ -1216,6 +1325,10 @@
                 shipment_type: shipmentType,
                 payment_type: $('#aw-payment-type').val()
             };
+
+            if (this.appliedCoupon) {
+                ajaxData.coupon_code = this.appliedCoupon.code;
+            }
 
             if (shipmentType === 'PICKUP' && pickupTime) {
                 ajaxData.pickup_time = pickupTime;
@@ -1593,6 +1706,226 @@
          * @param {string} message - Error message to display
          * @param {boolean} disableButton - Whether to disable the create AWB button
          */
+        /**
+         * Open coupon modal
+         */
+        openCouponModal: function() {
+            var self = this;
+            $('#aw-coupon-modal').show();
+
+            // Reflect current applied state
+            if (this.appliedCoupon) {
+                $('#aw-coupon-input-section').hide();
+                $('#aw-coupon-applied-state').show();
+                $('#aw-coupon-applied-code').text(this.appliedCoupon.code);
+                $('#aw-coupon-applied-discount').text('Diskon: Rp ' + this.formatNumber(this.appliedCoupon.discount_amount));
+            } else {
+                $('#aw-coupon-input-section').show();
+                $('#aw-coupon-applied-state').hide();
+                $('#aw-coupon-code-input').val('');
+                $('#aw-coupon-feedback').hide();
+            }
+
+            // Fetch eligible coupons if not already loaded
+            if (!this.eligibleCouponsLoaded) {
+                this.fetchEligibleCoupons();
+            }
+        },
+
+        /**
+         * Close coupon modal
+         */
+        closeCouponModal: function() {
+            $('#aw-coupon-modal').hide();
+        },
+
+        /**
+         * Fetch eligible coupons from API
+         */
+        fetchEligibleCoupons: function() {
+            var self = this;
+            $('#aw-coupon-loading').show();
+            $('#aw-coupon-list').hide();
+            $('#aw-coupon-empty').hide();
+
+            $.ajax({
+                url: awFulfillment.ajax_url,
+                type: 'POST',
+                data: {
+                    action: 'aw_fulfillment_get_eligible_coupons',
+                    nonce: awFulfillment.nonce
+                },
+                success: function(response) {
+                    $('#aw-coupon-loading').hide();
+                    if (response.success && response.data.coupons && response.data.coupons.length > 0) {
+                        self.eligibleCoupons = response.data.coupons;
+                        self.eligibleCouponsLoaded = true;
+                        self.renderEligibleCoupons(response.data.coupons);
+                    } else {
+                        self.eligibleCoupons = [];
+                        self.eligibleCouponsLoaded = true;
+                        $('#aw-coupon-empty').show();
+                    }
+                },
+                error: function() {
+                    $('#aw-coupon-loading').hide();
+                    $('#aw-coupon-empty').show();
+                }
+            });
+        },
+
+        /**
+         * Render eligible coupon cards
+         */
+        renderEligibleCoupons: function(coupons) {
+            var self = this;
+            var html = '';
+            for (var i = 0; i < coupons.length; i++) {
+                var coupon = coupons[i];
+                var isApplied = self.appliedCoupon && self.appliedCoupon.code === coupon.code;
+                var discountText = '';
+                if (coupon.discount_type === 'fixed_amount') {
+                    discountText = '-Rp ' + self.formatNumber(coupon.discount_amount || coupon.discount_value || 0);
+                } else if (coupon.discount_type === 'percentage') {
+                    discountText = '-' + (coupon.discount_value || 0) + '%';
+                    if (coupon.max_discount) discountText += ' (maks Rp ' + self.formatNumber(coupon.max_discount) + ')';
+                } else {
+                    discountText = 'GRATIS ONGKIR';
+                }
+
+                html += '<div class="aw-coupon-item' + (isApplied ? ' applied' : '') + '" data-coupon-code="' + self.escapeHtml(coupon.code) + '">' +
+                    '<div class="aw-coupon-item-left">' +
+                        '<div class="aw-coupon-item-code">' + self.escapeHtml(coupon.code) + '</div>' +
+                        '<div class="aw-coupon-item-desc">' + self.escapeHtml(coupon.description || coupon.name || '') + '</div>' +
+                        '<div class="aw-coupon-item-expiry">Berlaku s/d ' + self.escapeHtml(coupon.expires_at || '') + '</div>' +
+                    '</div>' +
+                    '<div class="aw-coupon-item-right">' +
+                        '<span class="aw-coupon-item-value">' + discountText + '</span>' +
+                        (isApplied ? '<span class="aw-coupon-item-applied">Dipakai</span>' : '') +
+                    '</div>' +
+                '</div>';
+            }
+            $('#aw-coupon-list').html(html).show();
+        },
+
+        /**
+         * Validate and apply a coupon code
+         */
+        validateAndApplyCoupon: function(code) {
+            var self = this;
+            if (this.couponValidating) return;
+            if (!this.selectedRate) return;
+
+            this.couponValidating = true;
+            var $feedback = $('#aw-coupon-feedback');
+            var $applyBtn = $('#aw-coupon-apply-btn');
+            $applyBtn.prop('disabled', true).text('...');
+            $feedback.hide();
+
+            var shippingCost = parseInt(this.selectedRate.discounted_price || this.selectedRate.price || this.selectedRate.cost || 0);
+
+            $.ajax({
+                url: awFulfillment.ajax_url,
+                type: 'POST',
+                data: {
+                    action: 'aw_fulfillment_validate_coupon',
+                    nonce: awFulfillment.nonce,
+                    coupon_code: code,
+                    shipping_cost: shippingCost
+                },
+                success: function(response) {
+                    self.couponValidating = false;
+                    $applyBtn.prop('disabled', false).text(awFulfillment.i18n.apply || 'Pakai');
+
+                    if (response.success && response.data.valid) {
+                        self.applyCoupon({
+                            code: code.toUpperCase(),
+                            discount_amount: response.data.discount_amount,
+                            discount_type: response.data.discount_type,
+                            description: response.data.description || ''
+                        });
+                        // Show success feedback
+                        $feedback.removeClass('error').addClass('success');
+                        $feedback.find('.aw-coupon-feedback-icon').html('<span class="dashicons dashicons-yes-alt"></span>');
+                        $feedback.find('.aw-coupon-feedback-text').text(awFulfillment.i18n.coupon_applied || 'Kupon berhasil diterapkan');
+                        $feedback.show();
+                        // Close modal after short delay
+                        setTimeout(function() { self.closeCouponModal(); }, 800);
+                    } else {
+                        var errMsg = (response.data && response.data.message) ? response.data.message : (awFulfillment.i18n.coupon_invalid || 'Kupon tidak valid');
+                        $feedback.removeClass('success').addClass('error');
+                        $feedback.find('.aw-coupon-feedback-icon').html('<span class="dashicons dashicons-warning"></span>');
+                        $feedback.find('.aw-coupon-feedback-text').text(errMsg);
+                        $feedback.show();
+                    }
+                },
+                error: function() {
+                    self.couponValidating = false;
+                    $applyBtn.prop('disabled', false).text(awFulfillment.i18n.apply || 'Pakai');
+                    $feedback.removeClass('success').addClass('error');
+                    $feedback.find('.aw-coupon-feedback-icon').html('<span class="dashicons dashicons-warning"></span>');
+                    $feedback.find('.aw-coupon-feedback-text').text('Gagal memvalidasi kupon');
+                    $feedback.show();
+                }
+            });
+        },
+
+        /**
+         * Apply coupon to the current session
+         */
+        applyCoupon: function(couponData) {
+            this.appliedCoupon = couponData;
+
+            // Update trigger button style
+            $('#aw-coupon-trigger').addClass('has-coupon');
+            $('.aw-coupon-trigger-text').text(couponData.code);
+
+            // Re-render eligible coupons to show applied state
+            if (this.eligibleCoupons.length > 0) {
+                this.renderEligibleCoupons(this.eligibleCoupons);
+            }
+
+            // Update applied state in modal
+            $('#aw-coupon-input-section').hide();
+            $('#aw-coupon-applied-state').show();
+            $('#aw-coupon-applied-code').text(couponData.code);
+            $('#aw-coupon-applied-discount').text('Diskon: Rp ' + this.formatNumber(couponData.discount_amount));
+
+            // Recalculate cost summary
+            this.updateCostSummary();
+        },
+
+        /**
+         * Remove applied coupon
+         */
+        removeCoupon: function() {
+            this.appliedCoupon = null;
+
+            // Reset trigger button
+            $('#aw-coupon-trigger').removeClass('has-coupon');
+            $('.aw-coupon-trigger-text').text(awFulfillment.i18n.coupon || 'Kupon');
+
+            // Reset coupon row
+            $('#aw-coupon-row').hide();
+
+            // Reset modal state
+            $('#aw-coupon-input-section').show();
+            $('#aw-coupon-applied-state').hide();
+            $('#aw-coupon-code-input').val('');
+            $('#aw-coupon-feedback').hide();
+
+            // Re-render eligible coupons to remove applied state
+            if (this.eligibleCoupons.length > 0) {
+                this.renderEligibleCoupons(this.eligibleCoupons);
+            }
+
+            // Reset button text
+            $('#aw-create-awb-btn').html('<span class="dashicons dashicons-clipboard"></span> Buat AWB');
+
+            // Recalculate
+            this.updateCostSummary();
+        },
+
         showCreateAwbError: function(message, disableButton) {
             var self = this;
 

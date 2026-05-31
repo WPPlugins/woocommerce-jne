@@ -319,8 +319,8 @@ $can_reanalyze = $config['can_reanalyze'] ?? false;
         <?php else: ?>
             <!-- Red: Manual Review - No Re-analyze -->
             <div class="aw-wizard-review-actions">
-                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup&step=services')); ?>" class="aw-button aw-button-primary aw-button-hero">
-                    <?php esc_html_e('Pilih Layanan', 'agenwebsite-shipping'); ?>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping')); ?>" class="aw-button aw-button-primary aw-button-hero">
+                    <?php esc_html_e('Lanjutkan', 'agenwebsite-shipping'); ?>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                         <polyline points="12 5 19 12 12 19"></polyline>

@@ -43,8 +43,11 @@ if (!class_exists('AWShipping_Wallet')) :
             add_action('wp_ajax_aw_shipping_get_api_log_detail', array($this, 'ajax_get_api_log_detail'));
             add_action('wp_ajax_aw_shipping_clear_api_logs', array($this, 'ajax_clear_api_logs'));
 
-            // Gamification handlers
-            add_action('wp_ajax_aw_shipping_get_gamification_tasks', array($this, 'ajax_get_gamification_tasks'));
+            // Gamification task handlers
+            add_action('wp_ajax_aw_shipping_get_tasks', array($this, 'ajax_get_tasks'));
+            add_action('wp_ajax_aw_shipping_claim_task', array($this, 'ajax_claim_task'));
+            add_action('wp_ajax_aw_shipping_acknowledge_task', array($this, 'ajax_acknowledge_task'));
+
         }
 
         /**
@@ -69,7 +72,7 @@ if (!class_exists('AWShipping_Wallet')) :
             '/payment/balance',
             '/payment/topup/history',
             '/payment/deduction/history',
-            '/v2/gamification/tasks',
+            '/gamification/tasks',
         );
 
         /**
@@ -713,52 +716,101 @@ if (!class_exists('AWShipping_Wallet')) :
         /**
          * AJAX: Get gamification tasks
          *
-         * API returns tasks with completion status already set per email.
-         * 1 email = 1 gamification claim (regardless of how many licenses user has)
+         * Proxies to POST /v2/gamification/tasks
          *
          * @return void
-         * @since 2.3.0
+         * @since 2.4.0
          */
-        public function ajax_get_gamification_tasks()
+        public function ajax_get_tasks()
         {
             check_ajax_referer('aw_shipping_nonce', '_wpnonce');
 
-            if (!current_user_can('manage_options')) {
+            if (!current_user_can('manage_woocommerce')) {
                 wp_send_json_error(array('message' => 'Unauthorized'));
             }
 
-            $license_data = $this->get_license_data();
-
-            $response = $this->api_request('/gamification/tasks', array(
-                'email' => $license_data['email'],
-                'domain' => parse_url(get_site_url(), PHP_URL_HOST),
-            ));
+            $response = $this->api_request('/gamification/tasks', array());
 
             if ($response['status'] === 'success') {
-                // API returns data as array of tasks directly
-                // Each task already has 'completed' and 'completed_at' fields set by API
-                $tasks = $response['data'] ?? array();
-
-                // Count completed tasks
-                $completed_count = 0;
-                foreach ($tasks as $task) {
-                    if (!empty($task['completed'])) {
-                        $completed_count++;
-                    }
-                }
-
-                wp_send_json_success(array(
-                    'tasks' => $tasks,
-                    'completed_count' => $completed_count,
-                    'total_count' => count($tasks),
-                ));
+                wp_send_json_success($response['data']);
             } else {
-                // Return error but frontend will show static fallback
                 wp_send_json_error(array(
-                    'message' => $response['message'] ?? 'Gagal memuat misi',
+                    'message' => $response['message'] ?? __('Gagal memuat misi', 'agenwebsite-shipping'),
                 ));
             }
         }
+
+        /**
+         * AJAX: Claim a gamification task
+         *
+         * Proxies to POST /v2/gamification/claim
+         *
+         * @return void
+         * @since 2.4.0
+         */
+        public function ajax_claim_task()
+        {
+            check_ajax_referer('aw_shipping_nonce', '_wpnonce');
+
+            if (!current_user_can('manage_woocommerce')) {
+                wp_send_json_error(array('message' => 'Unauthorized'));
+            }
+
+            $task_id = isset($_POST['task_id']) ? sanitize_text_field($_POST['task_id']) : '';
+
+            if (empty($task_id)) {
+                wp_send_json_error(array('message' => __('Task ID diperlukan', 'agenwebsite-shipping')));
+            }
+
+            $response = $this->api_request('/gamification/claim', array(
+                'task_id' => $task_id,
+            ));
+
+            if ($response['status'] === 'success') {
+                wp_send_json_success($response['data']);
+            } else {
+                wp_send_json_error(array(
+                    'message' => $response['message'] ?? __('Gagal mengklaim misi', 'agenwebsite-shipping'),
+                    'error_code' => $response['error_code'] ?? null,
+                ));
+            }
+        }
+
+        /**
+         * AJAX: Acknowledge a gamification task claim
+         *
+         * Proxies to POST /v2/gamification/acknowledge
+         *
+         * @return void
+         * @since 2.4.0
+         */
+        public function ajax_acknowledge_task()
+        {
+            check_ajax_referer('aw_shipping_nonce', '_wpnonce');
+
+            if (!current_user_can('manage_woocommerce')) {
+                wp_send_json_error(array('message' => 'Unauthorized'));
+            }
+
+            $claim_id = isset($_POST['claim_id']) ? sanitize_text_field($_POST['claim_id']) : '';
+
+            if (empty($claim_id)) {
+                wp_send_json_error(array('message' => __('Claim ID diperlukan', 'agenwebsite-shipping')));
+            }
+
+            $response = $this->api_request('/gamification/acknowledge', array(
+                'claim_id' => $claim_id,
+            ));
+
+            if ($response['status'] === 'success') {
+                wp_send_json_success($response['data']);
+            } else {
+                wp_send_json_error(array(
+                    'message' => $response['message'] ?? __('Gagal mengonfirmasi klaim', 'agenwebsite-shipping'),
+                ));
+            }
+        }
+
     }
 
 endif;

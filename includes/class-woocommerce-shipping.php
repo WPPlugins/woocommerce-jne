@@ -179,6 +179,14 @@ class AWShipping_Main extends WC_Shipping_Method
 
     public function calculate_shipping($package = array())
     {
+        // Skip during add-to-cart AJAX — no shipping display needed, avoids unnecessary API call
+        if (wp_doing_ajax()) {
+            $wc_ajax = isset($_GET['wc-ajax']) ? sanitize_text_field(wp_unslash($_GET['wc-ajax'])) : '';
+            if ($wc_ajax === 'add_to_cart') {
+                return;
+            }
+        }
+
         // Detect if request comes from WooCommerce Blocks (Store API)
         $is_blocks_checkout = false;
         if (

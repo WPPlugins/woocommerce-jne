@@ -716,6 +716,10 @@
     margin-bottom: 12px;
 }
 
+.aw-info-grid.aw-info-grid-single {
+    grid-template-columns: 1fr;
+}
+
 .aw-info-box {
     border: 1px solid #ddd;
     padding: 10px;
@@ -1096,26 +1100,26 @@
    ======================================== */
 
 .aw-pickup-times-section {
-    margin-top: 20px;
-    padding: 20px;
+    margin-top: 12px;
+    padding: 12px;
     background: #f8f9fa;
-    border-radius: 5px;
+    border-radius: 6px;
     border: 1px solid #e1e4e8;
 }
 
 .aw-pickup-times-title {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 20px 0;
-    font-size: 16px;
+    gap: 6px;
+    margin: 0 0 10px 0;
+    font-size: 13px;
     font-weight: 600;
     color: #23282d;
 }
 
 .aw-pickup-times-container {
-    margin-bottom: 20px;
-    padding: 15px;
+    margin-bottom: 10px;
+    padding: 10px;
     background: white;
     border-radius: 5px;
     border: 1px solid #ddd;
@@ -1125,72 +1129,75 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
     border-bottom: 1px solid #eee;
 }
 
 .aw-logistic-header strong {
     color: #0073aa;
-    font-size: 14px;
+    font-size: 12px;
 }
 
 .aw-rate-code {
     background: #e1e4e8;
-    padding: 2px 8px;
+    padding: 1px 6px;
     border-radius: 3px;
-    font-size: 12px;
+    font-size: 11px;
     color: #666;
 }
 
 .aw-pickup-date-selector,
 .aw-pickup-date-row {
-    margin-bottom: 15px;
+    margin-bottom: 8px;
 }
 
 .aw-pickup-date-selector label,
 .aw-pickup-date-row label {
     display: inline-block;
-    margin-right: 10px;
+    margin-right: 8px;
+    font-size: 12px;
     font-weight: 600;
     color: #555;
 }
 
 .aw-pickup-date-select {
-    padding: 6px 10px;
+    padding: 4px 8px;
+    font-size: 12px;
     border: 1px solid #ddd;
     border-radius: 4px;
     background: white;
     cursor: pointer;
-    min-width: 200px;
+    min-width: 180px;
 }
 
 .aw-pickup-time-slots,
 .aw-pickup-time-row {
-    margin-top: 15px;
+    margin-top: 8px;
 }
 
 .aw-pickup-time-label {
     display: block;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
     font-weight: 600;
     color: #555;
 }
 
 .aw-time-slots-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 4px;
 }
 
 .aw-time-slot {
     display: block;
     border: 1px solid #ddd;
     border-radius: 4px;
-    padding: 6px 6px;
+    padding: 4px 5px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
     background: white;
 }
 
@@ -1216,28 +1223,28 @@
 
 .aw-time-slot-display {
     display: block;
-    font-size: 13px;
+    font-size: 11px;
     color: #333;
 }
 
 .aw-cutoff-label {
     display: block;
     color: #dc3545;
-    font-size: 11px;
-    margin-top: 4px;
+    font-size: 10px;
+    margin-top: 2px;
 }
 
 .aw-pickup-times-notice,
 .aw-pickup-notice {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 15px;
-    padding: 10px;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 7px 10px;
     background: #fff3cd;
     border: 1px solid #ffc107;
     border-radius: 4px;
-    font-size: 13px;
+    font-size: 11px;
     color: #856404;
 }
 
@@ -1245,22 +1252,24 @@
 .aw-pickup-notice .dashicons {
     flex-shrink: 0;
     color: #ffc107;
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
 }
 
 .aw-no-pickup-times {
-    padding: 15px;
+    padding: 10px;
     background: #f8f9fa;
     border-radius: 4px;
     text-align: center;
+    font-size: 12px;
     color: #666;
 }
 
 .aw-pickup-times-loading {
     text-align: center;
-    padding: 20px;
+    padding: 12px;
+    font-size: 12px;
     color: #666;
 }
 
@@ -1526,61 +1535,64 @@
 
 /* Rates Section */
 .aw-rates-section {
-    margin-bottom: 10px;
+    margin-bottom: 9px;
 }
 
 .aw-rates-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
     max-height: 280px;
     overflow-y: auto;
     padding-right: 5px;
 }
 
+.aw-modal-col-right[data-shipment-type="DROP"] .aw-rates-section {
+    margin: 0;
+}
+
 .aw-modal-col-right[data-shipment-type="DROP"] .aw-rates-list {
-    max-height: 520px;
+    max-height: 481px;
 }
 
 /* Rate Item Card */
 .aw-rate-item {
     background: #fff;
-    border: 2px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 7px 8px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
 }
 
 .aw-rate-item:hover {
     border-color: #0073aa;
     background: #f8fafc;
-    box-shadow: 0 2px 8px rgba(0, 115, 170, 0.1);
 }
 
 .aw-rate-item.selected {
     border-color: #0073aa;
     background: #eff6ff;
-    box-shadow: 0 0 0 3px rgba(0, 115, 170, 0.15);
+    box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.15);
 }
 
 /* Rate Card Layout */
 .aw-rate-card {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 .aw-rate-logo {
     flex-shrink: 0;
-    width: 48px;
-    height: 36px;
+    width: 36px;
+    height: 28px;
     display: flex;
     align-items: center;
     justify-content: center;
     background: #f8f9fa;
-    border-radius: 6px;
-    padding: 4px;
+    border-radius: 4px;
+    padding: 3px;
 }
 
 .aw-rate-logo img {
@@ -1590,16 +1602,16 @@
 }
 
 .aw-rate-logo-placeholder {
-    width: 48px;
-    height: 36px;
+    width: 36px;
+    height: 28px;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 6px;
+    border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #fff;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 11px;
 }
 
 .aw-rate-info {
@@ -1611,30 +1623,30 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: 4px;
+    margin-bottom: 2px;
 }
 
 .aw-rate-logistic {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     color: #1e293b;
 }
 
 .aw-rate-service {
-    font-size: 12px;
+    font-size: 10px;
     color: #64748b;
     background: #f1f5f9;
-    padding: 2px 8px;
-    border-radius: 4px;
+    padding: 1px 6px;
+    border-radius: 3px;
 }
 
 .aw-rate-meta {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
-    font-size: 12px;
+    gap: 8px;
+    font-size: 11px;
     color: #64748b;
 }
 
@@ -1690,18 +1702,18 @@
 .aw-rate-pricing {
     flex-shrink: 0;
     text-align: right;
-    min-width: 120px;
+    min-width: 100px;
 }
 
 .aw-rate-price-display {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     color: #0073aa;
 }
 
 .aw-rate-discount {
-    margin-top: 4px;
-    font-size: 11px;
+    margin-top: 2px;
+    font-size: 10px;
 }
 
 .aw-discount-label {
@@ -1737,10 +1749,10 @@
 
 /* Pickup Times Wrapper */
 .aw-pickup-times-wrapper {
-    margin-bottom: 10px;
-    padding: 14px;
+    margin-bottom: 8px;
+    padding: 10px;
     background: #FFF;
-    border-radius: 8px;
+    border-radius: 6px;
     border: 1px solid #e5e7eb;
 }
 
@@ -2290,6 +2302,7 @@
    Create AWB Error Notice
    ======================================== */
 .aw-error-notice {
+    grid-column: 1 / -1;
     background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
     border: 1px solid #fecaca;
     border-radius: var(--aw-radius);
@@ -2481,5 +2494,527 @@
 @media screen and (max-width: 600px) {
     .aw-payment-options {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   Coupon System Styles
+   ======================================== */
+
+/* Coupon Trigger Button */
+.aw-coupon-trigger {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 15px;
+    background: #fff;
+    color: #000;
+    border: 1px solid #fde68a;
+    border-radius: var(--aw-radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--aw-transition);
+    line-height: 1.4;
+}
+
+.aw-coupon-trigger:hover {
+    background: #fefce8;
+    border-color: #fcd34d;
+}
+
+.aw-coupon-trigger .dashicons {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+    line-height: 12px;
+}
+
+.aw-coupon-trigger.has-coupon {
+    background: #ca8a04;
+    color: #fff;
+    border-color: #ca8a04;
+}
+
+.aw-coupon-trigger.has-coupon:hover {
+    background: #a16207;
+}
+
+/* Coupon Modal Header */
+.aw-modal-header-coupon {
+    background: #16a34a;
+    color: #fff;
+}
+
+.aw-modal-header-coupon h3 {
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+}
+
+.aw-modal-header-coupon .aw-modal-close {
+    color: #fff;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: var(--aw-radius-sm);
+    transition: var(--aw-transition);
+}
+
+.aw-modal-header-coupon .aw-modal-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.aw-modal-header-coupon .aw-modal-close .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+/* Coupon Input Section */
+.aw-coupon-input-section {
+    margin-bottom: 16px;
+}
+
+.aw-coupon-input-section label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--aw-gray-700);
+}
+
+.aw-coupon-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.aw-coupon-input {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid var(--aw-gray-300);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.aw-coupon-input:focus {
+    outline: none;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+}
+
+/* Coupon Feedback */
+.aw-coupon-feedback {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.aw-coupon-feedback.success {
+    background: var(--aw-success-light);
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+.aw-coupon-feedback.error {
+    background: var(--aw-danger-light);
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+
+.aw-coupon-feedback .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Coupon Applied State */
+.aw-coupon-applied-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--aw-success-light);
+    border: 1px solid #bbf7d0;
+    border-radius: var(--aw-radius);
+    margin-bottom: 16px;
+}
+
+.aw-coupon-applied-card > .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+}
+
+.aw-coupon-applied-info {
+    flex: 1;
+}
+
+.aw-coupon-applied-info strong {
+    display: block;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-size: 14px;
+    color: var(--aw-gray-900);
+}
+
+.aw-coupon-applied-info span {
+    font-size: 12px;
+    color: #15803d;
+}
+
+/* Coupon Divider */
+.aw-coupon-divider {
+    position: relative;
+    text-align: center;
+    margin: 16px 0;
+    border-top: 1px solid var(--aw-gray-200);
+}
+
+.aw-coupon-divider span {
+    position: relative;
+    top: -10px;
+    background: #fff;
+    padding: 0 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aw-gray-500);
+}
+
+/* Coupon Loading */
+.aw-coupon-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    color: var(--aw-gray-500);
+    font-size: 13px;
+}
+
+/* Coupon List */
+.aw-coupon-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.aw-coupon-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: #fff;
+    border: 2px solid var(--aw-gray-200);
+    border-radius: var(--aw-radius);
+    cursor: pointer;
+    transition: var(--aw-transition);
+}
+
+.aw-coupon-item:hover {
+    border-color: #16a34a;
+    background: #f0fdf4;
+}
+
+.aw-coupon-item.applied {
+    border-color: #16a34a;
+    background: var(--aw-success-light);
+    pointer-events: none;
+}
+
+.aw-coupon-item-left {
+    flex: 1;
+    min-width: 0;
+}
+
+.aw-coupon-item-code {
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--aw-gray-900);
+}
+
+.aw-coupon-item-desc {
+    font-size: 12px;
+    color: var(--aw-gray-500);
+    margin-top: 2px;
+}
+
+.aw-coupon-item-expiry {
+    font-size: 11px;
+    color: var(--aw-gray-400);
+    margin-top: 4px;
+}
+
+.aw-coupon-item-right {
+    text-align: right;
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+.aw-coupon-item-value {
+    display: block;
+    font-weight: 700;
+    color: #16a34a;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.aw-coupon-item-applied {
+    font-size: 11px;
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.aw-btn-sm {
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+/* Coupon Empty State */
+.aw-coupon-empty {
+    text-align: center;
+    padding: 24px;
+    color: var(--aw-gray-400);
+}
+
+.aw-coupon-empty p {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+/* Misi & Hadiah nudge inside coupon modal */
+.aw-coupon-mission-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: #fefce8;
+    border: 1px solid #fde68a;
+    border-radius: var(--aw-radius);
+    text-decoration: none;
+    transition: var(--aw-transition);
+}
+
+.aw-coupon-mission-notice:hover {
+    border-color: #fcd34d;
+    box-shadow: var(--aw-shadow-sm);
+}
+
+.aw-coupon-mission-notice > .dashicons {
+    flex-shrink: 0;
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+    color: #ca8a04;
+}
+
+.aw-coupon-mission-text {
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #713f12;
+}
+
+.aw-coupon-mission-text strong {
+    display: block;
+    font-size: 13px;
+    color: #854d0e;
+}
+
+.aw-coupon-mission-cta {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ca8a04;
+    white-space: nowrap;
+}
+
+.aw-coupon-mission-cta .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Cost Summary Coupon Row */
+.aw-cost-coupon {
+    background: #f0fdf4;
+    border-radius: var(--aw-radius-sm);
+    padding: 6px 8px !important;
+}
+
+.aw-cost-coupon .aw-cost-label {
+    color: #16a34a;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.aw-cost-coupon .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.aw-coupon-remove-inline {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--aw-gray-400);
+    padding: 2px;
+    border-radius: 3px;
+    transition: var(--aw-transition);
+    display: inline-flex;
+    align-items: center;
+}
+
+.aw-coupon-remove-inline:hover {
+    color: #dc2626;
+    background: var(--aw-danger-light);
+}
+
+.aw-coupon-remove-inline .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Coupon Responsive */
+@media screen and (max-width: 782px) {
+    .aw-coupon-input-row {
+        flex-direction: column;
+    }
+
+    .aw-coupon-item {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+    }
+
+    .aw-coupon-item-right {
+        text-align: center;
+        margin-left: 0;
+    }
+}
+
+/* Welcome Coupon Notice */
+.aw-welcome-coupon-notice {
+    border: 1px solid #bbf7d0;
+    border-left: 4px solid #16a34a;
+    background: #f0fdf4;
+    padding: 0;
+    margin: 5px 0 15px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.aw-welcome-coupon-inner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+}
+
+.aw-welcome-coupon-icon {
+    flex-shrink: 0;
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: #16a34a;
+}
+
+.aw-welcome-coupon-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.aw-welcome-coupon-content strong {
+    display: block;
+    font-size: 14px;
+    color: #14532d;
+    margin-bottom: 2px;
+}
+
+.aw-welcome-coupon-content p {
+    margin: 0;
+    font-size: 13px;
+    color: #166534;
+    line-height: 1.4;
+}
+
+.aw-welcome-coupon-cta {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    background: #16a34a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+.aw-welcome-coupon-cta:hover,
+.aw-welcome-coupon-cta:focus {
+    background: #15803d;
+    color: #fff;
+}
+
+.aw-welcome-coupon-cta .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.aw-welcome-coupon-dismiss {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #86efac;
+    transition: color 0.15s;
+}
+
+.aw-welcome-coupon-dismiss:hover {
+    color: #14532d;
+}
+
+.aw-welcome-coupon-dismiss .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+@media (max-width: 782px) {
+    .aw-welcome-coupon-inner {
+        flex-direction: column;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .aw-welcome-coupon-cta {
+        width: 100%;
+        justify-content: center;
     }
 }

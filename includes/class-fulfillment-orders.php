@@ -39,6 +39,8 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
             'status' => '_aw_fulfillment_status',
             'payment_url' => '_aw_fulfillment_payment_url',
             'payment_expires_at' => '_aw_fulfillment_payment_expires_at',
+            'coupon_code' => '_aw_fulfillment_coupon_code',
+            'coupon_discount' => '_aw_fulfillment_coupon_discount',
         );
 
         /**
@@ -85,6 +87,10 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
 
             // Add eligibility notice
             add_action('admin_notices', array($this, 'show_eligibility_notice'));
+
+            // Coupon availability notice on orders page
+            add_action('admin_notices', array($this, 'show_welcome_coupon_notice'));
+            add_action('wp_ajax_aw_dismiss_coupon_notice', array($this, 'ajax_dismiss_coupon_notice'));
         }
 
         /**
@@ -550,6 +556,17 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
                     'insufficient_balance' => __('Saldo tidak cukup', 'agenwebsite-shipping'),
                     'not_eligible' => __('Fitur Fulfillment Belum Tersedia', 'agenwebsite-shipping'),
                     'go_to_settings' => __('Buka Pengaturan Fulfillment', 'agenwebsite-shipping'),
+                    'coupon' => __('Kupon', 'agenwebsite-shipping'),
+                    'apply' => __('Pakai', 'agenwebsite-shipping'),
+                    'coupon_applied' => __('Kupon berhasil diterapkan', 'agenwebsite-shipping'),
+                    'coupon_invalid' => __('Kupon tidak valid', 'agenwebsite-shipping'),
+                    'coupon_already_used' => __('Kupon sudah digunakan', 'agenwebsite-shipping'),
+                    'coupon_expired' => __('Kupon sudah kedaluwarsa', 'agenwebsite-shipping'),
+                    'coupon_removed' => __('Kupon dihapus', 'agenwebsite-shipping'),
+                    'no_coupons' => __('Tidak ada kupon tersedia', 'agenwebsite-shipping'),
+                    'loading_coupons' => __('Memuat kupon...', 'agenwebsite-shipping'),
+                    'enter_coupon' => __('Masukkan kode kupon', 'agenwebsite-shipping'),
+                    'free_awb' => __('Buat AWB (Gratis)', 'agenwebsite-shipping'),
                 ),
             ));
         }
@@ -577,6 +594,7 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
             include aw_shipping_plugin_path() . '/views/modals/eligibility-modal.php';
             include aw_shipping_plugin_path() . '/views/modals/payment-pending-modal.php';
             include aw_shipping_plugin_path() . '/views/modals/tracking-modal.php';
+            include aw_shipping_plugin_path() . '/views/modals/coupon-modal.php';
         }
 
         /**
@@ -585,6 +603,92 @@ if (!class_exists('AWShipping_Fulfillment_Orders')):
         public function show_eligibility_notice()
         {
         }
+
+        /**
+         * Show coupon notice on WooCommerce orders page (fetches eligible coupons via AJAX)
+         */
+        public function show_welcome_coupon_notice()
+        {
+            $screen = get_current_screen();
+            if (!$screen) return;
+            if ($screen->id !== 'woocommerce_page_wc-orders' && $screen->id !== 'edit-shop_order') return;
+
+            $user_id = get_current_user_id();
+            if (!$user_id) return;
+
+            if (get_user_meta($user_id, 'aw_coupon_notice_dismissed', true)) return;
+
+            $license_data = get_option('aw_shipping_license', array());
+            if (empty($license_data['type'])) return;
+
+            $fulfillment_url = admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment');
+            ?>
+            <div class="aw-welcome-coupon-notice notice" id="aw-welcome-coupon-notice" style="display: none;">
+                <div class="aw-welcome-coupon-inner">
+                    <span class="aw-welcome-coupon-icon dashicons dashicons-tag"></span>
+                    <div class="aw-welcome-coupon-content">
+                        <strong id="aw-coupon-notice-title"></strong>
+                        <p id="aw-coupon-notice-desc"></p>
+                    </div>
+                    <button type="button" class="aw-welcome-coupon-dismiss" id="aw-dismiss-welcome-coupon" title="<?php esc_attr_e('Tutup', 'agenwebsite-shipping'); ?>">
+                        <span class="dashicons dashicons-no-alt"></span>
+                    </button>
+                </div>
+            </div>
+            <script>
+            (function($) {
+                $.post(ajaxurl, {
+                    action: 'aw_fulfillment_get_eligible_coupons',
+                    nonce: '<?php echo wp_create_nonce('aw_fulfillment_nonce'); ?>'
+                }, function(res) {
+                    var coupons = (res.success && res.data) ? (res.data.coupons || res.data) : [];
+                    if (!coupons.length) return;
+                    var count = coupons.length;
+                    var first = coupons[0];
+                    var label = '';
+                    if (first.discount_type === 'fixed_amount') {
+                        label = 'Diskon Rp ' + Number(first.discount_value).toLocaleString('id-ID');
+                    } else if (first.discount_type === 'percentage') {
+                        label = 'Diskon ' + first.discount_value + '%';
+                    } else {
+                        label = 'Gratis Ongkir';
+                    }
+                    var title, desc;
+                    if (count === 1) {
+                        title = 'Kamu punya kupon ' + first.code + ' — ' + label + '!';
+                        desc = 'Pakai kupon ini saat Generate Resi untuk dapat diskon ongkos kirim.';
+                    } else {
+                        title = 'Kamu punya ' + count + ' kupon tersedia!';
+                        desc = 'Pakai kupon saat Generate Resi untuk dapat diskon ongkos kirim.';
+                    }
+                    $('#aw-coupon-notice-title').text(title);
+                    $('#aw-coupon-notice-desc').text(desc);
+                    $('#aw-welcome-coupon-notice').fadeIn(200);
+                });
+
+                $('#aw-dismiss-welcome-coupon').on('click', function(e) {
+                    e.preventDefault();
+                    $('#aw-welcome-coupon-notice').fadeOut(200);
+                    $.post(ajaxurl, {
+                        action: 'aw_dismiss_coupon_notice',
+                        _wpnonce: '<?php echo wp_create_nonce('aw_dismiss_coupon_notice'); ?>'
+                    });
+                });
+            })(jQuery);
+            </script>
+            <?php
+        }
+
+        /**
+         * AJAX: Dismiss coupon notice permanently
+         */
+        public function ajax_dismiss_coupon_notice()
+        {
+            check_ajax_referer('aw_dismiss_coupon_notice');
+            update_user_meta(get_current_user_id(), 'aw_coupon_notice_dismissed', 1);
+            wp_send_json_success();
+        }
+
     }
 
 endif;

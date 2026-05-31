@@ -1,3 +1,10 @@
+## Version 9.2.20
+- Diskon ongkir otomatis! Dapatkan kupon potongan ongkir langsung saat membuat pengiriman — cek kupon yang tersedia dan nikmati diskon langsung dari halaman order
+- Selesaikan misi & dapatkan reward — sistem misi yang diperbarui dengan reward yang bisa langsung diklaim
+- Estimasi waktu pickup kini ditampilkan saat memilih tarif pengiriman
+- Proses checkout lebih cepat — optimasi loading saat pelanggan menambahkan produk ke keranjang
+- Perbaikan tampilan & navigasi halaman pengaturan
+
 ## Version 9.2.19
 - Dukungan tipe pengiriman Drop Off — pengguna kini bisa pilih antara PICKUP atau DROP saat membuat resi di fulfillment
 - Kalkulasi berat volumetrik/dimensi ditambahkan ke perhitungan tarif ongkir — dimensi paket (P/L/T) kini dikirim ke API

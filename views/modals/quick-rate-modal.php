@@ -97,10 +97,6 @@ if (!defined('ABSPATH')) {
                                     <label class="aw-pickup-time-label"><?php esc_html_e('Waktu Penjemputan', 'agenwebsite-shipping'); ?></label>
                                     <div class="aw-time-slots-grid" id="aw-time-slots-grid"></div>
                                 </div>
-                                <div class="aw-notice aw-notice-info">
-                                    <span class="dashicons dashicons-info"></span>
-                                    <span><?php esc_html_e('Kurir akan datang dalam rentang waktu yang dipilih.', 'agenwebsite-shipping'); ?></span>
-                                </div>
                             </div>
                             <input type="hidden" id="aw-selected-pickup-time" name="pickup_time" value="">
                         </div>
@@ -186,7 +182,6 @@ if (!defined('ABSPATH')) {
                             </button>
                         </div>
                         <button type="button" class="aw-btn-topup-inline" id="aw-btn-topup-inline">
-                            <span class="dashicons dashicons-plus-alt2"></span>
                             <?php esc_html_e('Topup', 'agenwebsite-shipping'); ?>
                         </button>
                         <div class="aw-balance-amount" id="aw-available-balance">
@@ -201,6 +196,10 @@ if (!defined('ABSPATH')) {
                 <h4 class="aw-section-title">
                     <span class="dashicons dashicons-calculator"></span>
                     <?php esc_html_e('Ringkasan Biaya', 'agenwebsite-shipping'); ?>
+                    <button type="button" class="aw-coupon-trigger" id="aw-coupon-trigger" style="display: none;">
+                        <span class="dashicons dashicons-tag"></span>
+                        <span class="aw-coupon-trigger-text"><?php esc_html_e('Kupon', 'agenwebsite-shipping'); ?></span>
+                    </button>
                 </h4>
                 <div class="aw-cost-breakdown">
                     <div class="aw-cost-row" id="aw-original-price-row" style="display: none;">
@@ -214,6 +213,18 @@ if (!defined('ABSPATH')) {
                     <div class="aw-cost-row">
                         <span class="aw-cost-label"><?php esc_html_e('Ongkos Kirim', 'agenwebsite-shipping'); ?></span>
                         <span class="aw-cost-value" id="aw-shipping-cost">-</span>
+                    </div>
+                    <div class="aw-cost-row aw-cost-coupon" id="aw-coupon-row" style="display: none;">
+                        <span class="aw-cost-label" style="color: #16a34a;">
+                            <span class="dashicons dashicons-tag"></span>
+                            <?php esc_html_e('Kupon', 'agenwebsite-shipping'); ?> (<span id="aw-coupon-code-display"></span>)
+                        </span>
+                        <span class="aw-cost-value" style="display: flex; align-items: center; gap: 6px;">
+                            <span id="aw-coupon-discount-display" style="color: #16a34a; font-weight: 600;"></span>
+                            <button type="button" class="aw-coupon-remove-inline" id="aw-coupon-remove-inline" title="<?php esc_attr_e('Hapus Kupon', 'agenwebsite-shipping'); ?>">
+                                <span class="dashicons dashicons-no-alt"></span>
+                            </button>
+                        </span>
                     </div>
                     <?php if ($is_free): ?>
                     <div class="aw-cost-row aw-cost-fee">

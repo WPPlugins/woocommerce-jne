@@ -1611,6 +1611,315 @@
     }
 }
 
+/* ========================================
+   Gamification Tasks (Misi & Hadiah)
+   ======================================== */
+
+/* Tasks Card Header Accent */
+.aw-tasks-card .aw-card-header {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    border-bottom-color: #bbf7d0 !important;
+}
+
+.aw-tasks-card .aw-card-header h3 .dashicons {
+    color: var(--kiriman-success);
+}
+
+/* Intro Text */
+.aw-tasks-intro {
+    margin: 0 0 16px !important;
+    color: var(--kiriman-text-muted) !important;
+    font-size: 13px;
+}
+
+/* Loading State */
+.aw-tasks-loading {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--kiriman-text-muted);
+    font-size: 13px;
+}
+
+.aw-tasks-loading .spinner {
+    float: none !important;
+    margin: 0 6px 0 0 !important;
+}
+
+/* Empty State */
+.aw-tasks-empty {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--kiriman-text-muted);
+    font-size: 13px;
+}
+
+/* Error State */
+.aw-tasks-error {
+    text-align: center;
+    padding: 16px;
+    color: var(--kiriman-danger);
+    font-size: 13px;
+    background: #fef2f2;
+    border-radius: var(--kiriman-radius-md);
+    border: 1px solid #fecaca;
+}
+
+.aw-tasks-error .dashicons {
+    vertical-align: text-bottom;
+    margin-right: 4px;
+}
+
+/* Task List */
+.aw-tasks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Individual Task Item */
+.aw-task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    background: var(--kiriman-bg-section);
+    border: 1px solid var(--kiriman-border);
+    border-radius: var(--kiriman-radius-md);
+    transition: var(--kiriman-transition);
+}
+
+.aw-task-item:hover {
+    border-color: #d1d5db;
+    box-shadow: var(--kiriman-shadow-sm);
+}
+
+/* Task Icon */
+.aw-task-icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-radius: var(--kiriman-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aw-task-icon .dashicons {
+    color: #fff;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+/* Task Details */
+.aw-task-details {
+    flex: 1;
+    min-width: 0;
+}
+
+.aw-task-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--kiriman-text-primary);
+    margin-bottom: 4px;
+    line-height: 1.4;
+}
+
+.aw-task-description {
+    font-size: 12px;
+    color: var(--kiriman-text-muted);
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+
+/* Reward Badge */
+.aw-task-reward {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 50px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+/* Task Action Column */
+.aw-task-action {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+}
+
+/* Claim Button (WhatsApp green) */
+.aw-btn-claim {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    background: #25D366 !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: var(--kiriman-radius-sm) !important;
+    padding: 8px 16px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+    transition: var(--kiriman-transition);
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(37, 211, 102, 0.3);
+}
+
+.aw-btn-claim:hover {
+    background: #128C7E !important;
+    box-shadow: 0 2px 6px rgba(18, 140, 126, 0.4);
+}
+
+.aw-btn-claim:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.aw-btn-claim .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Pending Badge */
+.aw-task-pending-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    white-space: nowrap;
+}
+
+/* Approved Block */
+.aw-task-approved {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: var(--kiriman-radius-sm);
+    padding: 8px 10px;
+    min-width: 180px;
+}
+
+.aw-task-approved-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #166534;
+    margin-bottom: 4px;
+}
+
+.aw-task-coupon-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+/* Coupon Code Display */
+.aw-task-coupon-code {
+    display: inline-block;
+    padding: 3px 8px !important;
+    font-family: 'SF Mono', 'Consolas', 'Monaco', monospace !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: #166534 !important;
+    background: #fff !important;
+    border: 1px dashed #86efac !important;
+    border-radius: var(--kiriman-radius-sm);
+    letter-spacing: 0.5px;
+    user-select: all;
+}
+
+/* Copy Button */
+.aw-btn-copy {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #166534;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-radius: var(--kiriman-radius-sm);
+    cursor: pointer;
+    transition: var(--kiriman-transition);
+    white-space: nowrap;
+}
+
+.aw-btn-copy:hover {
+    background: #bbf7d0;
+    border-color: #4ade80;
+}
+
+.aw-btn-expand-coupons {
+    display: block;
+    width: 100%;
+    padding: 3px 0;
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #166534;
+    background: none;
+    border: 1px dashed #86efac;
+    border-radius: var(--kiriman-radius-sm);
+    cursor: pointer;
+    transition: var(--kiriman-transition);
+}
+
+.aw-btn-expand-coupons:hover {
+    background: #dcfce7;
+}
+
+.aw-task-coupon-expiry {
+    font-size: 10px;
+    color: var(--kiriman-text-muted);
+    margin-bottom: 2px;
+}
+
+.aw-task-coupon-note {
+    font-size: 10px;
+    color: var(--kiriman-text-light);
+    font-style: italic;
+}
+
+/* Responsive for Tasks */
+@media screen and (max-width: 782px) {
+    .aw-task-item {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .aw-task-action {
+        width: 100%;
+    }
+
+    .aw-btn-claim {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .aw-task-approved {
+        min-width: unset;
+        width: 100%;
+    }
+
+    .aw-task-coupon-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .aw-task-pending-badge {
+        width: 100%;
+        text-align: center;
+    }
+}
+
 /* Responsive Warning Banner */
 @media screen and (max-width: 782px) {
     .aw-shipper-warning-banner {

@@ -53,11 +53,9 @@ $license_email = isset($license_data['email']) ? $license_data['email'] : '';
 
         <div class="aw-rejected-contact-buttons">
             <a href="mailto:support@agenwebsite.com?subject=Review Toko - <?php echo esc_attr($license_code); ?>" class="button button-secondary">
-                <span class="dashicons dashicons-email"></span>
                 support@agenwebsite.com
             </a>
-            <a href="https://wa.me/6281234567890?text=Halo, saya memerlukan bantuan untuk review toko dengan lisensi: <?php echo esc_attr($license_code); ?>" target="_blank" class="button button-secondary">
-                <span class="dashicons dashicons-whatsapp"></span>
+            <a href="https://support.agenwebsite.com/?text=Halo, saya memerlukan bantuan untuk review toko dengan lisensi: <?php echo esc_attr($license_code); ?>" target="_blank" class="button button-secondary">
                 WhatsApp Support
             </a>
         </div>

@@ -108,36 +108,6 @@ $shipper_configured = !empty($shipper_settings['name'])
     <?php endif; ?>
 
 
-    <!-- Gamification - Misi & Hadiah Card -->
-    <div class="aw-fulfillment-card aw-gamification-card aw-card-full-width">
-        <div class="aw-card-header">
-            <h3><span class="dashicons dashicons-awards"></span> Misi & Hadiah</h3>
-            <button type="button" class="aw-refresh-btn" id="aw-refresh-tasks" title="Refresh">
-                <span class="dashicons dashicons-update"></span>
-            </button>
-        </div>
-        <div class="aw-card-body">
-            <div id="aw-gamification-loading" class="aw-gamification-loading">
-                <span class="spinner is-active" style="float: none;"></span>
-                <p>Memuat misi...</p>
-            </div>
-            <div id="aw-gamification-content" style="display: none;">
-                <div class="aw-gamification-intro">
-                    <p>Selesaikan misi berikut untuk mendapatkan bonus saldo!</p>
-                </div>
-                <div id="aw-gamification-tasks" class="aw-gamification-tasks">
-                    <!-- Tasks will be loaded via AJAX -->
-                </div>
-            </div>
-            <div id="aw-gamification-error" style="display: none;">
-                <p class="aw-error-message">
-                    <span class="dashicons dashicons-warning"></span>
-                    <span id="aw-gamification-error-text">Gagal memuat misi</span>
-                </p>
-            </div>
-        </div>
-    </div>
-
     <div class="aw-fulfillment-grid">
         <!-- Wallet Card -->
         <div class="aw-fulfillment-card aw-wallet-card">
@@ -154,10 +124,10 @@ $shipper_configured = !empty($shipper_settings['name'])
                 </div>
                 <div class="aw-wallet-actions">
                     <button type="button" class="button button-primary aw-topup-btn" id="aw-open-topup">
-                        <span class="dashicons dashicons-plus-alt2"></span> Top Up Saldo
+                        Top Up Saldo
                     </button>
                     <button type="button" class="button aw-history-btn" id="aw-view-history">
-                        <span class="dashicons dashicons-list-view"></span> Riwayat
+                        Riwayat
                     </button>
                 </div>
             </div>
@@ -195,6 +165,21 @@ $shipper_configured = !empty($shipper_settings['name'])
             </div>
         </div>
 
+        <!-- Misi & Hadiah Card -->
+        <div class="aw-fulfillment-card aw-tasks-card aw-card-full-width">
+            <div class="aw-card-header">
+                <h3><span class="dashicons dashicons-awards"></span> <?php esc_html_e('Misi & Hadiah', 'agenwebsite-shipping'); ?></h3>
+                <button type="button" class="aw-refresh-btn" id="aw-refresh-tasks" title="<?php esc_attr_e('Refresh', 'agenwebsite-shipping'); ?>"><span class="dashicons dashicons-update"></span></button>
+            </div>
+            <div class="aw-card-body">
+                <p class="aw-tasks-intro"><?php esc_html_e('Selesaikan misi untuk mendapatkan kupon diskon ongkir!', 'agenwebsite-shipping'); ?></p>
+                <div id="aw-tasks-loading" class="aw-tasks-loading"><span class="spinner is-active"></span> <?php esc_html_e('Memuat misi...', 'agenwebsite-shipping'); ?></div>
+                <div id="aw-tasks-list" class="aw-tasks-list" style="display:none;"></div>
+                <div id="aw-tasks-empty" class="aw-tasks-empty" style="display:none;"><?php esc_html_e('Belum ada misi tersedia saat ini.', 'agenwebsite-shipping'); ?></div>
+                <div id="aw-tasks-error" class="aw-tasks-error" style="display:none;"><span class="dashicons dashicons-warning"></span> <span id="aw-tasks-error-text"><?php esc_html_e('Gagal memuat misi', 'agenwebsite-shipping'); ?></span></div>
+            </div>
+        </div>
+
         <!-- Quick Links to Other Sections -->
         <div class="aw-fulfillment-card aw-quick-links-card aw-card-full-width">
             <div class="aw-card-header">
@@ -219,258 +204,13 @@ $shipper_configured = !empty($shipper_settings['name'])
 
 </div>
 
-<style>
-/* Gamification Card Styles */
-.aw-gamification-card {
-    background: linear-gradient(135deg, #fff 0%, #f0fdf4 100%);
-}
-
-.aw-gamification-card .aw-card-header h3 {
-    color: #166534;
-}
-
-.aw-gamification-card .aw-card-header h3 .dashicons {
-    color: #22c55e;
-}
-
-.aw-gamification-loading {
-    text-align: center;
-    padding: 30px;
-}
-
-.aw-gamification-loading p {
-    margin: 10px 0 0;
-    color: #64748b;
-}
-
-.aw-gamification-intro {
-    margin-bottom: 20px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.aw-gamification-intro p {
-    margin: 0;
-    color: #64748b;
-    font-size: 14px;
-}
-
-.aw-gamification-tasks {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.aw-task-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 20px;
-    background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    transition: all 0.2s ease;
-}
-
-.aw-task-item:hover {
-    border-color: #86efac;
-    box-shadow: 0 2px 8px rgba(34, 197, 94, 0.1);
-}
-
-.aw-task-item.completed {
-    background: #f0fdf4;
-    border-color: #86efac;
-}
-
-.aw-task-info {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex: 1;
-    padding-right: 10px;
-}
-
-.aw-task-icon {
-    width: 44px;
-    height: 44px;
-    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #22c55e;
-    flex-shrink: 0;
-}
-
-.aw-task-item.completed .aw-task-icon {
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-    color: white;
-}
-
-.aw-task-details {
-    flex: 1;
-}
-
-.aw-task-title {
-    display: block;
-    font-weight: 600;
-    color: #1e293b;
-    margin-bottom: 4px;
-    font-size: 15px;
-}
-
-.aw-task-description {
-    display: block;
-    font-size: 13px;
-    color: #64748b;
-    line-height: 1.4;
-}
-
-.aw-task-prize {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    margin-right: 16px;
-}
-
-.aw-task-prize-label {
-    font-size: 11px;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-}
-
-.aw-task-prize-amount {
-    font-size: 18px;
-    font-weight: 700;
-    color: #16a34a;
-}
-
-.aw-task-action {
-    flex-shrink: 0;
-}
-
-.aw-btn-claim {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #25D366;
-    color: white;
-    padding: 10px 18px;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: all 0.2s ease;
-    border: none;
-    cursor: pointer;
-}
-
-.aw-btn-claim:hover {
-    background: #128C7E;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
-    color: white;
-}
-
-.aw-btn-claim svg {
-    width: 16px;
-    height: 16px;
-}
-
-.aw-badge-completed,
-.aw-badge-claimed {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-    color: white;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-    min-width: 120px;
-}
-
-.aw-badge-completed .dashicons,
-.aw-badge-claimed-icon .dashicons {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-}
-
-.aw-badge-claimed-icon {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 50%;
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.aw-badge-claimed-text {
-    font-weight: 600;
-    font-size: 13px;
-}
-
-.aw-badge-claimed-date {
-    font-size: 11px;
-    opacity: 0.9;
-    font-weight: 400;
-}
-
-.aw-gamification-empty {
-    text-align: center;
-    padding: 30px;
-    color: #64748b;
-}
-
-.aw-error-message {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #fef2f2;
-    color: #dc2626;
-    padding: 12px 16px;
-    border-radius: 8px;
-    border: 1px solid #fecaca;
-    margin: 0;
-}
-
-@media (max-width: 768px) {
-    .aw-task-item {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
-    .aw-task-prize {
-        align-items: flex-start;
-        margin-right: 0;
-    }
-
-    .aw-task-action {
-        width: 100%;
-    }
-
-    .aw-btn-claim,
-    .aw-badge-completed,
-    .aw-badge-claimed {
-        width: 100%;
-        justify-content: center;
-    }
-}
-</style>
 
 <!-- Top Up Modal -->
 <div id="aw-topup-modal" class="aw-modal" style="display: none;">
     <div class="aw-modal-overlay"></div>
     <div class="aw-modal-container aw-modal-medium">
         <div class="aw-modal-header">
-            <h3><span class="dashicons dashicons-plus-alt2"></span> Top Up Saldo</h3>
+            <h3>Top Up Saldo</h3>
             <button type="button" class="aw-modal-close" id="aw-topup-modal-close">
                 <span class="dashicons dashicons-no-alt"></span>
             </button>
@@ -567,132 +307,8 @@ jQuery(document).ready(function($) {
         // Load balance
         loadWalletBalance();
         // Load gamification tasks
-        loadGamificationTasks();
+        awLoadTasks();
     }
-
-    // Load gamification tasks
-    function loadGamificationTasks() {
-        $('#aw-gamification-loading').show();
-        $('#aw-gamification-content, #aw-gamification-error').hide();
-
-        $.ajax({
-            url: awShipping.ajax_url,
-            type: 'POST',
-            data: {
-                action: 'aw_shipping_get_gamification_tasks',
-                _wpnonce: awShipping._wpnonce
-            },
-            success: function(response) {
-                $('#aw-gamification-loading').hide();
-
-                if (response.success && response.data.tasks) {
-                    renderGamificationTasks(response.data.tasks);
-                    $('#aw-gamification-content').show();
-                } else {
-                    $('#aw-gamification-error-text').text('Tidak ada misi tersedia saat ini');
-                    $('#aw-gamification-error').show();
-                }
-            },
-            error: function() {
-                $('#aw-gamification-loading').hide();
-                $('#aw-gamification-error-text').text('Gagal memuat misi');
-                $('#aw-gamification-error').show();
-            }
-        });
-    }
-
-    // Render gamification tasks
-    function renderGamificationTasks(tasks) {
-        var html = '';
-        var siteUrl = '<?php echo esc_js(home_url()); ?>';
-        var license = '<?php echo esc_js(aw_shipping_license()); ?>';
-
-        if (tasks.length === 0) {
-            html = '<div class="aw-gamification-empty"><p>Tidak ada misi tersedia saat ini.</p></div>';
-        } else {
-            tasks.forEach(function(task) {
-                // API returns 'completed' not 'is_completed'
-                var isCompleted = task.completed || false;
-                var completedAt = task.completed_at ? new Date(task.completed_at) : null;
-
-                // Use whatsapp_link from API if available, otherwise build from template
-                var whatsappLink = task.whatsapp_link || '';
-                if (!whatsappLink && task.whatsapp_message_template) {
-                    var whatsappMessage = task.whatsapp_message_template
-                        .replace(/\{\{task_name\}\}/g, task.title || '')
-                        .replace(/\{\{site_url\}\}/g, siteUrl)
-                        .replace(/\{\{license_code\}\}/g, license)
-                        .replace(/\{\{prize_amount\}\}/g, formatRupiah(task.prize_amount || 0));
-                    whatsappLink = 'https://support.agenwebsite.com/?text=' + encodeURIComponent(whatsappMessage);
-                }
-
-                html += '<div class="aw-task-item' + (isCompleted ? ' completed' : '') + '">';
-                html += '  <div class="aw-task-info">';
-                html += '    <div class="aw-task-icon">';
-                if (isCompleted) {
-                    html += '      <span class="dashicons dashicons-yes-alt"></span>';
-                } else {
-                    html += '      <span class="dashicons dashicons-awards"></span>';
-                }
-                html += '    </div>';
-                html += '    <div class="aw-task-details">';
-                html += '      <span class="aw-task-title">' + escapeHtml(task.title || '') + '</span>';
-                html += '      <span class="aw-task-description">' + escapeHtml(task.description || '') + '</span>';
-                html += '    </div>';
-                html += '  </div>';
-                html += '  <div class="aw-task-prize">';
-                html += '    <span class="aw-task-prize-label">Hadiah</span>';
-                html += '    <span class="aw-task-prize-amount">' + formatRupiah(task.prize_amount || 0) + '</span>';
-                html += '  </div>';
-                html += '  <div class="aw-task-action">';
-                if (isCompleted) {
-                    html += '    <div class="aw-badge-claimed">';
-                    html += '      <span class="aw-badge-claimed-text">Sudah Diklaim</span>';
-                    if (completedAt) {
-                        html += '      <span class="aw-badge-claimed-date">' + formatDate(completedAt) + '</span>';
-                    }
-                    html += '    </div>';
-                } else {
-                    html += '    <a href="' + whatsappLink + '" target="_blank" class="aw-btn-claim">';
-                    html += '      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
-                    html += '      Klaim Hadiah';
-                    html += '    </a>';
-                }
-                html += '  </div>';
-                html += '</div>';
-            });
-        }
-
-        $('#aw-gamification-tasks').html(html);
-    }
-
-    // Format date helper
-    function formatDate(date) {
-        var options = { day: 'numeric', month: 'short', year: 'numeric' };
-        return date.toLocaleDateString('id-ID', options);
-    }
-
-    // Format rupiah
-    function formatRupiah(amount) {
-        return 'Rp ' + new Intl.NumberFormat('id-ID').format(amount);
-    }
-
-    // Escape HTML
-    function escapeHtml(text) {
-        var div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    // Refresh tasks
-    $('#aw-refresh-tasks').on('click', function() {
-        var $btn = $(this);
-        $btn.addClass('spinning');
-        loadGamificationTasks();
-        setTimeout(function() {
-            $btn.removeClass('spinning');
-        }, 1000);
-    });
 
     // Load wallet balance
     function loadWalletBalance() {
@@ -879,6 +495,200 @@ jQuery(document).ready(function($) {
             'transform': 'translateY(0)'
         });
     });
+
+    // ========================================
+    // Gamification Tasks (Misi & Hadiah)
+    // ========================================
+
+    function awEscapeHtml(str) {
+        if (!str) return '';
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
+
+    function awFormatReward(task) {
+        var text;
+        if (task.reward_type === 'free_shipment') {
+            text = 'Gratis Ongkir';
+        } else if (task.reward_type === 'percentage') {
+            text = 'Diskon ' + Number(task.reward_value) + '%';
+            if (task.reward_max_discount) {
+                text += ' (maks Rp ' + Number(task.reward_max_discount).toLocaleString('id-ID') + ')';
+            }
+        } else {
+            // fixed_amount
+            text = 'Diskon Rp ' + Number(task.reward_value).toLocaleString('id-ID');
+        }
+        var qty = Number(task.reward_quantity || 1);
+        if (qty > 1) {
+            text += ' × ' + qty + ' kupon';
+        }
+        return text;
+    }
+
+    function awFormatDate(dateStr) {
+        if (!dateStr) return '-';
+        try {
+            var d = new Date(dateStr);
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        } catch(e) {
+            return dateStr;
+        }
+    }
+
+    function awLoadTasks() {
+        $('#aw-tasks-loading').show();
+        $('#aw-tasks-list, #aw-tasks-empty, #aw-tasks-error').hide();
+
+        $.ajax({
+            url: awShipping.ajax_url,
+            type: 'POST',
+            data: {
+                action: 'aw_shipping_get_tasks',
+                _wpnonce: awShipping._wpnonce
+            },
+            success: function(response) {
+                $('#aw-tasks-loading').hide();
+                if (response.success && response.data && response.data.tasks && response.data.tasks.length > 0) {
+                    awRenderTasks(response.data.tasks);
+                    $('#aw-tasks-list').show();
+                } else if (response.success) {
+                    $('#aw-tasks-empty').show();
+                } else {
+                    $('#aw-tasks-error-text').text(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Gagal memuat misi', 'agenwebsite-shipping')); ?>');
+                    $('#aw-tasks-error').show();
+                }
+            },
+            error: function() {
+                $('#aw-tasks-loading').hide();
+                $('#aw-tasks-error').show();
+            }
+        });
+    }
+
+    function awRenderTasks(tasks) {
+        var html = '';
+        $.each(tasks, function(i, task) {
+            var iconClass = task.icon ? task.icon : 'dashicons-star-filled';
+            var status = task.claim_status || 'none';
+
+            html += '<div class="aw-task-item" data-task-id="' + awEscapeHtml(task.task_id) + '">';
+            html += '<div class="aw-task-icon"><span class="dashicons ' + awEscapeHtml(iconClass) + '"></span></div>';
+            html += '<div class="aw-task-details">';
+            html += '<div class="aw-task-title">' + awEscapeHtml(task.title) + '</div>';
+            html += '<div class="aw-task-description">' + awEscapeHtml(task.description) + '</div>';
+            html += '<span class="aw-task-reward">' + awEscapeHtml(awFormatReward(task)) + '</span>';
+            html += '</div>';
+            html += '<div class="aw-task-action">';
+
+            var couponCodes = (task.coupon_codes && task.coupon_codes.length) ? task.coupon_codes : (task.coupon_code ? [task.coupon_code] : []);
+
+            if (status === 'approved' && couponCodes.length) {
+                // Approved with coupon(s) - show reveal block
+                html += '<div class="aw-task-approved">';
+                var couponLabel = couponCodes.length > 1
+                    ? '<?php echo esc_js(__('Selamat! Kupon Anda:', 'agenwebsite-shipping')); ?> (' + couponCodes.length + ')'
+                    : '<?php echo esc_js(__('Selamat! Kupon Anda:', 'agenwebsite-shipping')); ?>';
+                html += '<div class="aw-task-approved-label">' + couponLabel + '</div>';
+                var visibleCount = Math.min(couponCodes.length, 2);
+                $.each(couponCodes, function(ci, code) {
+                    var hidden = ci >= 2 ? ' style="display:none"' : '';
+                    html += '<div class="aw-task-coupon-row"' + hidden + '>';
+                    html += '<code class="aw-task-coupon-code">' + awEscapeHtml(code) + '</code>';
+                    html += '<button type="button" class="aw-btn-copy" data-code="' + awEscapeHtml(code) + '" title="Salin"><?php echo esc_js(__('Salin', 'agenwebsite-shipping')); ?></button>';
+                    html += '</div>';
+                });
+                if (couponCodes.length > 2) {
+                    html += '<button type="button" class="aw-btn-expand-coupons"><?php echo esc_js(__('Lihat semua', 'agenwebsite-shipping')); ?> (' + (couponCodes.length - 2) + ' <?php echo esc_js(__('lainnya', 'agenwebsite-shipping')); ?>)</button>';
+                }
+                html += '<div class="aw-task-coupon-expiry"><?php echo esc_js(__('Berlaku sampai', 'agenwebsite-shipping')); ?> ' + awFormatDate(task.coupon_expires_at) + '</div>';
+                html += '<div class="aw-task-coupon-note"><?php echo esc_js(__('Kupon juga tersedia di Generate Resi saat buat AWB.', 'agenwebsite-shipping')); ?></div>';
+                html += '</div>';
+            } else if (status === 'pending') {
+                // Pending verification
+                html += '<span class="aw-task-pending-badge"><?php echo esc_js(__('Menunggu verifikasi', 'agenwebsite-shipping')); ?></span>';
+            } else {
+                // none or rejected - show claim button
+                html += '<button type="button" class="button aw-btn-claim" data-task-id="' + awEscapeHtml(task.task_id) + '">';
+                html += '<span class="dashicons dashicons-whatsapp"></span> <?php echo esc_js(__('Klaim Bonus', 'agenwebsite-shipping')); ?>';
+                html += '</button>';
+            }
+
+            html += '</div>'; // .aw-task-action
+            html += '</div>'; // .aw-task-item
+        });
+
+        $('#aw-tasks-list').html(html);
+    }
+
+    // Refresh tasks button
+    $('#aw-refresh-tasks').on('click', function() {
+        var $btn = $(this);
+        $btn.addClass('spinning');
+        awLoadTasks();
+        setTimeout(function() { $btn.removeClass('spinning'); }, 1000);
+    });
+
+    // Claim task handler
+    $(document).on('click', '.aw-btn-claim', function() {
+        var $btn = $(this);
+        var taskId = $btn.data('task-id');
+
+        $btn.prop('disabled', true).text('<?php echo esc_js(__('Memproses...', 'agenwebsite-shipping')); ?>');
+
+        $.ajax({
+            url: awShipping.ajax_url,
+            type: 'POST',
+            data: {
+                action: 'aw_shipping_claim_task',
+                _wpnonce: awShipping._wpnonce,
+                task_id: taskId
+            },
+            success: function(response) {
+                if (response.success && response.data && response.data.whatsapp_link) {
+                    window.open(response.data.whatsapp_link, '_blank');
+                    awLoadTasks();
+                } else {
+                    alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Gagal mengklaim misi', 'agenwebsite-shipping')); ?>');
+                    $btn.prop('disabled', false).html('<span class="dashicons dashicons-whatsapp"></span> <?php echo esc_js(__('Klaim Bonus', 'agenwebsite-shipping')); ?>');
+                }
+            },
+            error: function() {
+                alert('<?php echo esc_js(__('Terjadi kesalahan. Silakan coba lagi.', 'agenwebsite-shipping')); ?>');
+                $btn.prop('disabled', false).html('<span class="dashicons dashicons-whatsapp"></span> <?php echo esc_js(__('Klaim Bonus', 'agenwebsite-shipping')); ?>');
+            }
+        });
+    });
+
+    // Copy coupon code handler
+    $(document).on('click', '.aw-btn-copy', function() {
+        var $btn = $(this);
+        var code = $btn.data('code');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(function() {
+                $btn.text('<?php echo esc_js(__('Tersalin!', 'agenwebsite-shipping')); ?>');
+                setTimeout(function() { $btn.text('<?php echo esc_js(__('Salin', 'agenwebsite-shipping')); ?>'); }, 2000);
+            });
+        } else {
+            // Fallback for older browsers
+            var $temp = $('<input>');
+            $('body').append($temp);
+            $temp.val(code).select();
+            document.execCommand('copy');
+            $temp.remove();
+            $btn.text('<?php echo esc_js(__('Tersalin!', 'agenwebsite-shipping')); ?>');
+            setTimeout(function() { $btn.text('<?php echo esc_js(__('Salin', 'agenwebsite-shipping')); ?>'); }, 2000);
+        }
+    });
+
+    // Expand hidden coupons
+    $(document).on('click', '.aw-btn-expand-coupons', function() {
+        $(this).closest('.aw-task-approved').find('.aw-task-coupon-row:hidden').slideDown(150);
+        $(this).remove();
+    });
+
 });
 </script>
 <?php endif; ?>

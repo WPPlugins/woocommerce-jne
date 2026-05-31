@@ -1,10 +1,10 @@
 === AgenWebsite Shipping - Plugin Ongkos Kirim & Generate Resi Otomatis Semua Kurir Indonesia ===
 Contributors: agenwebsite
 Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
-Tags: shipping, jne, woocommerce, resi, awb, ongkir, kurir, indonesia, tiki, sicepat, jnt, anteraja, paxel, gosend
+Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki, sicepat, jnt, anteraja, pos
 Requires at least: 6.8
 Tested up to: 6.9
-Stable tag: 9.2.19
+Stable tag: 9.2.20
 Requires PHP: 7.4
 WC requires at least: 9.0.0
 WC tested up to: 10.4.3
@@ -73,6 +73,7 @@ Pelanggan lacak paket langsung dari akun mereka. Notifikasi email otomatis saat 
 **EKSKLUSIF (Rp 279.000/tahun)**
 - Semua kurir utama Indonesia
 - Cetak resi otomatis (AWB)
+- Diskon ongkir otomatis
 - Asuransi pengiriman
 - COD terintegrasi
 - Subsidi ongkir
@@ -175,21 +176,21 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 
 == Screenshots ==
 
-1. Setup mudah dalam 3 langkah
-2. Dashboard admin yang intuitif
-3. Pengiriman internasional dengan POS dan JNE
-4. Pengiriman instan oleh paxel dan gosend
-5. Custom tarif sesuai provinsi, kota, kecamatan
-6. Integrasi automatis AWB dengan JNE, JNT, AnterAja, dan Paxel
-7. Pemilihan alamat instan dengan pinpoint di peta
-8. Pencarian provinsi, kota, kecamatan dengan mudah
-9. Tarif ongkos kirim real-time dan lengkap
-10. Checkout user friendly di desktop dan mobile
-11. Buat resi/AWB otomatis langsung dari halaman order
-12. Pilih jadwal pickup dan opsi pembayaran
-13. Cetak packing slip label pengiriman thermal
+1. Setup Wizard - Konfigurasi plugin dalam 3 langkah mudah
+2. Dashboard Admin - Kelola pengiriman dari satu tempat
+3. Kurir Internasional - Ekspansi bisnis ke luar negeri dengan POS International
+4. Pengiriman Instan - Same-day delivery dengan GoSend dan Grab
+5. Tarif Kustom - Atur ongkir spesifik per provinsi, kota, kecamatan
+6. Cetak Resi Otomatis - Generate AWB langsung dari dashboard
+7. Pinpoint Alamat - Pemilihan lokasi akurat dengan peta interaktif
+8. Pencarian Wilayah - Autocomplete untuk provinsi, kota, kecamatan
+9. Tarif Real-time - Ongkir akurat dari semua kurir
+10. Checkout Responsif - Pengalaman optimal di desktop dan mobile
 
 == Changelog ==
+
+= 9.2.20 =
+Diskon ongkir otomatis! Dapatkan kupon potongan ongkir langsung saat buat pengiriman. Sistem misi diperbarui dengan reward yang bisa diklaim. Estimasi waktu pickup saat pilih tarif. Proses checkout lebih cepat.
 
 = 9.2.19 =
 Dukungan tipe pengiriman Drop Off (PICKUP/DROP) di fulfillment. Kalkulasi berat volumetrik/dimensi untuk tarif ongkir. Refaktor email notifikasi pengiriman (langsung via trigger, tanpa Action Scheduler). Dukungan meta Everpro di AWB callback. Overhaul UI modal fulfillment dengan layout dua kolom dan skeleton loading. Perbaikan format tanggal tracking dan AJAX tracking error handling.
