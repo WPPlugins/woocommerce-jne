@@ -37,11 +37,16 @@ if ($disabled_section) : ?>
                 <?php endif; ?>
             </div>
             <div class="aw-upgrade-action">
-                <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=upgrade-banner" target="_blank" class="aw-upgrade-btn">
-                    <span class="dashicons dashicons-arrow-up-alt"></span>
-                    UPGRADE TO PRO
-                </a>
-                <p class="aw-upgrade-note">Free trial 14 days</p>
+                <?php if (function_exists('aw_shipping_pro_trial_eligible') && aw_shipping_pro_trial_eligible()) : ?>
+                    <?php // Trial available: the trial button is the only call to action ("Lihat fitur lengkap" is inside its popup). ?>
+                    <?php aw_shipping_pro_trial_cta('locked-tab'); ?>
+                <?php else : ?>
+                    <?php // No trial (already used, refused or not a Free key): keep the paid upgrade so the box is not a dead end. ?>
+                    <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=upgrade-banner" target="_blank" class="aw-upgrade-btn">
+                        <span class="dashicons dashicons-arrow-up-alt"></span>
+                        UPGRADE TO PRO
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -118,7 +123,14 @@ if ($disabled_section) : ?>
                                 echo '</select>';
                             endif;
                             ?>
-                        <?php elseif ($line['type'] == 'checkbox') : ?>
+                        <?php elseif ($line['type'] == 'checkbox') :
+                            // Normalize legacy boolean/int storage (e.g. AJAX feature toggles) to yes/no for display.
+                            if ($value === true || $value === 1 || $value === '1') {
+                                $value = 'yes';
+                            } elseif ($value === false || $value === 0 || $value === '0') {
+                                $value = 'no';
+                            }
+                            ?>
                         <input type="hidden" name="agenwebsite_shipping[<?php echo $key; ?>]" value="no">
                         <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                 name="agenwebsite_shipping[<?php echo $key; ?>]" type="<?php echo $line['type']; ?>"
@@ -130,12 +142,20 @@ if ($disabled_section) : ?>
                                         class="description"><?php echo $line['label']; ?></span></label>
                         <?php endif; ?>
                         <?php elseif ($line['type'] == 'color') : ?>
-                            <input <?php echo($disabled_section ? 'readonly' : ''); ?>
-                                    name="agenwebsite_shipping[<?php echo $key; ?>]" type="color"
-                                    id="<?php echo $key; ?>" value="<?php echo $value; ?>"
-                                    class="color-picker"
-                                <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
-                                    autocomplete="off">
+                            <span class="aw-color-field">
+                                <input <?php echo($disabled_section ? 'readonly' : ''); ?>
+                                        type="color"
+                                        id="<?php echo $key; ?>_swatch" value="<?php echo esc_attr($value); ?>"
+                                        class="color-picker aw-color-swatch"
+                                    <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
+                                        autocomplete="off">
+                                <input <?php echo($disabled_section ? 'readonly' : ''); ?>
+                                        name="agenwebsite_shipping[<?php echo $key; ?>]" type="text"
+                                        id="<?php echo $key; ?>" value="<?php echo esc_attr($value); ?>"
+                                        class="aw-color-hex" placeholder="#ff7f00" maxlength="7" spellcheck="false"
+                                    <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
+                                        autocomplete="off">
+                            </span>
                         <?php elseif ($line['type'] == 'help_section') : ?>
                             <div class="help-section-content">
                                 <?php echo $line['description']; ?>
@@ -252,8 +272,8 @@ if ($disabled_section) : ?>
                                     $html = '';
                                     $html .= '<tr class="service" style="' . $additionalStyle . '">';
                                     $html .= '<td class="sort" ' . $additionalAttrb . '></td>';
-                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . $service_name . '" name="agenwebsite_shipping[services][' . $i . '][name]" /></td>';
-                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . ($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services][' . $i . '][extra_cost]" /></td>';
+                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . esc_attr($service_name) . '" name="agenwebsite_shipping[services][' . $i . '][name]" /></td>';
+                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . esc_attr($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services][' . $i . '][extra_cost]" /></td>';
                                     $html .= '<td style="text-align:center;">
                                             <input ' . $additionalAttrb . ' type="checkbox" value="1" ' . checked($service_enable ?? 0, 1, FALSE) . ' name="agenwebsite_shipping[services][' . $i . '][enable]" />
                                             <input type="hidden" value="' . $service['courier_id'] . '" name="agenwebsite_shipping[services][' . $i . '][courier_id]" />
@@ -295,6 +315,7 @@ if ($disabled_section) : ?>
                                 $saved_services = $data['services_instant'] ?? [];
 
                                 $shipping_courier = $data['courier_instant'] ?? [];
+                                $visible_instant_rows = 0;
                                 foreach ($services as $service) :
                                     $options_service = [];
                                     foreach ($saved_services as $line) {
@@ -307,8 +328,11 @@ if ($disabled_section) : ?>
                                     $additionalStyle = '';
                                     $additionalAttrb = '';
                                     $service['is_premium'] = (isset($service['is_premium']) ? $service['is_premium'] : 1);
-                                    if (!in_array($service['courier'], $shipping_courier))
+                                    $row_visible = in_array($service['courier'], $shipping_courier);
+                                    if (!$row_visible)
                                         $additionalStyle .= 'display: none;';
+                                    else
+                                        $visible_instant_rows++;
 
                                     $service_name = isset($options_service['name']) ? $options_service['name'] : $service['name'];
                                     $service_enable = isset($options_service['enable']) ? $options_service['enable'] : $service['enable'];
@@ -317,8 +341,8 @@ if ($disabled_section) : ?>
                                     $html = '';
                                     $html .= '<tr class="service" style="' . $additionalStyle . '">';
                                     $html .= '<td class="sort" ' . $additionalAttrb . '></td>';
-                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . $service_name . '" name="agenwebsite_shipping[services_instant][' . $i . '][name]" /></td>';
-                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . ($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services_instant][' . $i . '][extra_cost]" /></td>';
+                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . esc_attr($service_name) . '" name="agenwebsite_shipping[services_instant][' . $i . '][name]" /></td>';
+                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . esc_attr($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services_instant][' . $i . '][extra_cost]" /></td>';
                                     $html .= '<td style="text-align:center;">
                                             <input ' . $additionalAttrb . ' type="checkbox" value="1" ' . checked($service_enable ?? 0, 1, FALSE) . ' name="agenwebsite_shipping[services_instant][' . $i . '][enable]" />
                                             <input type="hidden" value="' . $service['courier_id'] . '" name="agenwebsite_shipping[services_instant][' . $i . '][courier_id]" />
@@ -332,7 +356,7 @@ if ($disabled_section) : ?>
                                 endforeach;
                                 ?>
 
-                                <?php if (empty($shipping_courier)) : ?>
+                                <?php if (empty($visible_instant_rows)) : ?>
                                     <tr>
                                         <td colspan="4" style="padding: 20px;text-align: center;">Harap pilih layanan
                                             kurir terlebih dahulu
@@ -341,6 +365,9 @@ if ($disabled_section) : ?>
                                 <?php endif; ?>
                                 </tbody>
                             </table>
+                            <p class="description" style="max-width: 800px;">
+                                <strong>Paxel Instant</strong> (GoSend lewat Paxel) tampil di sini bila kurir Paxel dipilih pada Pilih Kurir Instan di atas. Seperti kurir instan lain, layanan ini hanya muncul di checkout saat Kurir Instan aktif, sesuai Jadwal Operasional, dan pembeli sudah memilih titik lokasi.
+                            </p>
                         <?php elseif ($line['type'] == 'courier_international_service'): ?>
                             <table class="widefat wc_input_table sortable" style="max-width: 800px;">
                                 <thead>
@@ -382,8 +409,8 @@ if ($disabled_section) : ?>
                                     $html = '';
                                     $html .= '<tr class="service" style="' . $additionalStyle . '">';
                                     $html .= '<td class="sort" ' . $additionalAttrb . '></td>';
-                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . $service_name . '" name="agenwebsite_shipping[services_international][' . $i . '][name]" /></td>';
-                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . ($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services_international][' . $i . '][extra_cost]" /></td>';
+                                    $html .= '<td><input title="" ' . $additionalAttrb . ' type="text" value="' . esc_attr($service_name) . '" name="agenwebsite_shipping[services_international][' . $i . '][name]" /></td>';
+                                    $html .= '<td><input ' . $additionalAttrb . ' type="number" value="' . esc_attr($service_extra_cost ?? 0) . '" name="agenwebsite_shipping[services_international][' . $i . '][extra_cost]" /></td>';
                                     $html .= '<td style="text-align:center;">
                                             <input ' . $additionalAttrb . ' type="checkbox" value="1" ' . checked($service_enable ?? 0, 1, FALSE) . ' name="agenwebsite_shipping[services_international][' . $i . '][enable]" />
                                             <input type="hidden" value="' . $service['courier_id'] . '" name="agenwebsite_shipping[services_international][' . $i . '][courier_id]" />
@@ -468,9 +495,6 @@ if ($disabled_section) : ?>
                             <?php else : ?>
                                 <!-- Empty State -->
                                 <div class="aw-map-empty">
-                                    <div class="aw-map-icon">
-                                        <span class="dashicons dashicons-location-alt"></span>
-                                    </div>
                                     <div class="aw-map-text">
                                         <h4>Tentukan Lokasi Toko</h4>
                                         <p>Klik tombol di bawah untuk menandai lokasi toko Anda di peta</p>
@@ -491,11 +515,24 @@ if ($disabled_section) : ?>
                                     <button type="button" class="aw-map-modal-close">&times;</button>
                                 </div>
                                 <div class="aw-map-modal-body">
-                                    <input id="pac-input" class="controls" type="text" placeholder="Cari lokasi..." autocomplete="false" data-1p-ignore/>
+                                    <div class="aw-map-search-row">
+                                        <input id="pac-input" class="controls" type="text" placeholder="Cari lokasi..." autocomplete="false" data-1p-ignore/>
+                                        <button type="button" id="aw-map-search-btn" class="aw-button aw-button-primary aw-map-search-btn" aria-label="Cari">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="11" cy="11" r="8"></circle>
+                                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                            </svg>
+                                            Cari
+                                        </button>
+                                    </div>
+                                    <small class="aw-map-search-hint">Minimal 3 karakter, lalu klik Cari atau tekan Enter</small>
                                     <div id="aw-search-results" class="aw-search-results"></div>
                                     <div id="maps" style="width: 100%; height: 400px; position: relative;"></div>
                                 </div>
                                 <div class="aw-map-modal-footer">
+                                    <button type="button" class="aw-button aw-map-locate-btn">
+                                        <span class="dashicons dashicons-location"></span> Gunakan Lokasi Saya
+                                    </button>
                                     <button type="button" class="aw-button aw-map-cancel-btn">Batal</button>
                                     <button type="button" class="aw-button aw-button-primary aw-map-confirm-btn">
                                         Pilih Titik
@@ -530,6 +567,10 @@ if ($disabled_section) : ?>
                                 background: #f0f8ff;
                             }
                             
+                            .aw-map-text {
+                                margin: 0 0 10px;
+                            }
+
                             .aw-map-empty .aw-map-icon {
                                 font-size: 48px;
                                 color: #999;
@@ -578,6 +619,7 @@ if ($disabled_section) : ?>
                                 justify-content: space-between;
                                 align-items: center;
                                 border-top: 1px solid #ddd;
+                                z-index: 99999;
                             }
                             
                             .aw-map-info {
@@ -668,19 +710,41 @@ if ($disabled_section) : ?>
                                 justify-content: flex-end;
                                 gap: 10px;
                             }
+
+                            /* Push the GPS button to the left, keep Batal/Pilih Titik on the right */
+                            .aw-map-locate-btn {
+                                margin-right: auto;
+                                display: inline-flex;
+                                align-items: center;
+                                gap: 4px;
+                            }
+
+                            .aw-map-locate-btn .dashicons {
+                                font-size: 16px;
+                                width: 16px;
+                                height: 16px;
+                                line-height: 16px;
+                            }
                             
                             /* Search Input Styles */
+                            .aw-map-search-row {
+                                display: flex;
+                                width: 100%;
+                                box-sizing: border-box;
+                                gap: 8px;
+                                margin-bottom: 6px;
+                            }
+
                             #pac-input {
                                 background-color: #fff;
                                 font-size: 14px;
                                 font-weight: 300;
                                 padding: 10px 12px;
                                 text-overflow: ellipsis;
-                                width: 100%;
-                                max-width: 100%;
+                                flex: 1;
+                                min-width: 0;
                                 border: 1px solid #ddd;
                                 border-radius: 4px;
-                                margin-bottom: 15px;
                                 box-sizing: border-box;
                             }
                             
@@ -688,6 +752,21 @@ if ($disabled_section) : ?>
                                 outline: none;
                                 border-color: #007cba;
                                 box-shadow: 0 0 0 1px #007cba;
+                            }
+
+                            .aw-map-search-btn {
+                                display: inline-flex;
+                                align-items: center;
+                                gap: 6px;
+                                white-space: nowrap;
+                                flex-shrink: 0;
+                            }
+
+                            .aw-map-search-hint {
+                                display: block;
+                                margin-bottom: 15px;
+                                color: #666;
+                                font-size: 12px;
                             }
                             
                             .aw-search-results {
@@ -699,11 +778,13 @@ if ($disabled_section) : ?>
                                 overflow-y: auto;
                                 position: absolute;
                                 margin-bottom: 10px;
-                                display: none;
-                                width: 400px;
+                                display: none;    
+                                width: 100%;
                                 z-index: 10000;
-                                top: 50px;
+                                top: 60px;
                                 left: 20px;
+                                max-width: 758px;
+                                min-width: 400px;
                             }
                             
                             .aw-search-result {
@@ -742,7 +823,6 @@ if ($disabled_section) : ?>
                                     map: null,
                                     marker: null,
                                     miniMap: null,
-                                    searchTimeout: null,
                                     modalOpen: false,
                                     
                                     init: function() {
@@ -817,9 +897,37 @@ if ($disabled_section) : ?>
                                         jQuery(document).on('click', '.aw-map-confirm-btn', function() {
                                             self.confirmSelection();
                                         });
+
+                                        // "Gunakan Lokasi Saya" GPS button
+                                        jQuery(document).on('click', '.aw-map-locate-btn', function(e) {
+                                            e.preventDefault();
+                                            self.useMyLocation();
+                                        });
+
+                                        // Search only runs on explicit "Cari" click or Enter, not while typing
+                                        jQuery(document).on('click', '#aw-map-search-btn', function(e) {
+                                            e.preventDefault();
+                                            self.triggerSearch();
+                                        });
+
+                                        jQuery(document).on('keydown', '#pac-input', function(e) {
+                                            if (e.keyCode === 13) {
+                                                e.preventDefault();
+                                                self.triggerSearch();
+                                            }
+                                        });
                                         
                                         // Make latitude/longitude fields readonly
                                         jQuery("#position_latitude, #position_longitude").attr("readonly", true);
+                                    },
+
+                                    triggerSearch: function() {
+                                        var query = jQuery('#pac-input').val().trim();
+                                        if (query.length < 3) {
+                                            jQuery('#aw-search-results').html('<div class="aw-search-loading">Minimal 3 karakter</div>').show();
+                                            return;
+                                        }
+                                        this.searchLocation(query);
                                     },
                                     
                                     openModal: function() {
@@ -879,19 +987,6 @@ if ($disabled_section) : ?>
                                         // Get initial address
                                         this.getAddressFromAPI(myLatLng[0], myLatLng[1]);
                                         
-                                        // Handle search input
-                                        jQuery('#pac-input').on('input', function() {
-                                            var query = jQuery(this).val();
-                                            if (query.length >= 3) {
-                                                clearTimeout(self.searchTimeout);
-                                                self.searchTimeout = setTimeout(function() {
-                                                    self.searchLocation(query);
-                                                }, 300);
-                                            } else {
-                                                jQuery('#aw-search-results').hide().empty();
-                                            }
-                                        });
-                                        
                                         // Handle search result selection
                                         jQuery(document).on('click', '.aw-search-result', function() {
                                             var lat = parseFloat(jQuery(this).data('lat'));
@@ -924,7 +1019,7 @@ if ($disabled_section) : ?>
                                         jQuery('#aw-search-results').html('<div class="aw-search-loading">Searching...</div>').show();
                                         
                                         jQuery.ajax({
-                                            url: 'https://api-public.agenwebsite.com/v1/shipping/location-search',
+                                            url: 'https://api-public.agenwebsite.com/v1/shipping/location',
                                             method: 'POST',
                                             contentType: 'application/json',
                                             data: JSON.stringify({ keyword: keyword }),
@@ -973,20 +1068,37 @@ if ($disabled_section) : ?>
                                                 container.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m11-11h-6m-6 0H1"></path></svg>';
                                                 
                                                 container.onclick = function() {
-                                                    if (navigator.geolocation) {
-                                                        navigator.geolocation.getCurrentPosition(function(position) {
-                                                            var latLng = [position.coords.latitude, position.coords.longitude];
-                                                            self.map.setView(latLng, 17);
-                                                            self.marker.setLatLng(latLng);
-                                                        });
-                                                    }
+                                                    self.useMyLocation();
                                                 };
-                                                
+
                                                 return container;
                                             }
                                         });
-                                        
+
                                         this.map.addControl(new LocationControl());
+                                    },
+
+                                    // Shared GPS helper used by both the in-map crosshair control
+                                    // and the "Gunakan Lokasi Saya" footer button.
+                                    useMyLocation: function() {
+                                        var self = this;
+                                        if (!navigator.geolocation) {
+                                            self.showError('Peramban Anda tidak mendukung geolokasi');
+                                            return;
+                                        }
+                                        navigator.geolocation.getCurrentPosition(function(position) {
+                                            if (!self.map || !self.marker) return;
+                                            var latLng = [position.coords.latitude, position.coords.longitude];
+                                            self.map.setView(latLng, 17);
+                                            self.marker.setLatLng(latLng);
+                                            self.getAddressFromAPI(latLng[0], latLng[1]);
+                                        }, function(error) {
+                                            var message = 'Tidak dapat mengambil lokasi Anda';
+                                            if (error.code === error.PERMISSION_DENIED) {
+                                                message = 'Akses lokasi ditolak. Aktifkan layanan lokasi pada peramban Anda.';
+                                            }
+                                            self.showError(message);
+                                        });
                                     },
                                     
                                     confirmSelection: function() {
@@ -1054,14 +1166,28 @@ if ($disabled_section) : ?>
                                         var successHtml = '<div class="notice notice-success is-dismissible aw-map-notice" style="margin: 10px 0;">' +
                                             '<p><strong>' + message + '</strong></p>' +
                                             '</div>';
-                                        
+
                                         jQuery('#aw-admin-map-container').before(successHtml);
-                                        
+
                                         setTimeout(function() {
                                             jQuery('.aw-map-notice').fadeOut(300, function() {
                                                 jQuery(this).remove();
                                             });
                                         }, 3000);
+                                    },
+
+                                    showError: function(message) {
+                                        var errorHtml = '<div class="notice notice-error is-dismissible aw-map-notice" style="margin: 10px 0;">' +
+                                            '<p><strong>' + message + '</strong></p>' +
+                                            '</div>';
+
+                                        jQuery('#aw-admin-map-container').before(errorHtml);
+
+                                        setTimeout(function() {
+                                            jQuery('.aw-map-notice').fadeOut(300, function() {
+                                                jQuery(this).remove();
+                                            });
+                                        }, 4000);
                                     }
                                 };
                                 
@@ -1098,45 +1224,28 @@ if ($disabled_section) : ?>
                                     </label>
                                 <?php endforeach; ?>
                             </div>
-                            <style>
-                                .aw-multiselect-days {
-                                    display: flex;
-                                    flex-wrap: wrap;
-                                    gap: 10px;
-                                    margin: 5px 0;
-                                }
-                                .aw-day-checkbox {
-                                    display: inline-flex;
-                                    align-items: center;
-                                    gap: 6px;
-                                    padding: 8px 12px;
-                                    border: 1px solid #ddd;
-                                    border-radius: 4px;
-                                    cursor: pointer;
-                                    transition: all 0.2s ease;
-                                    background: #fff;
-                                }
-                                .aw-day-checkbox:hover {
-                                    border-color: #007cba;
-                                    background: #f0f8ff;
-                                }
-                                .aw-day-checkbox input:checked + .aw-day-label {
-                                    color: #007cba;
-                                    font-weight: 600;
-                                }
-                                .aw-day-checkbox:has(input:checked) {
-                                    border-color: #007cba;
-                                    background: #e6f3ff;
-                                }
-                                .aw-day-label {
-                                    font-size: 13px;
-                                    user-select: none;
-                                }
-                            </style>
+                        <?php elseif ($line['type'] == 'checkbox_list') :
+                            // Options-driven checkbox list. The hidden "" input posts a
+                            // string when nothing is ticked, so an empty selection saves.
+                            $selected_values = is_array($value) ? array_map('strval', $value) : [];
+                        ?>
+                            <input type="hidden" name="agenwebsite_shipping[<?php echo esc_attr($key); ?>]" value="">
+                            <div class="aw-multiselect-days">
+                                <?php foreach (($line['options'] ?? []) as $option_value => $option_label) : ?>
+                                    <label class="aw-day-checkbox">
+                                        <input type="checkbox"
+                                               name="agenwebsite_shipping[<?php echo esc_attr($key); ?>][]"
+                                               value="<?php echo esc_attr($option_value); ?>"
+                                               <?php checked(in_array((string) $option_value, $selected_values, true)); ?>
+                                               <?php echo $disabled_section ? 'disabled' : ''; ?>>
+                                        <span class="aw-day-label"><?php echo esc_html($option_label); ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
                         <?php elseif ($line['type'] == 'number') : ?>
                             <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                     name="agenwebsite_shipping[<?php echo $key; ?>]" type="number"
-                                    id="<?php echo $key; ?>" value="<?php echo $value; ?>"
+                                    id="<?php echo $key; ?>" value="<?php echo esc_attr($value); ?>"
                                     class="regular-text"
                                     <?php if (isset($line['min'])) : ?>min="<?php echo esc_attr($line['min']); ?>"<?php endif; ?>
                                     <?php if (isset($line['max'])) : ?>max="<?php echo esc_attr($line['max']); ?>"<?php endif; ?>
@@ -1147,7 +1256,7 @@ if ($disabled_section) : ?>
                         <?php elseif ($line['type'] != 'title' && $line['type'] != 'help_section') : ?>
                         <input <?php echo($disabled_section ? 'readonly' : ''); ?>
                                 name="agenwebsite_shipping[<?php echo $key; ?>]" type="<?php echo $line['type']; ?>"
-                                id="<?php echo $key; ?>" value="<?php echo $value; ?>"
+                                id="<?php echo $key; ?>" value="<?php echo esc_attr($value); ?>"
                                 class="regular-text"
                             <?php echo isset($line['disabled']) && $line['disabled'] == true ? 'disabled' : ''; ?>
                             <?php echo isset($line['readonly']) && $line['readonly'] == true ? 'readonly' : ''; ?>
@@ -1198,7 +1307,61 @@ if ($disabled_section) : ?>
     if (!$disabled_section) : ?>
         <input type="hidden" name="page" value="agenwebsite_shipping">
         <input type="hidden" name="action" value="save">
+        <?php wp_nonce_field(AWShipping_Settings::SETTINGS_NONCE_ACTION, AWShipping_Settings::SETTINGS_NONCE_FIELD); ?>
         <input type="hidden" name="tab" value="<?php echo $tab; ?>"/>
         <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary aw-btn aw-btn-primary" style="margin: 10px;" value="Save Changes">
     <?php endif; ?>
 </form>
+
+<style>
+    .aw-color-field {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .aw-color-field .aw-color-swatch {
+        width: 44px;
+        height: 32px;
+        padding: 2px;
+        border: 1px solid #ccd0d4;
+        border-radius: 6px;
+        background: #fff;
+        cursor: pointer;
+    }
+
+    .aw-color-field .aw-color-hex {
+        width: 100px;
+        font-family: Consolas, Monaco, monospace;
+        text-transform: lowercase;
+    }
+</style>
+<script>
+    jQuery(function ($) {
+        // Color fields: keep the swatch picker and the hex text input in sync.
+        // The text input carries the submitted value; the swatch is a picker.
+        $(document).on('input change', '.aw-color-swatch', function () {
+            $(this).closest('.aw-color-field').find('.aw-color-hex').val(this.value);
+        });
+
+        // While typing: mirror to the swatch once a full 6-digit hex is present
+        $(document).on('input', '.aw-color-hex', function () {
+            var v = this.value.trim();
+            if (/^#?[0-9a-fA-F]{6}$/.test(v)) {
+                $(this).closest('.aw-color-field').find('.aw-color-swatch').val(v.charAt(0) === '#' ? v : '#' + v);
+            }
+        });
+
+        // On blur: normalize "f70" / "ff7f00" / "#FF7F00" to "#ff7f00"
+        $(document).on('blur change', '.aw-color-hex', function () {
+            var v = this.value.trim().replace(/^#/, '');
+            if (/^[0-9a-fA-F]{3}$/.test(v)) {
+                v = v.charAt(0) + v.charAt(0) + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2);
+            }
+            if (/^[0-9a-fA-F]{6}$/.test(v)) {
+                this.value = ('#' + v).toLowerCase();
+                $(this).closest('.aw-color-field').find('.aw-color-swatch').val(this.value);
+            }
+        });
+    });
+</script>

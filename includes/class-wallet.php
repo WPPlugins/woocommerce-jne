@@ -181,7 +181,9 @@ if (!class_exists('AWShipping_Wallet')) :
         {
             check_ajax_referer('aw_shipping_nonce', '_wpnonce');
 
-            if (!current_user_can('manage_options')) {
+            // Balance is read from the order-list AWB modal, so shop_manager
+            // (fulfillment cap) may check it. Top-up stays admin-only.
+            if (!current_user_can(aw_shipping_fulfillment_cap())) {
                 wp_send_json_error(array('message' => 'Unauthorized'));
             }
 
@@ -193,6 +195,15 @@ if (!class_exists('AWShipping_Wallet')) :
 
             if ($response['status'] === 'success') {
                 $balance = $response['data']['available_balance'] ?? 0;
+
+                /**
+                 * The balance api-core just returned (`data` of /payment/balance). The
+                 * "Resi pertama" checklist reads it (topped up yet?) without another call.
+                 *
+                 * @param array $data
+                 */
+                do_action('aw_shipping_balance_fetched', is_array($response['data']) ? $response['data'] : array());
+
                 wp_send_json_success(array(
                     'balance' => $balance,
                     'available_balance' => $balance,
@@ -202,12 +213,126 @@ if (!class_exists('AWShipping_Wallet')) :
                     'formatted_balance' => 'Rp ' . number_format($balance, 0, ',', '.'),
                     'currency' => 'IDR',
                     'is_kyc_verified' => $response['data']['is_kyc_verified'] ?? false,
+                    // Banner on the Saldo Wallet card; null = no banner.
+                    'first_topup_bonus' => self::parse_first_topup_bonus($response['data']),
+                    // Power-merchant monthly resi progress bar; null = hidden.
+                    'power_merchant_progress' => self::parse_power_merchant_progress($response['data']),
                 ));
             } else {
                 wp_send_json_error(array(
                     'message' => $response['message'],
                 ));
             }
+        }
+
+        /**
+         * First top-up bonus from the /payment/balance `data`:
+         * `first_topup_bonus: {eligible: true, min_amount, bonus_amount}` (api-core). Anything
+         * else (missing, eligible false, no positive bonus) means no banner.
+         *
+         * @param mixed $data
+         * @return array|null {eligible, min_amount, bonus_amount, text}
+         */
+        public static function parse_first_topup_bonus($data)
+        {
+            if (!is_array($data) || empty($data['first_topup_bonus']) || !is_array($data['first_topup_bonus'])) {
+                return null;
+            }
+            $bonus    = $data['first_topup_bonus'];
+            $eligible = $bonus['eligible'] ?? false;
+            if (!($eligible === true || $eligible === 1 || $eligible === '1' || $eligible === 'true')) {
+                return null;
+            }
+            $min    = (isset($bonus['min_amount']) && is_numeric($bonus['min_amount'])) ? max(0, (int) round((float) $bonus['min_amount'])) : 0;
+            $amount = (isset($bonus['bonus_amount']) && is_numeric($bonus['bonus_amount'])) ? max(0, (int) round((float) $bonus['bonus_amount'])) : 0;
+            if ($amount <= 0) {
+                return null;
+            }
+            $text = $min > 0
+                ? sprintf('Top-up pertama minimal Rp%s dapat bonus saldo Rp%s', number_format($min, 0, ',', '.'), number_format($amount, 0, ',', '.'))
+                : sprintf('Top-up pertama dapat bonus saldo Rp%s', number_format($amount, 0, ',', '.'));
+
+            return array(
+                'eligible'     => true,
+                'min_amount'   => $min,
+                'bonus_amount' => $amount,
+                'text'         => $text,
+            );
+        }
+
+        /**
+         * Power-merchant monthly resi progress from /payment/balance `data`:
+         * `power_merchant_progress: {enabled: true, month, resi_count, min_resi,
+         * credit_per_resi, remaining_resi, qualified}` (api-core). Anything else
+         * (missing, disabled, non-positive target/rate) means hidden.
+         *
+         * @param mixed $data
+         * @return array|null
+         */
+        public static function parse_power_merchant_progress($data)
+        {
+            if (!is_array($data) || empty($data['power_merchant_progress']) || !is_array($data['power_merchant_progress'])) {
+                return null;
+            }
+            $pm      = $data['power_merchant_progress'];
+            $enabled = $pm['enabled'] ?? false;
+            if (!($enabled === true || $enabled === 1 || $enabled === '1' || $enabled === 'true')) {
+                return null;
+            }
+            $min_resi        = (isset($pm['min_resi']) && is_numeric($pm['min_resi'])) ? (int) round((float) $pm['min_resi']) : 0;
+            $credit_per_resi = (isset($pm['credit_per_resi']) && is_numeric($pm['credit_per_resi'])) ? (int) round((float) $pm['credit_per_resi']) : 0;
+            if ($min_resi <= 0 || $credit_per_resi <= 0) {
+                return null;
+            }
+
+            $resi_count = (isset($pm['resi_count']) && is_numeric($pm['resi_count'])) ? max(0, (int) floor((float) $pm['resi_count'])) : 0;
+            $remaining  = max(0, $min_resi - $resi_count);
+            $qualified  = $resi_count >= $min_resi;
+            $percent    = $qualified ? 100 : (int) min(99, floor(($resi_count / $min_resi) * 100));
+
+            $month       = isset($pm['month']) && is_string($pm['month']) ? trim($pm['month']) : '';
+            $month_label = '';
+            if (preg_match('/^(\d{4})-(\d{2})$/', $month, $m)) {
+                $months      = array('', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des');
+                $month_idx   = (int) $m[2];
+                $month_label = isset($months[$month_idx]) ? ($months[$month_idx] . ' ' . $m[1]) : $month;
+            }
+
+            $rate_fmt = 'Rp' . number_format($credit_per_resi, 0, ',', '.');
+            if ($qualified) {
+                $status_text = sprintf(
+                    'Target tercapai! %s resi kurir reguler/kargo bulan ini masuk hitungan kredit %s/resi (cair otomatis tanggal 1).',
+                    number_format($resi_count, 0, ',', '.'),
+                    $rate_fmt
+                );
+            } elseif ($resi_count === 0) {
+                $status_text = sprintf(
+                    'Kirim %s resi kurir reguler/kargo bulan ini untuk dapat kredit ongkir %s/resi (cair otomatis tanggal 1).',
+                    number_format($min_resi, 0, ',', '.'),
+                    $rate_fmt
+                );
+            } else {
+                $status_text = sprintf(
+                    '%s resi kurir reguler/kargo lagi untuk dapat kredit ongkir %s/resi (cair otomatis tanggal 1).',
+                    number_format($remaining, 0, ',', '.'),
+                    $rate_fmt
+                );
+            }
+
+            return array(
+                'enabled'         => true,
+                'month'           => $month,
+                'month_label'     => $month_label,
+                'resi_count'      => $resi_count,
+                'min_resi'        => $min_resi,
+                'credit_per_resi' => $credit_per_resi,
+                'remaining_resi'  => $remaining,
+                'qualified'       => $qualified,
+                'percent'         => $percent,
+                'counter_text'    => sprintf('%s / %s resi', number_format($resi_count, 0, ',', '.'), number_format($min_resi, 0, ',', '.')),
+                'reward_text'     => $rate_fmt . '/resi',
+                'status_text'     => $status_text,
+            );
         }
 
         /**
@@ -242,11 +367,19 @@ if (!class_exists('AWShipping_Wallet')) :
             ));
 
             if ($response['status'] === 'success') {
+                $admin_fee = intval($response['data']['admin_fee'] ?? 0);
+                $total_amount = intval($response['data']['total_amount'] ?? ($amount + $admin_fee));
                 wp_send_json_success(array(
+                    'transaction_id' => $response['data']['transaction_id'] ?? '',
                     'payment_url' => $response['data']['payment_url'] ?? '',
+                    'qr_string' => $response['data']['qr_string'] ?? '',
                     'reference' => $response['data']['reference'] ?? '',
                     'amount' => $amount,
+                    'admin_fee' => $admin_fee,
+                    'total_amount' => $total_amount,
                     'formatted_amount' => 'Rp ' . number_format($amount, 0, ',', '.'),
+                    'formatted_admin_fee' => 'Rp ' . number_format($admin_fee, 0, ',', '.'),
+                    'formatted_total' => 'Rp ' . number_format($total_amount, 0, ',', '.'),
                     'expires_at' => $response['data']['expires_at'] ?? '',
                 ));
             } else {
@@ -342,24 +475,29 @@ if (!class_exists('AWShipping_Wallet')) :
                 wp_send_json_error(array('message' => 'Unauthorized'));
             }
 
-            $reference = isset($_POST['reference']) ? sanitize_text_field($_POST['reference']) : '';
+            // The API looks up by transaction_id; accept it (fallback to legacy 'reference' param)
+            $transaction_id = isset($_POST['transaction_id']) ? sanitize_text_field($_POST['transaction_id']) : '';
+            if (empty($transaction_id) && isset($_POST['reference'])) {
+                $transaction_id = sanitize_text_field($_POST['reference']);
+            }
 
-            if (empty($reference)) {
-                wp_send_json_error(array('message' => 'Reference is required'));
+            if (empty($transaction_id)) {
+                wp_send_json_error(array('message' => 'Transaction ID is required'));
             }
 
             $license_data = $this->get_license_data();
 
             $response = $this->api_request('/payment/topup/status', array(
                 'email' => $license_data['email'],
-                'reference' => $reference,
+                'transaction_id' => $transaction_id,
             ));
 
             if ($response['status'] === 'success') {
+                $amount = $response['data']['topup_amount'] ?? ($response['data']['amount'] ?? 0);
                 wp_send_json_success(array(
                     'status' => $response['data']['status'] ?? 'pending',
-                    'amount' => $response['data']['amount'] ?? 0,
-                    'formatted_amount' => 'Rp ' . number_format($response['data']['amount'] ?? 0, 0, ',', '.'),
+                    'amount' => $amount,
+                    'formatted_amount' => 'Rp ' . number_format($amount, 0, ',', '.'),
                 ));
             } else {
                 wp_send_json_error(array(
@@ -518,6 +656,82 @@ if (!class_exists('AWShipping_Wallet')) :
         }
 
         /**
+         * Transaction types of the balance history (`/payment/deduction/history`): which
+         * way each one moves the balance and how the Riwayat Saldo tab labels it. This is
+         * the only list. The tab's JS never branches on `transaction_type`, it renders the
+         * fields describe_ledger_entry() puts on every row.
+         *
+         * - direction:  'credit' (adds to the balance) or 'debit' (takes from it).
+         * - badge:      suffix of the badge CSS class (`aw-badge-{badge}`).
+         * - order_link: the row's order_id is a WooCommerce order, so its trailing number
+         *   links to the order edit screen. Off where it is a period, task, license or
+         *   transfer reference (credit_power_merchant sends e.g. "PM-2026-11").
+         *
+         * @return array
+         */
+        public static function ledger_types()
+        {
+            return array(
+                'deduction'             => array('direction' => 'debit',  'label' => 'Pemotongan',                      'badge' => 'deduction', 'order_link' => true),
+                'adjustment'            => array('direction' => 'debit',  'label' => 'Penyesuaian',                     'badge' => 'deduction', 'order_link' => true),
+                'payment_credit'        => array('direction' => 'credit', 'label' => 'Pengembalian',                    'badge' => 'credit',    'order_link' => true),
+                'refund'                => array('direction' => 'credit', 'label' => 'Refund',                          'badge' => 'refund',    'order_link' => true),
+                'claim'                 => array('direction' => 'credit', 'label' => 'Klaim',                           'badge' => 'claim',     'order_link' => true),
+                'gamification_reward'   => array('direction' => 'credit', 'label' => 'Reward Misi',                     'badge' => 'reward',    'order_link' => false),
+                // api-core Rilis A wallet levers.
+                'bonus_first_topup'     => array('direction' => 'credit', 'label' => 'Bonus top-up pertama',            'badge' => 'reward',    'order_link' => false),
+                'credit_power_merchant' => array('direction' => 'credit', 'label' => 'Kredit toko pengirim besar',      'badge' => 'reward',    'order_link' => false),
+                'renewal_debit'         => array('direction' => 'debit',  'label' => 'Perpanjangan lisensi dari saldo', 'badge' => 'deduction', 'order_link' => false),
+                'renewal_reverse'       => array('direction' => 'credit', 'label' => 'Pembatalan perpanjangan lisensi', 'badge' => 'credit',    'order_link' => false),
+                // COD balance.
+                'cod_transfer'          => array('direction' => 'credit', 'label' => 'Pindahan dari saldo COD',         'badge' => 'credit',    'order_link' => false),
+                'cod_return_charge'     => array('direction' => 'debit',  'label' => 'Biaya retur COD',                 'badge' => 'deduction', 'order_link' => true),
+            );
+        }
+
+        /**
+         * Sign, label and badge of one balance-history row, from ledger_types(). A row
+         * without a type is a legacy deduction. An unknown (future) type gets a neutral
+         * label and takes its sign from the amount: negative is a debit, anything else is
+         * shown unsigned rather than guessed (known types send positive amounts for debits
+         * too). Amounts are displayed absolute; the sign comes from the direction.
+         *
+         * @param array $tx Raw row from /payment/deduction/history.
+         * @return array {transaction_type, direction, is_credit, type_label, type_title, badge, order_link, formatted_total}
+         */
+        public static function describe_ledger_entry($tx)
+        {
+            $raw_type = $tx['transaction_type'] ?? '';
+            $raw_type = is_scalar($raw_type) ? trim((string) $raw_type) : 'invalid';
+            $type     = $raw_type === '' ? 'deduction' : sanitize_key($raw_type);
+            $types    = self::ledger_types();
+            $known    = isset($types[$type]);
+            $amount   = (isset($tx['total_amount']) && is_numeric($tx['total_amount'])) ? (float) $tx['total_amount'] : 0.0;
+
+            $entry = $known ? $types[$type] : array(
+                'direction'  => $amount < 0 ? 'debit' : 'neutral',
+                'label'      => 'Transaksi lainnya',
+                'badge'      => 'neutral',
+                'order_link' => false,
+            );
+
+            // Badge tooltip: the refund reason, else the raw type of an unknown row (for support).
+            $reason = (isset($tx['refund_reason']) && is_scalar($tx['refund_reason'])) ? trim((string) $tx['refund_reason']) : '';
+            $prefix = array('credit' => '+Rp ', 'debit' => '-Rp ', 'neutral' => 'Rp ');
+
+            return array(
+                'transaction_type' => $type,
+                'direction'        => $entry['direction'],
+                'is_credit'        => $entry['direction'] === 'credit',
+                'type_label'       => $entry['label'],
+                'type_title'       => $reason !== '' ? $reason : ($known ? '' : $raw_type),
+                'badge'            => $entry['badge'],
+                'order_link'       => $entry['order_link'],
+                'formatted_total'  => $prefix[$entry['direction']] . number_format(abs($amount), 0, ',', '.'),
+            );
+        }
+
+        /**
          * AJAX: Get deduction history
          *
          * @return void
@@ -544,26 +758,14 @@ if (!class_exists('AWShipping_Wallet')) :
 
                 // Format transactions for frontend - only necessary fields
                 foreach ($raw_transactions as $tx) {
-                    $transaction_type = $tx['transaction_type'] ?? 'deduction';
+                    if (!is_array($tx)) {
+                        continue;
+                    }
 
-                    // Credit types include: payment_credit, refund, gamification_reward
-                    $is_credit = in_array($transaction_type, array('payment_credit', 'refund', 'gamification_reward'));
+                    // Sign, label, badge and order link, from the one type map.
+                    $entry = self::describe_ledger_entry($tx);
+                    $transaction_type = $entry['transaction_type'];
                     $total_amount = $tx['total_amount'] ?? 0;
-
-                    // Format total with sign based on transaction type
-                    $formatted_total = $is_credit
-                        ? '+Rp ' . number_format($total_amount, 0, ',', '.')
-                        : '-Rp ' . number_format($total_amount, 0, ',', '.');
-
-                    // Get display label for transaction type
-                    $type_labels = array(
-                        'deduction' => 'Pemotongan',
-                        'payment_credit' => 'Kredit Pembayaran',
-                        'refund' => 'Refund',
-                        'gamification_reward' => 'Reward Misi',
-                        'adjustment' => 'Penyesuaian',
-                    );
-                    $type_label = isset($type_labels[$transaction_type]) ? $type_labels[$transaction_type] : ucfirst(str_replace('_', ' ', $transaction_type));
 
                     // For gamification rewards, use task title from metadata if available
                     $order_id = $tx['order_id'] ?? '';
@@ -583,11 +785,15 @@ if (!class_exists('AWShipping_Wallet')) :
                         'total_amount' => $total_amount,
                         'formatted_shipping' => 'Rp ' . number_format($tx['shipping_cost'] ?? 0, 0, ',', '.'),
                         'formatted_fee' => 'Rp ' . number_format($tx['admin_fee'] ?? 0, 0, ',', '.'),
-                        'formatted_total' => $formatted_total,
+                        'formatted_total' => $entry['formatted_total'],
                         'formatted_date' => isset($tx['createdAt']) ? (new DateTime($tx['createdAt']))->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d M Y H:i') : '-',
                         'transaction_type' => $transaction_type,
-                        'type_label' => $type_label,
-                        'is_credit' => $is_credit,
+                        'type_label' => $entry['type_label'],
+                        'type_title' => $entry['type_title'],
+                        'badge' => $entry['badge'],
+                        'direction' => $entry['direction'],
+                        'is_credit' => $entry['is_credit'],
+                        'order_link' => $entry['order_link'],
                         'refund_reason' => $tx['refund_reason'] ?? '',
                     );
                 }

@@ -3,11 +3,14 @@
  * Quick Rate Modal - Select shipping rate and create AWB
  * Beautiful minimalist design following everpro pattern
  *
- * @var bool $is_free Whether the license is free
+ * @var bool   $is_free            Whether the license is free
+ * @var string $last_shipment_type Last configured shipment type (PICKUP / DROP)
  */
 if (!defined('ABSPATH')) {
     exit;
 }
+
+$last_shipment_type = (isset($last_shipment_type) && in_array($last_shipment_type, array('PICKUP', 'DROP'), true)) ? $last_shipment_type : 'PICKUP';
 ?>
 <div id="aw-rate-modal" class="aw-modal" style="display: none;">
     <div class="aw-modal-overlay"></div>
@@ -18,11 +21,28 @@ if (!defined('ABSPATH')) {
                 <h2><?php esc_html_e('Buat Resi Pengiriman', 'agenwebsite-shipping'); ?></h2>
                 <div id="aw-order-summary-bar" class="aw-header-summary"></div>
             </div>
+            <?php
+            /**
+             * Companion plugins print a compact inline control in the header, right
+             * before the Pickup / Drop Off toggle (e.g. AgenWebsite Multi Warehouse's
+             * "Dikirim Dari" shipper picker). Keep it a single row: the header never wraps.
+             *
+             * @param array $features Integrator feature flags.
+             */
+            do_action('aw_shipping_rate_modal_header', $features);
+            ?>
             <div class="aw-shipment-type-toggle" id="aw-shipment-type-section" style="display: none;">
-                <button type="button" class="aw-shipment-type-btn selected" data-shipment-type="PICKUP"><?php esc_html_e('Pickup', 'agenwebsite-shipping'); ?></button>
-                <button type="button" class="aw-shipment-type-btn" data-shipment-type="DROP"><?php esc_html_e('Drop Off', 'agenwebsite-shipping'); ?></button>
-                <input type="hidden" id="aw-shipment-type" name="shipment_type" value="PICKUP">
+                <button type="button" class="aw-shipment-type-btn<?php echo $last_shipment_type === 'PICKUP' ? ' selected' : ''; ?>" data-shipment-type="PICKUP"><?php esc_html_e('Pickup', 'agenwebsite-shipping'); ?></button>
+                <button type="button" class="aw-shipment-type-btn<?php echo $last_shipment_type === 'DROP' ? ' selected' : ''; ?>" data-shipment-type="DROP"><?php esc_html_e('Drop Off', 'agenwebsite-shipping'); ?></button>
+                <input type="hidden" id="aw-shipment-type" name="shipment_type" value="<?php echo esc_attr($last_shipment_type); ?>">
             </div>
+            <?php if (!empty($features['cod_toggle'])): ?>
+            <div class="aw-shipment-type-toggle aw-cod-toggle" id="aw-cod-toggle">
+                <button type="button" class="aw-shipment-type-btn aw-cod-type-btn selected" data-cod="false"><?php esc_html_e('NON-COD', 'agenwebsite-shipping'); ?></button>
+                <button type="button" class="aw-shipment-type-btn aw-cod-type-btn" data-cod="true"><?php esc_html_e('COD', 'agenwebsite-shipping'); ?></button>
+                <input type="hidden" name="aw_cod_type" value="false">
+            </div>
+            <?php endif; ?>
             <button type="button" class="aw-modal-close" data-dismiss="modal" aria-label="Close">
                 <span>&times;</span>
             </button>
@@ -46,10 +66,40 @@ if (!defined('ABSPATH')) {
                         </div>
                     </div>
                     <div class="aw-modal-col-right">
+                        <!-- Shown over the (blurred) column while the Penerima box is in edit mode -->
+                        <div class="aw-receiver-edit-notice" id="aw-receiver-edit-notice" role="status">
+                            <span class="dashicons dashicons-lock"></span>
+                            <div class="aw-receiver-edit-notice-text">
+                                <strong><?php esc_html_e('Data penerima sedang diubah', 'agenwebsite-shipping'); ?></strong>
+                                <span><?php esc_html_e('Simpan atau batalkan perubahan penerima terlebih dahulu. Tarif dan jadwal pickup akan dimuat ulang setelah disimpan.', 'agenwebsite-shipping'); ?></span>
+                            </div>
+                        </div>
+                        <?php
+                        /**
+                         * Companion plugins print extra sections above the rates list
+                         * (e.g. AgenWebsite Multi Warehouse's "Dikirim Dari" shipper picker).
+                         * Markup printed here is a sibling of #aw-rates-section and is
+                         * never touched by renderOrderPreview().
+                         *
+                         * @param array $features Integrator feature flags.
+                         */
+                        do_action('aw_shipping_rate_modal_before_rates', $features);
+                        ?>
                         <div class="aw-section aw-rates-section" id="aw-rates-section" style="display: none;">
                             <h4 class="aw-section-title">
                                 <span class="dashicons dashicons-car"></span>
                                 <?php esc_html_e('Pilih Layanan Pengiriman', 'agenwebsite-shipping'); ?>
+                                <?php if (!isset($features['insurance_section']) || $features['insurance_section']): ?>
+                                <label class="aw-fulfillment-insurance" id="aw-fulfillment-insurance" for="aw-fulfillment-insurance-checkbox">
+                                    <input type="checkbox"
+                                           id="aw-fulfillment-insurance-checkbox"
+                                           name="insurance"
+                                           value="yes"
+                                           class="aw-insurance-checkbox">
+                                    <span class="aw-insurance-checkmark"></span>
+                                    <span class="aw-insurance-text"><?php esc_html_e('Asuransi', 'agenwebsite-shipping'); ?></span>
+                                </label>
+                                <?php endif; ?>
                             </h4>
                             <div class="aw-rates-skeleton" id="aw-rates-loading" style="display: none;">
                                 <div class="aw-skeleton-card">
@@ -96,6 +146,7 @@ if (!defined('ABSPATH')) {
                                 <div class="aw-form-group">
                                     <label class="aw-pickup-time-label"><?php esc_html_e('Waktu Penjemputan', 'agenwebsite-shipping'); ?></label>
                                     <div class="aw-time-slots-grid" id="aw-time-slots-grid"></div>
+                                    <p class="description aw-pickup-instant-note" id="aw-pickup-instant-note" style="display: none;"><?php esc_html_e('Paxel Instant: driver dicari segera setelah resi dibuat, jadi hanya ada satu slot hari ini dan hari pickup tidak bisa dipilih.', 'agenwebsite-shipping'); ?></p>
                                 </div>
                             </div>
                             <input type="hidden" id="aw-selected-pickup-time" name="pickup_time" value="">
@@ -109,6 +160,7 @@ if (!defined('ABSPATH')) {
         </div>
 
         <!-- Bottom Row: Payment + Cost (fixed, never scrolls) -->
+        <?php if (!isset($features['payment_section']) || $features['payment_section']): ?>
         <div class="aw-modal-bottom-row">
             <!-- Skeleton placeholders for bottom row -->
             <div class="aw-section aw-bottom-skeleton" id="aw-bottom-skeleton-payment" style="display: none;">
@@ -214,6 +266,10 @@ if (!defined('ABSPATH')) {
                         <span class="aw-cost-label"><?php esc_html_e('Ongkos Kirim', 'agenwebsite-shipping'); ?></span>
                         <span class="aw-cost-value" id="aw-shipping-cost">-</span>
                     </div>
+                    <div class="aw-cost-row aw-cost-insurance" id="aw-insurance-fee-row" style="display: none;">
+                        <span class="aw-cost-label"><?php esc_html_e('Asuransi Pengiriman', 'agenwebsite-shipping'); ?></span>
+                        <span class="aw-cost-value" id="aw-insurance-fee">-</span>
+                    </div>
                     <div class="aw-cost-row aw-cost-coupon" id="aw-coupon-row" style="display: none;">
                         <span class="aw-cost-label" style="color: #16a34a;">
                             <span class="dashicons dashicons-tag"></span>
@@ -294,6 +350,7 @@ if (!defined('ABSPATH')) {
                 </div>
             </div>
         </div>
+        <?php endif; ?>
 
         <!-- Modal Footer -->
         <div class="aw-modal-footer">

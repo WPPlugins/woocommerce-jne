@@ -15,6 +15,24 @@ $shipping_subsidy = new AWShipping_Shipping_Subsidy();
 $subsidies = $shipping_subsidy->get_all_subsidies();
 $provinces = $shipping_subsidy->get_provinces();
 
+// Build courier list for the picker (merge domestic + instant + international, dedupe by id)
+$aw_courier_sources = array_merge(
+    (array) aw_shipping_data('couriers'),
+    (array) aw_shipping_data('courier-instant'),
+    (array) aw_shipping_data('courier-international')
+);
+$couriers_list = array();
+$courier_titles = array();
+foreach ($aw_courier_sources as $c) {
+    $cid = is_array($c) ? ($c['id'] ?? '') : (is_object($c) ? ($c->id ?? '') : '');
+    if ($cid === '' || isset($courier_titles[$cid])) {
+        continue;
+    }
+    $ctitle = is_array($c) ? ($c['title'] ?? '') : (is_object($c) ? ($c->title ?? '') : '');
+    $courier_titles[$cid] = ($ctitle !== '') ? $ctitle : $cid;
+    $couriers_list[] = array('id' => $cid, 'title' => $courier_titles[$cid]);
+}
+
 // Handle form submission for deletion
 $message = '';
 $message_type = '';
@@ -60,7 +78,7 @@ if (isset($_POST['action'])) {
                     <span class="dashicons dashicons-arrow-up-alt"></span>
                     UPGRADE KE PRO
                 </a>
-                <p class="aw-upgrade-note">Free trial 14 hari</p>
+                <?php if (function_exists('aw_shipping_pro_trial_cta')) { aw_shipping_pro_trial_cta('subsidi-ongkir'); } ?>
             </div>
         </div>
     </div>
@@ -135,6 +153,20 @@ if (isset($_POST['action'])) {
                                     }
                                     ?>
                                 </div>
+                                <div class="location-courier">
+                                    <strong>Kurir:</strong>
+                                    <?php
+                                    if (!empty($subsidy['couriers']) && is_array($subsidy['couriers'])) {
+                                        $courier_names = array();
+                                        foreach ($subsidy['couriers'] as $cid) {
+                                            $courier_names[] = isset($courier_titles[$cid]) ? esc_html($courier_titles[$cid]) : esc_html($cid);
+                                        }
+                                        echo implode(', ', $courier_names);
+                                    } else {
+                                        echo '<em>Semua Kurir</em>';
+                                    }
+                                    ?>
+                                </div>
                             </div>
                         </td>
                         <td>
@@ -176,7 +208,14 @@ if (isset($_POST['action'])) {
                         </td>
                         <td>
                             <div class="discount-amount">
-                                <strong>Rp <?php echo number_format($subsidy['max_discount'], 0, ',', '.'); ?></strong>
+                                <?php if (!empty($subsidy['is_free_shipping'])) : ?>
+                                    <span class="status-badge aw-free-shipping-badge">Gratis Ongkir</span>
+                                <?php else : ?>
+                                    <strong>Rp <?php echo number_format($subsidy['max_discount'], 0, ',', '.'); ?></strong>
+                                <?php endif; ?>
+                                <?php if (!empty($subsidy['min_order'])) : ?>
+                                    <small style="display:block;color:#666;margin-top:4px;">Min. belanja: Rp <?php echo number_format($subsidy['min_order'], 0, ',', '.'); ?></small>
+                                <?php endif; ?>
                             </div>
                         </td>
                         <td>
@@ -266,6 +305,27 @@ if (isset($_POST['action'])) {
 .status-inactive {
     background-color: #f8d7da;
     color: #721c24;
+}
+
+.aw-free-shipping-badge {
+    background-color: #d1fae5;
+    color: #065f46;
+    text-transform: none;
+}
+
+/* Free Ongkir toggle in the edit form */
+.aw-free-shipping-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.aw-free-shipping-toggle input[type="checkbox"] {
+    width: auto;
+    margin: 0;
 }
 
 /* Location info styles */
@@ -433,7 +493,8 @@ var awSubsidiOngkir = {
     ajaxurl: '<?php echo admin_url('admin-ajax.php'); ?>',
     nonce: '<?php echo wp_create_nonce('aw_shipping_nonce'); ?>',
     subsidy_nonce: '<?php echo wp_create_nonce('aw_shipping_subsidy_ajax'); ?>',
-    provinces: <?php echo json_encode($provinces); ?>
+    provinces: <?php echo json_encode($provinces); ?>,
+    couriers: <?php echo json_encode($couriers_list); ?>
 };
 </script>
 
@@ -441,5 +502,5 @@ var awSubsidiOngkir = {
 <?php 
 wp_enqueue_script('select2');
 wp_enqueue_style('select2');
-wp_enqueue_script('aw-subsidi-ongkir', aw_shipping_plugin_url() . '/assets/js/subsidi-ongkir.js', array('jquery', 'select2'), '2.2.3', true);
+wp_enqueue_script('aw-subsidi-ongkir', aw_shipping_plugin_url() . '/assets/js/subsidi-ongkir.js', array('jquery', 'select2'), '2.4.2', true);
 ?>

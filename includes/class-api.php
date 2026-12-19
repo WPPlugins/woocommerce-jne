@@ -105,6 +105,18 @@ if (!class_exists('AWShipping_Api')):
                 case 'cross_sell_products':
                     $uri .= '/cross-sell/products';
                     break;
+                case 'bundle_offer':
+                    $uri .= '/bundle-offer/current';
+                    break;
+                case 'bundle_offer_event':
+                    $uri .= '/bundle-offer/event';
+                    break;
+                case 'trial_fallback':
+                    $uri .= '/trial/fallback';
+                    break;
+                case 'trial_start':
+                    $uri .= '/trial/start';
+                    break;
             }
 
             $uri .= $this->build_param($param);
@@ -165,6 +177,7 @@ if (!class_exists('AWShipping_Api')):
          */
         public function remote_get($method, $param = array(), $force = false)
         {
+            $original_param = $param;
 
             if ($this->check_license() || $force) {
 
@@ -190,6 +203,10 @@ if (!class_exists('AWShipping_Api')):
                 $this->response = wp_remote_get($this->get_uri($method, $param), array('timeout' => $this->timeout, 'headers' => $headers));
 
                 $this->process_result();
+
+                if ($this->maybe_use_fallback_license($method, $param['license'])) {
+                    return $this->remote_get($method, $original_param, $force);
+                }
 
             }
 
@@ -223,7 +240,61 @@ if (!class_exists('AWShipping_Api')):
 
             $this->process_result();
 
+            $used_license = isset($body['license']) ? (string) $body['license'] : '';
+            $fallback_license = $this->maybe_use_fallback_license($method, $used_license);
+            if ($fallback_license) {
+                if (isset($additional['license']) && $additional['license'] === $used_license) {
+                    $additional['license'] = $fallback_license;
+                }
+                return $this->remote_post($method, $param, $additional);
+            }
+
             return $this->result;
+        }
+
+        /**
+         * The installed key was rejected as expired or unknown: switch to the saved Free/Lite
+         * key (see AWShipping_License_Fallback) and let the caller retry once, so checkout
+         * rates keep working when a trial key runs out.
+         *
+         * Activation calls are excluded: there a rejected key is the one being validated.
+         *
+         * @param string $method
+         * @param string $used_license Key sent with the failed request.
+         * @return string|false The key to retry with, or false.
+         */
+        private function maybe_use_fallback_license($method, $used_license)
+        {
+            if (!class_exists('AWShipping_License_Fallback')) {
+                return false;
+            }
+            if (is_array($this->result) && $this->result['status'] === 'success') {
+                // api-core accepted the key, so a "dead key" flag for it is stale (renewed).
+                // /trial/* answer 200 for an expired key as well, so they prove nothing.
+                if (strpos((string) $method, 'trial') !== 0) {
+                    AWShipping_License_Fallback::note_key_alive((string) $used_license);
+                }
+                return false;
+            }
+            if ($method === 'license' || $this->fallback_retried) {
+                return false;
+            }
+            if (!is_array($this->result) || $this->result['status'] !== 'error') {
+                return false;
+            }
+
+            $fallback_license = AWShipping_License_Fallback::maybe_revert_from_response(
+                (string) $used_license,
+                isset($this->result['code']) ? $this->result['code'] : 0,
+                isset($this->result['message']) ? $this->result['message'] : ''
+            );
+            if (!$fallback_license) {
+                return false;
+            }
+
+            $this->fallback_retried = true;
+            $this->license_code = $fallback_license;
+            return $fallback_license;
         }
 
         /**
@@ -249,7 +320,13 @@ if (!class_exists('AWShipping_Api')):
                     $result['status'] = 'error';
                     $result['message'] = $body['message'] ?? 'Gagal terhubung dengan AgenWebsite';
                     $result['result'] = '';
+                    // Machine-readable refusal code, e.g. /trial/start's 409 { reason }.
+                    if (is_array($body) && isset($body['reason']) && is_string($body['reason'])) {
+                        $result['reason'] = $body['reason'];
+                    }
                 }
+                // HTTP status, so callers can tell an expired key (401) from an outage.
+                $result['code'] = (int) $code;
 
             } else {
 
@@ -261,6 +338,7 @@ if (!class_exists('AWShipping_Api')):
                 $result['status'] = 'error';
                 $result['message'] = __('Gagal terhubung dengan AgenWebsite', 'agenwebsite-shipping');
                 $result['result'] = '';
+                $result['code'] = 0;
             }
 
             $this->result = $result;

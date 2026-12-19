@@ -1,6 +1,10 @@
 <div class="woocommerce agenwebsite-tracking <?php echo $class; ?>">
     <input type="hidden" id="agenwebsite-tracking-number" name="agenwebsite-tracking-number"
-           value="<?php echo $order_id; ?>">
+           value="<?php echo esc_attr($order_id); ?>">
+    <?php if (!empty($order_key)) : ?>
+    <input type="hidden" id="agenwebsite-tracking-order-key" name="agenwebsite-tracking-order-key"
+           value="<?php echo esc_attr($order_key); ?>">
+    <?php endif; ?>
 
     <p style="display: none">
         <a id="agenwebsite-tracking-button" href="<?php echo $checkout_url; ?>"

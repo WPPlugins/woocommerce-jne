@@ -209,6 +209,7 @@ class AWShipping_Main extends WC_Shipping_Method
         $explode_field_city = explode(', ', $city);
         $city = $explode_field_city[0] ?? '';
         $district = $explode_field_city[1] ?? '';
+        $subdistrict = $explode_field_city[2] ?? '';
 
         $enabler = $options['enable'] ?? 'yes';
         $couriers = [];
@@ -216,21 +217,10 @@ class AWShipping_Main extends WC_Shipping_Method
             $couriers = $options['courier'] ?? [];
         }
 
-        $instant_enable = $options['instant_enable'] ?? 'no';
-        if ($instant_enable == 'yes') {
-            // Check if today is an excluded day for instant shipping
-            $excluded_days = $options['instant_excluded_days'] ?? [];
-            if (!empty($excluded_days) && is_array($excluded_days)) {
-                $excluded_days = array_map('intval', $excluded_days);
-            } else {
-                $excluded_days = [];
-            }
-
-            // Get current day in Asia/Jakarta timezone (0=Sunday, 6=Saturday)
-            $current_day = (int) (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('w');
-
-            // Only add instant couriers if today is not an excluded day
-            if (!in_array($current_day, $excluded_days, true)) {
+        // Instant couriers are PRO/trial only (locked on free and lite).
+        if (aw_shipping_instant_active($options)) {
+            // Only add instant couriers if today is an operational day (Jadwal Operasional)
+            if (aw_shipping_is_instant_operational_today($options)) {
                 $couriers = array_merge($couriers, $options['courier_instant'] ?? []);
             }
         }
@@ -241,11 +231,21 @@ class AWShipping_Main extends WC_Shipping_Method
 
         $method = $is_blocks_checkout ? 'zipcode' : '';
 
+        // Buyer pays COD: only "Layanan yang boleh COD" are offered, and the quote
+        // carries is_cod (AWShipping_COD_Services). The flag comes from the package, so
+        // it is part of WooCommerce's package hash.
+        $is_cod = !empty($package['aw_shipping_is_cod']);
+        $cod_extra = array();
+        if ($is_cod) {
+            $cod_price = isset($package['contents_cost']) ? (float) $package['contents_cost'] : 0;
+            if ($cod_price <= 0 && function_exists('WC') && WC()->cart) {
+                $cod_price = (float) WC()->cart->get_subtotal();
+            }
+            $cod_extra = array('is_cod' => true, 'cod_price' => $cod_price);
+        }
+
         $api_cost = [];
         
-        // Check for custom tariffs first (PRO feature)
-        $validation = aw_shipping_validate_get_license();
-
         // Get cart product IDs for product-specific tariffs/subsidies
         $cart_product_ids = array();
         if (!empty($package['contents'])) {
@@ -263,25 +263,34 @@ class AWShipping_Main extends WC_Shipping_Method
             $cart_product_ids = array_unique($cart_product_ids);
         }
 
-        if (($validation['type'] ?? '') !== 'free' && $country == 'ID' && !empty($state)) {
+        // Tarif Custom is PRO/trial only (locked on free and lite, and when no license is stored).
+        if (aw_shipping_feature_allowed('custom_tarif') && $country == 'ID' && !empty($state)) {
             $custom_tariff_obj = new AWShipping_Custom_Tariff();
             $custom_tariff = $custom_tariff_obj->get_tariff_by_destination($state, $city, $district, $cart_product_ids);
 
             if ($custom_tariff) {
-                // Use custom tariff rates
-                $custom_rates = $custom_tariff_obj->calculate_shipping_cost($custom_tariff, $total_weight);
+                // Use custom tariff rates. Per-kg tariffs limited to products are weighed
+                // on those products only.
+                $tariff_weight = $custom_tariff_obj->get_tariff_weight($custom_tariff, $package['contents'] ?? array(), $total_weight);
+                $custom_rates = $custom_tariff_obj->calculate_shipping_cost($custom_tariff, $tariff_weight);
                 $api_cost = array_merge($api_cost, $custom_rates);
             }
         }
         
         if ($country == 'ID' && (( !empty($city) && !empty($district) ) || !empty($zipcode))) {
-            $api_cost_domestic = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method, $dimensions['length'], $dimensions['width'], $dimensions['height']);
+            $api_cost_domestic = aw_shipping_get_costs($state, $city, $district, $zipcode, $total_weight, $couriers, $customer_lat, $method, $dimensions['length'], $dimensions['width'], $dimensions['height'], $subdistrict, $cod_extra);
+            // That rate call can switch an expired PRO key to the store's Free key
+            // (AWShipping_License_Fallback). Tarif Custom rates added above no longer apply.
+            if (!empty($api_cost) && !aw_shipping_feature_allowed('custom_tarif')) {
+                $api_cost = [];
+            }
             if (!empty($api_cost_domestic)) {
                 $api_cost = array_merge($api_cost, $api_cost_domestic);
             }
         }
 
-        if (($options['international_enable'] ?? 'no') == 'yes' && $country != 'ID') {
+        // International rates are PRO/trial only (locked on free and lite).
+        if (aw_shipping_international_active($options) && $country != 'ID') {
             $couriers_international = $options['courier_international'] ?? [];
             $api_cost_international = aw_shipping_get_costs_international($country, $total_weight, $couriers_international);
 
@@ -290,36 +299,60 @@ class AWShipping_Main extends WC_Shipping_Method
             }
         }
 
+        if ($is_cod && !empty($api_cost) && class_exists('AWShipping_COD_Services')) {
+            $api_cost = array_values(array_filter($api_cost, function ($line) use ($options) {
+                return AWShipping_COD_Services::is_allowed($line['service_id'] ?? '', $line['courier'] ?? '', $options);
+            }));
+        }
+
         if (empty($api_cost)) return false;
 
-        // Apply shipping subsidies (PRO feature)
+        // Apply shipping subsidies (PRO feature). The discount is baked into each courier's
+        // rate cost (capped at that courier's own price), so a cheaper courier can never go
+        // negative. Subsidies are resolved per-courier so different couriers can have
+        // different rules (e.g. JNE free, J&T -Rp5.000).
         $shipping_subsidy_obj = null;
-        $subsidy = null;
-        $max_discount_amount = 0;
-        $subsidy_name = '';
+        $subsidies = array();
 
-        if (($validation['type'] ?? '') !== 'free' && $country == 'ID' && !empty($state)) {
+        // Subsidi Ongkir is PRO/trial only (locked on free and lite, and when no license is stored).
+        if (aw_shipping_feature_allowed('subsidi_ongkir') && $country == 'ID' && !empty($state)) {
+            // Cart subtotal (ex tax) for the per-subsidy minimum-order gate. Prefer the
+            // package's contents_cost (post-coupon, pre-shipping/tax — same basis WooCommerce's
+            // Free Shipping minimum uses); fall back to the cart subtotal if unavailable.
+            $cart_subtotal = isset($package['contents_cost']) ? (float) $package['contents_cost'] : 0;
+            if ($cart_subtotal <= 0 && function_exists('WC') && WC()->cart) {
+                $cart_subtotal = (float) WC()->cart->get_subtotal();
+            }
+
             $shipping_subsidy_obj = new AWShipping_Shipping_Subsidy();
-            $subsidy = $shipping_subsidy_obj->get_subsidy_by_destination($state, $city, $district, $cart_product_ids);
+            $subsidies = $shipping_subsidy_obj->get_subsidies_by_destination($state, $city, $district, $cart_product_ids, $cart_subtotal);
         }
 
         foreach ($api_cost as $line) {
-            $original_price = $line['price'];
-            $discounted_price = isset($line['discounted_price']) ? $line['discounted_price'] : $original_price;
-            $api_discount = isset($line['discount']) ? $line['discount'] : 0;
-            $discount_preview = isset($line['discount_preview']) ? $line['discount_preview'] : 0;
+            // Numbers only from here on: PHP 8 fatals on '' - 0 (see aw_shipping_to_number()).
+            $original_price = aw_shipping_to_number($line['price'] ?? null, null);
+            if ($original_price === null) {
+                continue;
+            }
+            $discounted_price = isset($line['discounted_price']) ? aw_shipping_to_number($line['discounted_price'], $original_price) : $original_price;
+            $api_discount = isset($line['discount']) ? aw_shipping_to_number($line['discount']) : 0;
+            $discount_preview = isset($line['discount_preview']) ? aw_shipping_to_number($line['discount_preview']) : 0;
 
-            // Calculate potential subsidy discount for session storage (but don't apply to rate)
+            // Resolve the subsidy targeting this courier and bake it into the rate cost.
+            // calculate_discount() caps the discount at the (post-API) cost, so cost never < 0.
             $subsidy_discount_amount = 0;
-            if ($subsidy && $shipping_subsidy_obj) {
-                $subsidy_discount_amount = $shipping_subsidy_obj->calculate_discount($subsidy, $original_price);
-
-                // Track maximum discount for session storage
-                if ($subsidy_discount_amount > $max_discount_amount) {
-                    $max_discount_amount = $subsidy_discount_amount;
-                    $subsidy_name = $subsidy['name'] ?? '';
+            $subsidy_is_free = 0;
+            $subsidy_name = null;
+            if (!empty($subsidies) && $shipping_subsidy_obj) {
+                $line_subsidy = $shipping_subsidy_obj->get_subsidy_for_courier($subsidies, isset($line['courier']) ? $line['courier'] : '');
+                if ($line_subsidy) {
+                    $subsidy_discount_amount = $shipping_subsidy_obj->calculate_discount($line_subsidy, $discounted_price);
+                    $subsidy_is_free = !empty($line_subsidy['is_free_shipping']) ? 1 : 0;
+                    $subsidy_name = $line_subsidy['name'] ?? '';
                 }
             }
+
+            $final_cost = max(0, $discounted_price - $subsidy_discount_amount);
 
             $etd = isset($line['etd']) && !empty($line['etd']) ? ' (' . $line['etd'] . ')' : '';
             $label = $line['label'] . $etd;
@@ -327,28 +360,18 @@ class AWShipping_Main extends WC_Shipping_Method
             $rate = apply_filters('woocommerce_agenwebsite_tarif', array(
                 'id' => $this->id . '_' . $line['service_id'],
                 'label' => $label,
-                'cost' => $discounted_price, // Paid users get reduced cost via API discount
+                'cost' => $final_cost, // API discount + subsidy baked in (capped at courier price)
                 'meta_data' => array_merge($line, array(
                     'original_price' => $original_price,
                     'api_discount' => $api_discount,
                     'discount_preview' => $discount_preview,
                     'discount_amount' => $subsidy_discount_amount,
-                    'subsidy_applied' => $subsidy_discount_amount > 0 ? $subsidy['name'] : null
+                    'subsidy_is_free' => $subsidy_is_free,
+                    'subsidy_applied' => $subsidy_discount_amount > 0 ? $subsidy_name : null
                 ))
             ));
 
             $this->add_rate($rate);
-        }
-        
-        // Store shipping subsidy info in session for separate display
-        if (WC()->session) {
-            if ($max_discount_amount > 0) {
-                WC()->session->set('aw_shipping_subsidy_discount', $max_discount_amount);
-                WC()->session->set('aw_shipping_subsidy_name', $subsidy_name);
-            } else {
-                WC()->session->__unset('aw_shipping_subsidy_discount');
-                WC()->session->__unset('aw_shipping_subsidy_name');
-            }
         }
 
         return true;

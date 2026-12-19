@@ -27,6 +27,7 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             'shipping_cost' => '_aw_fulfillment_shipping_cost',
             'status' => '_aw_fulfillment_status',
             'shipment_data' => '_aw_fulfillment_shipment_data',
+            'is_cod' => '_aw_fulfillment_is_cod',
         );
 
         /**
@@ -46,12 +47,19 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             'gosend' => 'gosend.png',
             'lion' => 'lion.png',
             'lion parcel' => 'lion.png',
+            'lalamove' => 'lalamove.png',
         );
 
         /**
          * Code 128 character patterns
          */
         private $code128_patterns = array();
+
+        /**
+         * Active code symbology for the current render ('barcode' | 'qrcode').
+         * Set from packing-slip settings at render time and read by get_code_markup().
+         */
+        private $active_code_type = 'barcode';
 
         /**
          * Constructor
@@ -82,6 +90,20 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             // Hook into load action to render BEFORE admin header loads
             if ($hook) {
                 add_action('load-' . $hook, array($this, 'render_print_page'));
+            }
+
+            // Hidden bulk print page — one PDF for many orders.
+            $bulk_hook = add_submenu_page(
+                null,
+                __('Bulk Packing Slips', 'agenwebsite-shipping'),
+                __('Bulk Packing Slips', 'agenwebsite-shipping'),
+                'manage_woocommerce',
+                'aw-bulk-packing-slips',
+                '__return_null'
+            );
+
+            if ($bulk_hook) {
+                add_action('load-' . $bulk_hook, array($this, 'render_bulk_print_page'));
             }
         }
 
@@ -118,6 +140,52 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
 
             // Render the packing slip - this outputs full HTML and calls exit
             $this->render_packing_slip($data);
+        }
+
+        /**
+         * Render the bulk packing-slip print page for many orders at once.
+         *
+         * Reached from the "Print Packing Slips (Fulfillment)" order-list bulk action,
+         * which redirects here with ?order_ids=1,2,3. Orders without a tracking number
+         * are skipped (a resi drives the barcode/QR).
+         */
+        public function render_bulk_print_page()
+        {
+            // Security check
+            if (!wp_verify_nonce($_GET['_wpnonce'] ?? '', 'aw_bulk_packing_slip')) {
+                wp_die(__('Security check failed', 'agenwebsite-shipping'));
+            }
+
+            // Parse and sanitize the order id list
+            $order_ids = isset($_GET['order_ids']) ? sanitize_text_field($_GET['order_ids']) : '';
+            $order_ids = array_filter(array_map('intval', explode(',', $order_ids)));
+
+            if (empty($order_ids)) {
+                wp_die(__('No orders selected', 'agenwebsite-shipping'));
+            }
+
+            // Build slip data for each order that has a tracking number.
+            $slips = array();
+            foreach ($order_ids as $order_id) {
+                $order = wc_get_order($order_id);
+                if (!$order) {
+                    continue;
+                }
+
+                $tracking_number = $order->get_meta($this->meta_keys['tracking_number'], true);
+                if (empty($tracking_number)) {
+                    continue;
+                }
+
+                $slips[] = $this->get_order_data($order);
+            }
+
+            if (empty($slips)) {
+                wp_die(__('No printable packing slips found for the selected orders (a tracking number is required).', 'agenwebsite-shipping'));
+            }
+
+            // Render the bulk page - outputs full HTML and calls exit
+            $this->render_slips_page($slips, true);
         }
 
 
@@ -180,12 +248,10 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             ));
             $receiver['full_address'] = implode(', ', $full_address_parts);
 
-            // Get item names
-            $item_names = array();
+            // Calculate total weight from saved shipment items
             $total_weight = 0;
             foreach ($items as $item) {
                 $qty = $item['quantity'] ?? 1;
-                $item_names[] = ($item['name'] ?? '') . ' x' . $qty;
                 $weight = $item['weight'] ?? 1;
                 $total_weight += $weight * $qty;
             }
@@ -200,6 +266,8 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             $logo_file = isset($this->courier_logos[$courier_lower]) ? $this->courier_logos[$courier_lower] : null;
             $logo_url = $logo_file ? aw_shipping_plugin_url() . '/assets/images/couriers/' . $logo_file : '';
 
+            $is_cod = $this->resi_is_cod($order, $shipment);
+
             return array(
                 'order_id' => $order->get_id(),
                 'order_number' => $order->get_order_number(),
@@ -210,10 +278,13 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
                 'reference_id' => $shipment['reference_id'] ?? '',
                 'shipper' => $shipper,
                 'receiver' => $receiver,
-                'items' => $item_names,
+                'items' => $this->build_product_rows($order),
                 'weight' => round($total_weight, 1),
                 'notes' => $notes,
                 'shipment_type' => $shipment_type,
+                'is_cod' => $is_cod,
+                'payment_label' => $is_cod ? 'COD' : 'NON COD',
+                'shipping_cost' => $this->get_shipping_cost($order),
             );
         }
 
@@ -331,33 +402,17 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             ));
             $receiver['full_address'] = implode(', ', $full_address_parts);
 
-            // Get items
-            $items = array();
-            $total_weight = 0;
-
-            foreach ($order->get_items() as $item) {
-                $product = $item->get_product();
-                $qty = $item->get_quantity();
-
-                if ($product) {
-                    $weight = $this->to_kg($product->get_weight()) ?: 1;
-                    $total_weight += $weight * $qty;
-                    $items[] = $product->get_name() . ' x' . $qty;
-                } else {
-                    $total_weight += 1 * $qty;
-                    $items[] = $item->get_name() . ' x' . $qty;
-                }
-            }
-
-            // Ensure minimum weight
-            if ($total_weight < 1) {
-                $total_weight = 1;
-            }
+            // Same weight Generate Resi uses (bundle contents and virtual products
+            // weigh 0, products without weight use Berat Default, at least 1 kg)
+            $package = AWShipping_Fulfillment_Package::build($order);
+            $total_weight = $package['total_weight'];
 
             // Get courier logo URL
             $courier_lower = strtolower($courier);
             $logo_file = isset($this->courier_logos[$courier_lower]) ? $this->courier_logos[$courier_lower] : null;
             $logo_url = $logo_file ? aw_shipping_plugin_url() . '/assets/images/couriers/' . $logo_file : '';
+
+            $is_cod = $this->resi_is_cod($order);
 
             return array(
                 'order_id' => $order->get_id(),
@@ -369,11 +424,56 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
                 'reference_id' => $reference_id,
                 'shipper' => $shipper,
                 'receiver' => $receiver,
-                'items' => $items,
+                'items' => $this->build_product_rows($order),
                 'weight' => round($total_weight, 1),
                 'notes' => $order->get_customer_note(),
                 'shipment_type' => 'PICKUP', // Default to PICKUP
+                'is_cod' => $is_cod,
+                'payment_label' => $is_cod ? 'COD' : 'NON COD',
+                'shipping_cost' => $this->get_shipping_cost($order),
             );
+        }
+
+        /**
+         * Build structured product rows for the packing slip table.
+         *
+         * Read live from the order's line items so the slip shows product name, SKU and
+         * variation for every order (including ones created before shipment data stored SKUs).
+         *
+         * @param WC_Order $order
+         * @return array List of rows: ['name', 'sku', 'variation', 'qty']
+         */
+        private function build_product_rows($order)
+        {
+            $rows = array();
+
+            foreach ($order->get_items() as $item) {
+                $product = $item->get_product();
+                $qty = $item->get_quantity();
+
+                if ($product && $product->is_type('variation')) {
+                    // Parent title (no attribute suffix) + values-only variation, comma separated
+                    $name = $product->get_title();
+                    $variation = wc_get_formatted_variation($product, true, false);
+                } else {
+                    $name = $item->get_name();
+                    $variation = '';
+                }
+
+                // Show a dash when the product has no variation
+                if ($variation === '') {
+                    $variation = '-';
+                }
+
+                $rows[] = array(
+                    'name' => $name,
+                    'sku' => $product ? $product->get_sku() : '',
+                    'variation' => $variation,
+                    'qty' => $qty,
+                );
+            }
+
+            return $rows;
         }
 
         /**
@@ -442,34 +542,6 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             );
 
             return isset($provinces[$state_code]) ? $provinces[$state_code] : $state_code;
-        }
-
-        /**
-         * Convert weight to kg
-         *
-         * @param mixed $weight
-         * @return float
-         */
-        private function to_kg($weight)
-        {
-            if (empty($weight)) {
-                return 0;
-            }
-
-            $weight = floatval($weight);
-            $unit = get_option('woocommerce_weight_unit', 'kg');
-
-            switch ($unit) {
-                case 'g':
-                    return $weight / 1000;
-                case 'lbs':
-                    return $weight * 0.453592;
-                case 'oz':
-                    return $weight * 0.0283495;
-                case 'kg':
-                default:
-                    return $weight;
-            }
         }
 
         /**
@@ -568,24 +640,218 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
         }
 
         /**
-         * Generate QR code SVG (simplified version)
-         * Uses a basic implementation for AWB numbers
+         * Render a QR code placeholder. The actual QR is drawn client-side on the
+         * print page by the bundled QRious library (assets/js/vendor/qrious.min.js),
+         * which writes a data-URL into this <img>. Fully offline — no external API.
          *
          * @param string $data
          * @param int $size
-         * @return string SVG markup
+         * @return string <img> markup with data-qr-* attributes
          */
-        private function generate_qr_svg($data, $size = 80)
+        private function generate_qr_img($data, $size = 90)
         {
             if (empty($data)) {
                 return '';
             }
 
-            // Use Google Charts API for QR code generation (simplest approach)
-            // In production, this could be replaced with a PHP QR library
-            $qr_url = 'https://chart.googleapis.com/chart?chs=' . $size . 'x' . $size . '&cht=qr&chl=' . urlencode($data) . '&choe=UTF-8&chld=M|2';
+            $size = max(40, intval($size));
 
-            return '<img src="' . esc_url($qr_url) . '" width="' . $size . '" height="' . $size . '" alt="QR Code" style="display: block;">';
+            return '<img class="aw-qr-img" data-qr-value="' . esc_attr($data) . '" data-qr-size="' . $size . '"'
+                . ' width="' . $size . '" height="' . $size . '" alt="QR ' . esc_attr($data) . '" style="display:block;">';
+        }
+
+        /**
+         * Return the code markup (barcode SVG or QR placeholder) for the active
+         * symbology chosen in packing-slip settings. Templates call this so a single
+         * setting drives every code on the slip.
+         *
+         * @param string $value  Value to encode (usually the tracking number)
+         * @param array  $opts   qr_size, bar_height, bar_width
+         * @return string
+         */
+        private function get_code_markup($value, $opts = array())
+        {
+            if ($this->active_code_type === 'qrcode') {
+                return $this->generate_qr_img($value, isset($opts['qr_size']) ? $opts['qr_size'] : 90);
+            }
+
+            $bar_height = isset($opts['bar_height']) ? $opts['bar_height'] : 60;
+            $bar_width  = isset($opts['bar_width']) ? $opts['bar_width'] : 2;
+
+            return $this->generate_barcode_svg($value, $bar_height, $bar_width);
+        }
+
+        /**
+         * Read and normalize the packing-slip settings (with defaults).
+         *
+         * @return array
+         */
+        private function get_packing_slip_settings()
+        {
+            $settings = get_option('aw_shipping_settings', array());
+            $ps = (isset($settings['packing_slip']) && is_array($settings['packing_slip']))
+                ? $settings['packing_slip']
+                : array();
+
+            $template = isset($ps['template']) ? $ps['template'] : 'standard';
+            if (!in_array($template, array('standard', 'compact', 'invoice'), true)) {
+                $template = 'standard';
+            }
+
+            return array(
+                'template'   => $template,
+                'show_logo'  => (isset($ps['show_logo']) ? $ps['show_logo'] : 'no') === 'yes',
+                'store_logo' => isset($ps['store_logo']) ? $ps['store_logo'] : '',
+                'store_text' => isset($ps['store_text']) ? $ps['store_text'] : '',
+                'mask_name'  => (isset($ps['mask_name']) ? $ps['mask_name'] : 'no') === 'yes',
+                'mask_phone' => (isset($ps['mask_phone']) ? $ps['mask_phone'] : 'no') === 'yes',
+                'code_type'  => (isset($ps['code_type']) && $ps['code_type'] === 'qrcode') ? 'qrcode' : 'barcode',
+            );
+        }
+
+        /**
+         * Resolve the store logo URL: setting -> WP Site Logo -> WooCommerce email
+         * header image -> ''.
+         *
+         * @param array $settings Normalized packing-slip settings
+         * @return string
+         */
+        private function resolve_store_logo($settings)
+        {
+            if (!empty($settings['store_logo'])) {
+                return $settings['store_logo'];
+            }
+
+            $custom_logo_id = get_theme_mod('custom_logo');
+            if ($custom_logo_id) {
+                $url = wp_get_attachment_image_url($custom_logo_id, 'full');
+                if ($url) {
+                    return $url;
+                }
+            }
+
+            $email_logo = get_option('woocommerce_email_header_image');
+            if (!empty($email_logo)) {
+                return $email_logo;
+            }
+
+            return '';
+        }
+
+        /**
+         * Whether the resi was booked as Cash on Delivery.
+         *
+         * Follows the COD / NON-COD choice made when the resi was generated, never the
+         * WooCommerce payment gateway: a COD order can still ship NON-COD. Only an
+         * integrator with features.cod_toggle (e.g. Everpro) can book a COD resi, so
+         * an AgenWebsite booking, or a resi typed in by hand with no booking behind
+         * it, prints NON COD.
+         *
+         * @param WC_Order $order
+         * @param array    $shipment Saved create-order request, if any
+         * @return bool
+         */
+        private function resi_is_cod($order, $shipment = array())
+        {
+            // Written when the API accepted the shipment
+            $flag = $order->get_meta($this->meta_keys['is_cod'], true);
+            if ($flag !== '') {
+                return $flag === 'yes';
+            }
+
+            // Resi booked before that flag existed: fall back to the saved request,
+            // then to Everpro's own meta.
+            $integrator = isset($shipment['integrator']) ? $shipment['integrator'] : '';
+            if ($integrator === 'agenwebsite') {
+                return false;
+            }
+            if ($integrator !== '' && isset($shipment['is_cod'])) {
+                return !empty($shipment['is_cod']);
+            }
+
+            return $order->get_meta('_everpro_is_cod', true) === 'yes';
+        }
+
+        /**
+         * Get the shipping cost (ongkir) for display: fulfillment meta first, then
+         * the order's shipping total.
+         *
+         * @param WC_Order $order
+         * @return float
+         */
+        private function get_shipping_cost($order)
+        {
+            $cost = $order->get_meta('_aw_fulfillment_shipping_cost', true);
+            if ($cost === '' || $cost === null) {
+                $cost = $order->get_shipping_total();
+            }
+
+            return (float) $cost;
+        }
+
+        /**
+         * Mask a person name, keeping the first word and only the initial of the
+         * remaining words (e.g. "Puji Hartono" -> "Puji H*****"). A single-word name
+         * keeps its first two characters.
+         *
+         * @param string $name
+         * @return string
+         */
+        private function mask_name($name)
+        {
+            $name = trim((string) $name);
+            if ($name === '') {
+                return '';
+            }
+
+            $mb = function_exists('mb_substr');
+            $words = preg_split('/\s+/', $name);
+
+            if (count($words) === 1) {
+                $word = $words[0];
+                $len  = $mb ? mb_strlen($word) : strlen($word);
+                $keep = min(2, $len);
+                $head = $mb ? mb_substr($word, 0, $keep) : substr($word, 0, $keep);
+                return $head . str_repeat('*', max(1, $len - $keep));
+            }
+
+            $out = array();
+            foreach ($words as $i => $word) {
+                if ($i === 0) {
+                    $out[] = $word;
+                    continue;
+                }
+                $len   = $mb ? mb_strlen($word) : strlen($word);
+                $first = $mb ? mb_substr($word, 0, 1) : substr($word, 0, 1);
+                $out[] = $first . str_repeat('*', min(max($len - 1, 1), 6));
+            }
+
+            return implode(' ', $out);
+        }
+
+        /**
+         * Mask a phone number, keeping the first 4 and last 3 digits
+         * (e.g. "081334695414" -> "0813****414").
+         *
+         * @param string $phone
+         * @return string
+         */
+        private function mask_phone($phone)
+        {
+            $digits = preg_replace('/[^0-9]/', '', (string) $phone);
+            $len = strlen($digits);
+
+            if ($len === 0) {
+                return '';
+            }
+            if ($len <= 4) {
+                return $digits;
+            }
+            if ($len <= 7) {
+                return substr($digits, 0, 2) . str_repeat('*', $len - 4) . substr($digits, -2);
+            }
+
+            return substr($digits, 0, 4) . '****' . substr($digits, -3);
         }
 
         /**
@@ -595,13 +861,112 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
          */
         private function render_packing_slip($data)
         {
-            $barcode_svg = $this->generate_barcode_svg($data['tracking_number'], 60, 2);
+            // Single-order packing slip — reuse the shared multi-slip renderer.
+            $this->render_slips_page(array($data), false);
+        }
+
+        /**
+         * Resolve the active template: settings default, overridable via ?template=.
+         *
+         * @param array $settings Packing-slip settings
+         * @return string standard|compact|invoice
+         */
+        private function resolve_template($settings)
+        {
+            $template = $settings['template'];
+            if (isset($_GET['template'])) {
+                $requested = sanitize_key($_GET['template']);
+                if (in_array($requested, array('standard', 'compact', 'invoice'), true)) {
+                    $template = $requested;
+                }
+            }
+            return $template;
+        }
+
+        /**
+         * Normalize one order's slip data and resolve its body partial.
+         *
+         * @param array  $data     Raw order data from get_order_data()
+         * @param string $template Page-level template slug
+         * @param array  $settings Packing-slip settings
+         * @return array [$data, $partial]
+         */
+        private function prepare_slip_data($data, $template, $settings)
+        {
+            // Normalize the party arrays so every template can read all keys safely
+            // (the saved-shipment path may omit some sub-keys).
+            $data['receiver'] = array_merge(array(
+                'name' => '', 'phone' => '', 'address' => '', 'district' => '',
+                'subdistrict' => '', 'city' => '', 'province' => '', 'postcode' => '', 'full_address' => '',
+            ), (isset($data['receiver']) && is_array($data['receiver'])) ? $data['receiver'] : array());
+            $data['shipper'] = array_merge(array(
+                'name' => '', 'phone' => '', 'address' => '', 'city' => '', 'postcode' => '',
+            ), (isset($data['shipper']) && is_array($data['shipper'])) ? $data['shipper'] : array());
+
+            // Store branding. store_name is the editable header text shown whenever
+            // there is no logo image (falls back to the site name when left blank).
+            $data['template']   = $template;
+            $data['show_logo']  = $settings['show_logo'];
+            $data['store_name'] = ($settings['store_text'] !== '') ? $settings['store_text'] : get_bloginfo('name');
+            $data['store_logo'] = $settings['show_logo'] ? $this->resolve_store_logo($settings) : '';
+
+            // Privacy masking on the receiver (buyer)
+            if ($settings['mask_name'] && isset($data['receiver']['name'])) {
+                $data['receiver']['name'] = $this->mask_name($data['receiver']['name']);
+            }
+            if ($settings['mask_phone'] && isset($data['receiver']['phone'])) {
+                $data['receiver']['phone'] = $this->mask_phone($data['receiver']['phone']);
+            }
+
+            // Resolve the body partial for the selected template
+            $partial = aw_shipping_plugin_path() . '/views/partials/packing-slip/template-' . $template . '.php';
+            if (!file_exists($partial)) {
+                $data['template'] = 'standard';
+                $partial = aw_shipping_plugin_path() . '/views/partials/packing-slip/template-standard.php';
+            }
+
+            return array($data, $partial);
+        }
+
+        /**
+         * Render the print page for one or more slips. Shared by the single-order page
+         * and the bulk page — the head/styles and scripts render once, the slip body
+         * repeats per order.
+         *
+         * @param array $raw_slips Array of raw order-data arrays (from get_order_data())
+         * @param bool  $is_bulk   Whether this is the multi-order bulk page
+         */
+        private function render_slips_page($raw_slips, $is_bulk = false)
+        {
+            $settings = $this->get_packing_slip_settings();
+
+            // Active symbology (barcode or QR) drives get_code_markup() everywhere
+            $this->active_code_type = $settings['code_type'];
+
+            $template = $this->resolve_template($settings);
+
+            // Prepare every slip up-front.
+            $slips = array();
+            foreach ($raw_slips as $raw) {
+                list($sdata, $spartial) = $this->prepare_slip_data($raw, $template, $settings);
+                $slips[] = array('data' => $sdata, 'partial' => $spartial);
+            }
+
+            $count = count($slips);
+            $first = $count ? $slips[0]['data'] : array('order_number' => '', 'tracking_number' => '');
+
+            // PDF filename: single = order+resi, bulk = count.
+            $pdf_filename = $is_bulk
+                ? 'packing-slips-' . $count . '-orders.pdf'
+                : 'packing-slip-' . $first['order_number'] . '-' . $first['tracking_number'] . '.pdf';
             ?>
 <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title><?php _e('Packing Slip', 'agenwebsite-shipping'); ?> - #<?php echo esc_html($data['order_number']); ?></title>
+    <title><?php echo $is_bulk
+        ? esc_html(sprintf(__('Packing Slips (%d)', 'agenwebsite-shipping'), $count))
+        : esc_html__('Packing Slip', 'agenwebsite-shipping') . ' - #' . esc_html($first['order_number']); ?></title>
     <style>
         @page {
             size: 104mm auto;
@@ -637,17 +1002,51 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
         }
 
         .print-controls button {
-            padding: 10px 20px;
-            background: #2271b1;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: #015C80;
             color: #fff;
             border: none;
-            border-radius: 4px;
+            border-radius: 6px;
             cursor: pointer;
-            font-weight: 500;
+            font-weight: 600;
+            font-size: 13px;
+            line-height: 1.2;
+            transition: background .15s ease, box-shadow .15s ease;
+        }
+
+        .print-controls button svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            flex: none;
         }
 
         .print-controls button:hover {
-            background: #135e96;
+            background: #01475f;
+            box-shadow: 0 1px 3px rgba(1, 92, 128, .3);
+        }
+
+        .print-controls button:disabled {
+            opacity: .7;
+            cursor: default;
+        }
+
+        .print-controls label.tpl-label {
+            color: #444;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .print-controls select {
+            padding: 8px 10px;
+            border: 1px solid #c3c4c7;
+            border-radius: 4px;
+            background: #fff;
+            font-size: 13px;
+            cursor: pointer;
         }
 
         .print-controls .back-link {
@@ -831,9 +1230,41 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
             margin-bottom: 1mm;
         }
 
-        .products-list {
-            font-size: 9pt;
+        .products-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8pt;
+        }
+
+        .products-table th,
+        .products-table td {
+            padding: 1mm;
+            text-align: left;
+            vertical-align: top;
+            word-break: break-word;
+        }
+
+        .products-table th {
             font-weight: bold;
+            border-bottom: 1px solid #000;
+        }
+
+        .products-table .col-no {
+            width: 6%;
+            text-align: center;
+        }
+
+        .products-table .col-sku {
+            width: 18%;
+        }
+
+        .products-table .col-var {
+            width: 18%;
+        }
+
+        .products-table .col-qty {
+            width: 8%;
+            text-align: center;
         }
 
         .products-notes {
@@ -856,106 +1287,78 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
                 border: none;
                 width: 104mm;
             }
+
+            /* One slip per printed page on the bulk sheet. */
+            .aw-bulk .slip-container {
+                page-break-after: always;
+            }
         }
     </style>
 </head>
-<body>
+<body class="<?php echo $is_bulk ? 'aw-bulk' : ''; ?>">
     <div class="print-controls">
         <button type="button" id="download-pdf-btn" onclick="downloadPDF()">
-            <?php _e('Download Packing Slip', 'agenwebsite-shipping'); ?>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 2h2v7h3l-4 5-4-5h3V2zM4 15h12v3H4v-3z"/></svg>
+            <span id="btn-label"><?php echo $is_bulk ? esc_html__('Download All (PDF)', 'agenwebsite-shipping') : esc_html__('Download Packing Slip', 'agenwebsite-shipping'); ?></span>
+        </button>
+        <button type="button" id="print-btn" onclick="window.print()">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h8v3H6V3zm-3 5h14a1 1 0 011 1v5a1 1 0 01-1 1h-2v2H5v-2H3a1 1 0 01-1-1V9a1 1 0 011-1zm4 5v3h6v-3H7z"/></svg>
+            <span><?php esc_html_e('Print', 'agenwebsite-shipping'); ?></span>
         </button>
         <span style="color: #666;" id="status-text">
-            <?php echo sprintf(__('Order #%s', 'agenwebsite-shipping'), esc_html($data['order_number'])); ?>
+            <?php echo $is_bulk
+                ? esc_html(sprintf(__('%d pesanan', 'agenwebsite-shipping'), $count))
+                : esc_html(sprintf(__('Order #%s', 'agenwebsite-shipping'), $first['order_number'])); ?>
         </span>
+        <label class="tpl-label" for="aw-template-switch"><?php _e('Template:', 'agenwebsite-shipping'); ?></label>
+        <select id="aw-template-switch" onchange="switchTemplate(this.value)">
+            <option value="standard" <?php selected($template, 'standard'); ?>><?php _e('Resi 1 — Standar', 'agenwebsite-shipping'); ?></option>
+            <option value="compact" <?php selected($template, 'compact'); ?>><?php _e('Resi 2 — Ringkas', 'agenwebsite-shipping'); ?></option>
+            <option value="invoice" <?php selected($template, 'invoice'); ?>><?php _e('Resi 3 — Invoice', 'agenwebsite-shipping'); ?></option>
+        </select>
         <a href="<?php echo admin_url('admin.php?page=wc-orders'); ?>" class="back-link">
             &larr; <?php _e('Back to Orders', 'agenwebsite-shipping'); ?>
         </a>
     </div>
 
+    <?php foreach ($slips as $slip): $data = $slip['data']; $partial = $slip['partial']; ?>
     <div class="slip-container">
-        <div class="slip">
-            <!-- Header -->
-            <div class="slip-header">
-                <?php if (!empty($data['courier_logo'])): ?>
-                    <img src="<?php echo esc_url($data['courier_logo']); ?>" alt="<?php echo esc_attr($data['courier']); ?>" class="courier-logo">
-                <?php else: ?>
-                    <span style="font-size: 14pt; font-weight: bold; text-transform: uppercase;"><?php echo esc_html($data['courier']); ?></span>
-                <?php endif; ?>
-                <span class="cod-badge">NON COD</span>
-            </div>
-
-            <!-- Barcode -->
-            <div class="barcode-section">
-                <?php echo $barcode_svg; ?>
-                <div class="tracking-number">No Resi: <?php echo esc_html($data['tracking_number']); ?></div>
-            </div>
-
-            <!-- Info Row -->
-            <div class="info-row">
-                <div class="info-cell wide">
-                    <span class="info-label">No. Order:</span>
-                    <span class="info-value"><?php echo esc_html($data['order_number']); ?></span>
-                </div>
-                <div class="info-cell">
-                    <span class="info-label">Layanan:</span>
-                    <span class="info-value"><?php echo esc_html($data['service_code']); ?></span>
-                </div>
-            </div>
-
-            <div class="info-row">
-                <div class="info-cell">
-                    <span class="info-label">Berat:</span>
-                    <span class="info-value"><?php echo esc_html($data['weight']); ?> kg</span>
-                </div>
-                <div class="info-cell" style="text-align: right;">
-                    <span class="shipment-type"><?php echo esc_html($data['shipment_type']); ?></span>
-                </div>
-            </div>
-
-            <!-- Location Row -->
-            <div class="location-row">
-                <div class="location-cell">
-                    <span class="location-label">Asal</span>
-                    <div class="location-code"><?php echo esc_html($data['shipper']['postcode']); ?></div>
-                </div>
-                <div class="location-cell">
-                    <span class="location-label">Tujuan</span>
-                    <div class="location-code"><?php echo esc_html($data['receiver']['postcode']); ?></div>
-                </div>
-            </div>
-
-            <!-- Address Section -->
-            <div class="address-section">
-                <div class="address-cell">
-                    <div class="address-title">Pengirim</div>
-                    <div class="address-line">Nama: <?php echo esc_html($data['shipper']['name']); ?></div>
-                    <div class="address-line">Nomor Telepon: <?php echo esc_html($data['shipper']['phone']); ?></div>
-                </div>
-                <div class="address-cell receiver">
-                    <div class="address-title">Penerima</div>
-                    <div class="address-line">Nama: <?php echo esc_html($data['receiver']['name']); ?></div>
-                    <div class="address-line">Nomor Telepon: <?php echo esc_html($data['receiver']['phone']); ?></div>
-                    <div class="address-line">Alamat Lengkap: <?php echo esc_html($data['receiver']['full_address']); ?></div>
-                </div>
-            </div>
-
-            <!-- Products Section -->
-            <div class="products-section">
-                <div class="products-title">Nama Produk</div>
-                <div class="products-list">
-                    <?php echo esc_html(implode(', ', $data['items'])); ?>
-                </div>
-                <?php if (!empty($data['notes'])): ?>
-                    <div class="products-notes">
-                        Catatan: <?php echo esc_html($data['notes']); ?>
-                    </div>
-                <?php endif; ?>
-            </div>
+        <div class="slip tpl-<?php echo esc_attr($data['template']); ?>">
+            <?php include $partial; ?>
         </div>
     </div>
+    <?php endforeach; ?>
 
-    <!-- html2pdf.js library for PDF generation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- QRious (bundled) renders any QR code client-side into an <img> data-URL — fully offline -->
+    <script src="<?php echo esc_url(aw_shipping_plugin_url() . '/assets/js/vendor/qrious.min.js'); ?>"></script>
+    <script>
+        (function () {
+            if (typeof QRious === 'undefined') { return; }
+            var imgs = document.querySelectorAll('.aw-qr-img');
+            for (var i = 0; i < imgs.length; i++) {
+                (function (img) {
+                    var value = img.getAttribute('data-qr-value');
+                    var size = parseInt(img.getAttribute('data-qr-size'), 10) || 90;
+                    if (!value) { return; }
+                    try {
+                        var qr = new QRious({ value: value, size: size, level: 'M', padding: 0 });
+                        img.src = qr.toDataURL('image/png');
+                    } catch (e) {
+                        if (window.console) { console.error('QR render error', e); }
+                    }
+                })(imgs[i]);
+            }
+        })();
+
+        function switchTemplate(value) {
+            var url = new URL(window.location.href);
+            url.searchParams.set('template', value);
+            window.location.href = url.toString();
+        }
+    </script>
+
+    <!-- html2pdf.js (bundled locally — no CDN dependency) -->
+    <script src="<?php echo esc_url(aw_shipping_plugin_url() . '/assets/js/vendor/html2pdf.bundle.min.js'); ?>"></script>
     <script>
         // PDF dimensions
         // Width: 104mm (4.09 inches)
@@ -963,63 +1366,69 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
         var PDF_WIDTH_MM = 104;
         var PDF_MAX_HEIGHT_MM = 2286;
 
+        // Build html2pdf options for a single slip element, sized to its own height
+        // so each slip becomes a correctly-sized page.
+        function awSlipPdfOptions(el) {
+            var mmPerPx = PDF_WIDTH_MM / el.offsetWidth;
+            var heightMm = Math.ceil(el.offsetHeight * mmPerPx) + 2; // +2mm padding
+            if (heightMm > PDF_MAX_HEIGHT_MM) {
+                heightMm = PDF_MAX_HEIGHT_MM;
+            }
+            return {
+                margin: 0,
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 3, useCORS: true, letterRendering: true, logging: false },
+                jsPDF: { unit: 'mm', format: [PDF_WIDTH_MM, heightMm], orientation: 'portrait' },
+                pagebreak: { mode: 'avoid-all' }
+            };
+        }
+
         function downloadPDF() {
             var btn = document.getElementById('download-pdf-btn');
+            var btnLabel = document.getElementById('btn-label');
             var statusText = document.getElementById('status-text');
-            var element = document.querySelector('.slip-container');
+            var containers = document.querySelectorAll('.slip-container');
+            if (!containers.length) { return; }
+
+            var idleLabel = btnLabel.textContent;
+            var idleStatus = statusText.textContent;
 
             // Disable button and show loading
             btn.disabled = true;
-            btn.textContent = '<?php _e('Generating PDF...', 'agenwebsite-shipping'); ?>';
-            statusText.textContent = '<?php _e('Please wait...', 'agenwebsite-shipping'); ?>';
+            btnLabel.textContent = '<?php echo esc_js(__('Generating PDF...', 'agenwebsite-shipping')); ?>';
+            statusText.textContent = '<?php echo esc_js(__('Please wait...', 'agenwebsite-shipping')); ?>';
 
             // Add pdf-mode class for clean PDF output
-            element.classList.add('pdf-mode');
-
-            // Calculate content height in mm for proper PDF sizing
-            var elementHeight = element.offsetHeight;
-            var elementWidth = element.offsetWidth;
-            var mmPerPx = PDF_WIDTH_MM / elementWidth;
-            var contentHeightMm = Math.ceil(elementHeight * mmPerPx) + 2; // +2mm padding
-
-            // Ensure we don't exceed max height
-            if (contentHeightMm > PDF_MAX_HEIGHT_MM) {
-                contentHeightMm = PDF_MAX_HEIGHT_MM;
+            for (var i = 0; i < containers.length; i++) {
+                containers[i].classList.add('pdf-mode');
             }
 
-            // PDF options with calculated height
-            var opt = {
-                margin: 0,
-                filename: 'packing-slip-<?php echo esc_js($data['order_number']); ?>-<?php echo esc_js($data['tracking_number']); ?>.pdf',
-                image: { type: 'jpeg', quality: 1 },
-                html2canvas: {
-                    scale: 3,
-                    useCORS: true,
-                    letterRendering: true,
-                    logging: false
-                },
-                jsPDF: {
-                    unit: 'mm',
-                    format: [PDF_WIDTH_MM, contentHeightMm],
-                    orientation: 'portrait'
-                },
-                pagebreak: { mode: 'avoid-all' }
-            };
+            function restore() {
+                for (var k = 0; k < containers.length; k++) {
+                    containers[k].classList.remove('pdf-mode');
+                }
+                btn.disabled = false;
+                btnLabel.textContent = idleLabel;
+            }
 
-            // Generate PDF
-            html2pdf().set(opt).from(element).save().then(function() {
-                // Remove pdf-mode class
-                element.classList.remove('pdf-mode');
-                // Reset button
-                btn.disabled = false;
-                btn.textContent = '<?php _e('Download Packing Slip', 'agenwebsite-shipping'); ?>';
-                statusText.textContent = '<?php echo sprintf(esc_js(__('Order #%s', 'agenwebsite-shipping')), esc_js($data['order_number'])); ?>';
-            }).catch(function(error) {
-                console.error('PDF generation error:', error);
-                element.classList.remove('pdf-mode');
-                btn.disabled = false;
-                btn.textContent = '<?php _e('Download Packing Slip', 'agenwebsite-shipping'); ?>';
-                statusText.textContent = '<?php _e('Error generating PDF. Please try again.', 'agenwebsite-shipping'); ?>';
+            // Chain every slip into one multi-page PDF, each page sized to its own slip.
+            var worker = html2pdf().set(awSlipPdfOptions(containers[0])).from(containers[0]).toPdf();
+            for (var j = 1; j < containers.length; j++) {
+                (function (el) {
+                    var opt = awSlipPdfOptions(el);
+                    worker = worker.get('pdf').then(function (pdf) {
+                        pdf.addPage(opt.jsPDF.format, opt.jsPDF.orientation);
+                    }).set(opt).from(el).toContainer().toCanvas().toPdf();
+                })(containers[j]);
+            }
+
+            worker.save('<?php echo esc_js($pdf_filename); ?>').then(function () {
+                restore();
+                statusText.textContent = idleStatus;
+            }).catch(function (error) {
+                if (window.console) { console.error('PDF generation error:', error); }
+                restore();
+                statusText.textContent = '<?php echo esc_js(__('Error generating PDF. Please try again.', 'agenwebsite-shipping')); ?>';
             });
         }
 
@@ -1048,6 +1457,21 @@ if (!class_exists('AWShipping_Fulfillment_Packing_Slip')):
                 'page' => 'aw-packing-slip',
                 'order_id' => $order_id,
                 '_wpnonce' => wp_create_nonce('aw_packing_slip'),
+            ), admin_url('admin.php'));
+        }
+
+        /**
+         * Get the bulk packing-slip print URL for a set of orders.
+         *
+         * @param int[] $order_ids
+         * @return string
+         */
+        public static function get_bulk_packing_slip_url($order_ids)
+        {
+            return add_query_arg(array(
+                'page' => 'aw-bulk-packing-slips',
+                'order_ids' => implode(',', array_map('intval', (array) $order_ids)),
+                '_wpnonce' => wp_create_nonce('aw_bulk_packing_slip'),
             ), admin_url('admin.php'));
         }
     }

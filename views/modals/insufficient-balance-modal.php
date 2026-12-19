@@ -11,6 +11,10 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+
+// Topping up the wallet is admin-only. Shop managers may still pay per
+// shipment via "Bayar Langsung" (Pay Now) but cannot add wallet balance.
+$aw_can_topup = current_user_can(aw_shipping_settings_cap());
 ?>
 <div id="aw-insufficient-balance-modal" class="aw-modal" style="display: none;">
     <div class="aw-modal-overlay"></div>
@@ -27,7 +31,11 @@ if (!defined('ABSPATH')) {
             </div>
 
             <p class="aw-balance-message">
+                <?php if ($aw_can_topup) : ?>
                 Saldo Anda tidak mencukupi untuk membuat pengiriman ini. Silakan topup terlebih dahulu untuk melanjutkan.
+                <?php else : ?>
+                Saldo Anda tidak mencukupi untuk membuat pengiriman ini. Top up saldo hanya dapat dilakukan oleh administrator. Anda dapat membayar pengiriman ini secara langsung melalui tombol <strong>Bayar Langsung</strong>.
+                <?php endif; ?>
             </p>
 
             <div class="aw-balance-breakdown">
@@ -53,7 +61,8 @@ if (!defined('ABSPATH')) {
                 </div>
             </div>
 
-            <!-- Quick Topup Options -->
+            <?php if ($aw_can_topup) : ?>
+            <!-- Quick Topup Options (admin only) -->
             <div class="aw-quick-topup">
                 <p class="aw-quick-topup-label">Pilih nominal topup:</p>
                 <div class="aw-quick-topup-options">
@@ -70,6 +79,7 @@ if (!defined('ABSPATH')) {
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- Hidden fields to store context -->
             <input type="hidden" id="aw-ib-order-id" value="">
@@ -82,9 +92,11 @@ if (!defined('ABSPATH')) {
             <button type="button" class="aw-btn aw-button aw-btn-secondary" id="aw-ib-pay-now-btn">
                 <span class="dashicons dashicons-money"></span> Bayar Langsung
             </button>
+            <?php if ($aw_can_topup) : ?>
             <button type="button" class="aw-button aw-button-primary aw-btn aw-btn-primary" id="aw-ib-topup-btn">
                 <span class="dashicons dashicons-plus"></span> Topup Sekarang
             </button>
+            <?php endif; ?>
         </div>
     </div>
 </div>

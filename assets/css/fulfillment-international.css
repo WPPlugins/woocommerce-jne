@@ -1,0 +1,121 @@
+/**
+ * Input Resi Manual - orders shipped abroad (AWShipping_International_Resi).
+ * Loaded after fulfillment-orders.css, reuses its tokens and modal shell.
+ */
+
+/* Resi column */
+.aw-badge-intl {
+    background: #ecfeff;
+    color: #0e7490;
+    border: 1px solid #a5f3fc;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+.aw-intl-resi .aw-actions {
+    margin-top: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.aw-intl-resi-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.aw-intl-resi-courier {
+    color: var(--aw-gray-600, #4b5563);
+}
+
+.aw-intl-resi-track {
+    white-space: nowrap;
+}
+
+/* Modal */
+#aw-intl-resi-modal .aw-intl-resi-order {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--aw-gray-700, #374151);
+}
+
+#aw-intl-resi-modal .aw-intl-resi-intro {
+    margin: 0 0 14px;
+    padding: 8px 10px;
+    border-left: 3px solid #06b6d4;
+    border-radius: var(--aw-radius-sm, 4px);
+    background: #ecfeff;
+    color: #155e75;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+#aw-intl-resi-modal .aw-intl-resi-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aw-gray-700, #374151);
+}
+
+#aw-intl-resi-modal .aw-intl-resi-field {
+    width: 100%;
+    max-width: none;
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+#aw-intl-resi-modal #aw-intl-resi-number {
+    margin-bottom: 4px;
+    font-family: Consolas, Monaco, monospace;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+#aw-intl-resi-modal .aw-intl-resi-hint {
+    margin: 0 0 8px;
+    font-size: 11px;
+    color: var(--aw-gray-500, #6b7280);
+}
+
+#aw-intl-resi-modal .aw-intl-resi-error {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: var(--aw-radius-sm, 4px);
+    background: var(--aw-danger-light, #fef2f2);
+    color: #b91c1c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#aw-intl-resi-modal .aw-intl-resi-remove {
+    margin-right: auto;
+    background: #fff;
+    color: #b32d2e;
+    border: 1px solid #d63638;
+}
+
+#aw-intl-resi-modal .aw-intl-resi-remove:hover:not(:disabled) {
+    background: var(--aw-danger-light, #fef2f2);
+}
+
+#aw-intl-resi-modal .aw-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+@media (max-width: 480px) {
+    #aw-intl-resi-modal .aw-intl-resi-footer {
+        flex-wrap: wrap;
+    }
+
+    #aw-intl-resi-modal .aw-intl-resi-footer .aw-btn {
+        flex: 1 1 auto;
+    }
+}

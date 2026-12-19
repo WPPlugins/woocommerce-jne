@@ -27,6 +27,7 @@ if (!class_exists('AWShippingInstantCourier')) :
             add_action('woocommerce_checkout_update_order_meta', [$this, 'save_pinpoint_to_user_meta'], 20);
 
             add_action('woocommerce_checkout_update_order_review', [$this, 'set_persitent_checkout']);
+            add_filter('woocommerce_update_order_review_fragments', [$this, 'remove_locked_pinpoint_fields']);
 
             add_action('wp_enqueue_scripts', [$this, 'enqueue_scripts'], 10);
             add_action('wp_head', [$this, 'head_maps']);
@@ -61,12 +62,13 @@ if (!class_exists('AWShippingInstantCourier')) :
         public function add_billing_pinpoint_field($fields, $country = '')
         {
             $options = aw_shipping_options();
-            if (($options['instant_enable'] ?? 'no') !== 'yes') {
+            if (!aw_shipping_instant_active($options)) {
                 return $fields;
             }
 
+            $texts = aw_shipping_pinpoint_texts();
             $fields['agenwebsite_billing_pinpoint'] = array(
-                'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
+                'label' => $texts['lang_pinpoint_field_label'],
                 'required' => false,
                 'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
                 'autocomplete' => 'address-level1',
@@ -81,12 +83,13 @@ if (!class_exists('AWShippingInstantCourier')) :
         public function add_shipping_pinpoint_field($fields, $country = '')
         {
             $options = aw_shipping_options();
-            if (($options['instant_enable'] ?? 'no') !== 'yes') {
+            if (!aw_shipping_instant_active($options)) {
                 return $fields;
             }
 
+            $texts = aw_shipping_pinpoint_texts();
             $fields['agenwebsite_shipping_pinpoint'] = array(
-                'label' => __('Lokasi Pengiriman Instan', 'woocommerce'),
+                'label' => $texts['lang_pinpoint_field_label'],
                 'required' => false,
                 'class' => array('form-row-wide', 'address-field', 'aw-map-field'),
                 'autocomplete' => 'address-level1',
@@ -173,11 +176,12 @@ if (!class_exists('AWShippingInstantCourier')) :
          */
         public function render_map_pinpoint_field($field, $key, $args, $value) {
             $field_html = '';
+            $texts = aw_shipping_pinpoint_texts();
             $required = $args['required'] ? ' <abbr class="required" title="required">*</abbr>' : '';
             $field_container = '<p class="form-row %1$s" id="%2$s" data-priority="%3$s">%4$s</p>';
             
             if ($args['label']) {
-                $field_html .= '<label for="' . esc_attr($key) . '" class="' . esc_attr(implode(' ', $args['label_class'])) . '">' . $args['label'] . $required . '</label>';
+                $field_html .= '<label for="' . esc_attr($key) . '" class="' . esc_attr(implode(' ', $args['label_class'])) . '">' . wp_kses_post($args['label']) . $required . '</label>';
             }
             
             // Hidden input to store the actual coordinates
@@ -189,35 +193,65 @@ if (!class_exists('AWShippingInstantCourier')) :
             
             $field_html .= '<div class="' . $map_class . '" id="' . esc_attr($key) . '_display">';
             
+            $pin_icon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+            $pin_icon_sm = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
             if ($has_coordinates) {
-                // Show mini map if coordinates exist
+                // Show mini map if coordinates exist (Leaflet renders the marker;
+                // the floating pill is the change-location action)
                 $coords = explode(',', $value);
                 $field_html .= '<div class="aw-mini-map" data-lat="' . esc_attr($coords[0]) . '" data-lng="' . esc_attr($coords[1]) . '">';
                 $field_html .= '<div class="aw-map-canvas" id="' . esc_attr($key) . '_map"></div>';
                 $field_html .= '<div class="aw-map-overlay">';
-                $field_html .= '<div class="aw-map-marker"><img src="' . aw_shipping_plugin_url() . '/assets/images/marker.png" alt="Location" /></div>';
-                $field_html .= '<button type="button" class="aw-map-button"><i class="dashicons dashicons-location"></i> Ubah Lokasi</button>';
+                $field_html .= '<button type="button" class="aw-map-button">' . $pin_icon_sm . ' ' . esc_html($texts['lang_pinpoint_change_button']) . '</button>';
                 $field_html .= '</div>';
                 $field_html .= '</div>';
             } else {
                 // Show empty state
                 $field_html .= '<div class="aw-map-empty">';
-                $field_html .= '<div class="aw-map-icon"><i class="dashicons dashicons-location-alt"></i></div>';
+                $field_html .= '<div class="aw-map-icon">' . $pin_icon . '</div>';
                 $field_html .= '<div class="aw-map-text">';
-                $field_html .= '<h4>Tentukan Lokasi Pengiriman</h4>';
-                $field_html .= '<p>Klik untuk menandai lokasi pengiriman Anda di peta</p>';
+                $field_html .= '<h4>' . esc_html($texts['lang_pinpoint_empty_title']) . '</h4>';
+                $field_html .= '<p>' . esc_html($texts['lang_pinpoint_empty_desc']) . '</p>';
                 $field_html .= '</div>';
-                $field_html .= '<button type="button" class="aw-map-button primary">Pilih Lokasi di Peta</button>';
+                $field_html .= '<button type="button" class="aw-map-button primary">' . esc_html($texts['lang_pinpoint_select_button']) . '</button>';
                 $field_html .= '</div>';
             }
             
             $field_html .= '</div>';
             
             $container_class = esc_attr(implode(' ', $args['class']));
-            $container_id = esc_attr($args['id']);
+            // WooCommerce's own types suffix the row with _field; without it the <p> got
+            // the hidden input's id, so every '#..._pinpoint_field' lookup in the JS (stale-pin
+            // notice, success/error messages, loading overlay) found nothing.
+            $container_id = esc_attr($args['id']) . '_field';
             $field_priority = isset($args['priority']) ? $args['priority'] : '';
             
             return sprintf($field_container, $container_class, $container_id, $field_priority, $field_html);
+        }
+
+        /**
+         * The checkout page is rendered before its first rate request. When that request
+         * finds the PRO key expired and switches the store to Free (AWShipping_License_Fallback),
+         * the pinpoint/map fields from the page render are still on screen. Remove them in
+         * the same update_order_review response that brings the Free rates.
+         *
+         * @param array $fragments selector => HTML; WooCommerce runs $(selector).replaceWith(html).
+         * @return array
+         */
+        public function remove_locked_pinpoint_fields($fragments)
+        {
+            if (!is_array($fragments)) {
+                return $fragments;
+            }
+            $options = aw_shipping_options();
+            if (($options['instant_enable'] ?? 'no') !== 'yes' || aw_shipping_instant_active($options)) {
+                return $fragments;
+            }
+            // Not .aw-map-field itself: the instant-courier script reads the id of every
+            // .aw-map-field after each update, and nothing must match the selector afterwards.
+            $fragments['.woocommerce-checkout .aw-map-field'] = '<div class="aw-map-field-removed" style="display:none"></div>';
+            return $fragments;
         }
 
         function set_persitent_checkout($posted_data)
@@ -234,13 +268,13 @@ if (!class_exists('AWShippingInstantCourier')) :
             if (!$is_applicable) return;
 
             $options = aw_shipping_options();
-            if (($options['instant_enable'] ?? 'no') != 'yes') return;
+            if (!aw_shipping_instant_active($options)) return;
 
             wp_enqueue_style('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', array(), '1.9.4', 'all');
             wp_enqueue_script('leaflet', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', array(), '1.9.4', true);
             wp_enqueue_style('dashicons');
-            wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet'), AW_SHIPPING_VERSION, 'all');
-            wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), AW_SHIPPING_VERSION, true);
+            wp_enqueue_style('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-instant-courier.css', array('leaflet'), aw_shipping_asset_version('assets/css/agenwebsite-shipping-instant-courier.css'), 'all');
+            wp_enqueue_script('aw-shipping-instant', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-instant-courier.js', array('jquery', 'select2', 'leaflet'), aw_shipping_asset_version('assets/js/agenwebsite-shipping-instant-courier.js'), true);
 
             $current_latitude = '';
             if (function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page()) {
@@ -260,18 +294,26 @@ if (!class_exists('AWShippingInstantCourier')) :
             }
             $data = explode(',', $current_latitude);
 
+            // Whether the default lat/lng came from a real saved pinpoint
+            // (user meta / session) rather than the hardcoded fallback. When set,
+            // the popup must NOT auto-call GPS — the saved location wins.
+            $has_saved_pinpoint = (!empty($data[0]) && !empty($data[1])) ? 'yes' : 'no';
+
             $default_latitude = !empty($data[0]) ? $data[0] : '-6.1753917';
             $default_longitude = !empty($data[1]) ? $data[1] : '106.8271533';
 
             $instant_localize = [
                 'default_latitude' => $default_latitude,
                 'default_longitude' => $default_longitude,
+                'has_saved_pinpoint' => $has_saved_pinpoint,
                 'marker_image_url' => aw_shipping_plugin_url() . '/assets/images/marker.png',
                 'primary_color' => $options['instant_primary_color'] ?? '#ff7f00',
                 'button_style' => $options['instant_button_style'] ?? 'rounded',
                 'modal_size' => $options['pinpoint_modal_size'] ?? 'medium',
                 'map_height' => $options['pinpoint_map_height'] ?? '400',
                 'enable_animations' => $options['instant_enable_animations'] ?? 'yes',
+                'gps_popup_enable' => $options['instant_gps_popup_enable'] ?? 'yes',
+                'i18n' => aw_shipping_pinpoint_texts(),
             ];
             wp_localize_script('aw-shipping-instant', 'aw_shipping_instant', $instant_localize);
         }
@@ -336,7 +378,7 @@ if (!class_exists('AWShippingInstantCourier')) :
     background-color: var(--aw-primary-color);
     color: #ffffff;
     {$button_style_css}
-    transition: all 0.3s ease;
+    transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.5s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.25s ease-out;
 }
 
 .button-pinpoint-instant_courier:hover,
@@ -357,18 +399,13 @@ if (!class_exists('AWShippingInstantCourier')) :
 }
 
 /* Primary Color Applications */
-.instant-courier-pinpoint {
-    color: var(--aw-primary-color);
-}
-
-.modal-instant-courier-close:hover {
-    color: var(--aw-primary-color);
+.aw-ic-eyebrow {
+    color: var(--aw-primary-dark);
 }
 
 /* Focus States */
-#pac-input:focus {
-    border-color: var(--aw-primary-color);
-    box-shadow: 0 0 0 1px var(--aw-primary-color);
+.instant-courier-search-row:focus-within {
+    box-shadow: 0 18px 44px -16px rgba(8, 14, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1.5px var(--aw-primary-color);
 }
 
 /* Loading States */
@@ -429,7 +466,7 @@ if (!class_exists('AWShippingInstantCourier')) :
             if (!$is_applicable) return;
 
             $options = aw_shipping_options();
-            if (($options['instant_enable'] ?? 'no') != 'yes') return;
+            if (!aw_shipping_instant_active($options)) return;
 
             echo '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"/>';
 
@@ -444,9 +481,10 @@ if (!class_exists('AWShippingInstantCourier')) :
             $is_applicable = is_checkout() || (function_exists('aw_shipping_is_edit_address_page') && aw_shipping_is_edit_address_page());
             if ($is_applicable) {
                 $options = aw_shipping_options();
-                if (($options['instant_enable'] ?? 'no') != 'yes') return;
+                if (!aw_shipping_instant_active($options)) return;
 
                 // Get customization settings
+                $texts = aw_shipping_pinpoint_texts();
                 $button_style = $options['instant_button_style'] ?? 'rounded';
                 $modal_size = $options['pinpoint_modal_size'] ?? 'medium';
                 $enable_animations = $options['instant_enable_animations'] ?? 'yes';
@@ -463,26 +501,65 @@ if (!class_exists('AWShippingInstantCourier')) :
                 $button_classes[] = 'button-style-' . $button_style;
                 
                 ?>
-                <div id="modal_aw_instant_courier" 
+                <div id="modal_aw_instant_courier"
                         class="<?php echo esc_attr(implode(' ', $wrapper_classes)); ?>"
                         data-button-style="<?php echo esc_attr($button_style); ?>"
                         data-modal-size="<?php echo esc_attr($modal_size); ?>"
                         data-primary-color="<?php echo esc_attr($primary_color); ?>"
                         data-enable-animations="<?php echo esc_attr($enable_animations); ?>">
                     <div id="modal_aw_instant_courier_close" class="modal-instant-courier-center">
-                        <div class="modal-instant-courier-content modal-size-<?php echo esc_attr($modal_size); ?>">
-                            <span class="modal-instant-courier-close"></span>
-                            <p class="instant-courier-pinpoint">Pinpoint Pengiriman</p>
-                            <input id="pac-input" class="controls" type="text" placeholder="Search Box">
-                            <div id="instant_maps"></div>
-                            <div id="button_pinpoint">
-                                <button id="button_pinpoint_instant_courier" type="button"
-                                        class="<?php echo esc_attr(implode(' ', $button_classes)); ?>">Pilih Titik
-                                </button>
-                                <img class="image-pinpoint"
-                                        src="<?php echo aw_shipping_plugin_url(); ?>/assets/images/marker.png"
-                                        height="52"
-                                        width="37" alt="">
+                        <div class="modal-instant-courier-content modal-size-<?php echo esc_attr($modal_size); ?>"
+                                role="dialog" aria-modal="true" aria-label="<?php echo esc_attr($texts['lang_pinpoint_modal_title']); ?>">
+                            <div class="aw-ic-core">
+                                <header class="aw-ic-header">
+                                    <div class="aw-ic-header-copy">
+                                        <span class="aw-ic-eyebrow"><?php echo esc_html($texts['lang_pinpoint_modal_eyebrow']); ?></span>
+                                        <p class="instant-courier-pinpoint"><?php echo esc_html($texts['lang_pinpoint_modal_title']); ?></p>
+                                        <span class="aw-ic-subtitle"><?php echo esc_html($texts['lang_pinpoint_modal_subtitle']); ?></span>
+                                    </div>
+                                    <span class="modal-instant-courier-close" role="button" tabindex="0" aria-label="Tutup"></span>
+                                </header>
+                                <div class="aw-ic-stage">
+                                    <div id="instant_maps"></div>
+                                    <div class="instant-courier-search-row">
+                                        <span class="aw-ic-search-icon" aria-hidden="true">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                                                <circle cx="11" cy="11" r="7.5"></circle>
+                                                <line x1="20.5" y1="20.5" x2="16.4" y2="16.4"></line>
+                                            </svg>
+                                        </span>
+                                        <input id="pac-input" class="controls" type="text" placeholder="<?php echo esc_attr($texts['lang_pinpoint_search_placeholder']); ?>">
+                                        <button type="button" id="button_search_instant" class="aw-instant-search-btn" aria-label="Cari">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <line x1="4" y1="12" x2="19" y2="12"></line>
+                                                <polyline points="13 6 19 12 13 18"></polyline>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <div id="button_pinpoint" aria-hidden="true">
+                                        <svg class="image-pinpoint" width="38" height="52" viewBox="0 0 38 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path class="aw-ic-pin-body" d="M19 1C9.06 1 1 9.06 1 19c0 13.5 18 32 18 32s18-18.5 18-32C37 9.06 28.94 1 19 1z"/>
+                                            <circle class="aw-ic-pin-dot" cx="19" cy="19" r="6.5"/>
+                                        </svg>
+                                        <span class="aw-ic-marker-shadow"></span>
+                                    </div>
+                                    <?php
+                                    $gps_popup_enable = ($options['instant_gps_popup_enable'] ?? 'yes') === 'yes';
+                                    ?>
+                                    <button id="button_use_my_location_instant" type="button"
+                                            class="button aw-use-my-location-btn"
+                                            style="<?php echo $gps_popup_enable ? '' : 'display:none;'; ?>">
+                                        <span class="dashicons dashicons-location"></span> <?php echo esc_html($texts['lang_pinpoint_use_my_location']); ?>
+                                    </button>
+                                </div>
+                                <footer class="aw-ic-footer">
+                                    <div class="aw-ic-footer-hint">
+                                        <span class="aw-ic-hint-dot"></span>
+                                        <?php echo esc_html($texts['lang_pinpoint_footer_hint']); ?>
+                                    </div>
+                                    <button id="button_pinpoint_instant_courier" type="button"
+                                            class="<?php echo esc_attr(implode(' ', $button_classes)); ?>"><?php echo esc_html($texts['lang_pinpoint_confirm_button']); ?></button>
+                                </footer>
                             </div>
                         </div>
                     </div>

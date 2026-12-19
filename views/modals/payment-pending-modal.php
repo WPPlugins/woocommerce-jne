@@ -22,12 +22,23 @@ if (!defined('ABSPATH')) {
         </div>
         <div class="aw-modal-body">
             <div class="aw-payment-pending-icon">
-                <span class="dashicons dashicons-money-alt"></span>
+                <img src="<?php echo esc_url(aw_shipping_plugin_url() . '/assets/images/qris-logo.png'); ?>" alt="QRIS" />
             </div>
 
             <p class="aw-payment-message">
                 Pesanan telah dibuat. Silakan selesaikan pembayaran untuk mendapatkan nomor resi (AWB).
             </p>
+
+            <!-- QRIS QR Code (shown when qr_string is available) -->
+            <div class="aw-payment-qr" id="aw-pp-qr-wrap" style="display: none;">
+                <div class="aw-payment-qr-box">
+                    <canvas id="aw-pp-qr-canvas"></canvas>
+                </div>
+                <p class="aw-payment-qr-caption">
+                    <span class="dashicons dashicons-smartphone"></span>
+                    Scan QRIS untuk membayar dengan aplikasi e-wallet atau m-banking
+                </p>
+            </div>
 
             <!-- Order Info Box -->
             <div class="aw-payment-info-box">
@@ -46,6 +57,10 @@ if (!defined('ABSPATH')) {
                 <div class="aw-payment-breakdown-row">
                     <span class="aw-payment-breakdown-label">Ongkos Kirim</span>
                     <span class="aw-payment-breakdown-value" id="aw-pp-shipping-cost">Rp 0</span>
+                </div>
+                <div class="aw-payment-breakdown-row" id="aw-pp-insurance-row" style="display: none;">
+                    <span class="aw-payment-breakdown-label">Asuransi Pengiriman</span>
+                    <span class="aw-payment-breakdown-value" id="aw-pp-insurance-fee">Rp 0</span>
                 </div>
                 <div class="aw-payment-breakdown-row">
                     <span class="aw-payment-breakdown-label">Biaya Admin</span>
@@ -130,14 +145,10 @@ if (!defined('ABSPATH')) {
     margin-bottom: 15px;
 }
 
-.aw-payment-pending-icon .dashicons {
-    font-size: 48px;
-    width: 48px;
+.aw-payment-pending-icon img {
     height: 48px;
-    color: #2271b1;
-    background: #e7f3ff;
-    padding: 15px;
-    border-radius: 50%;
+    width: auto;
+    max-width: 160px;
 }
 
 .aw-payment-message {
@@ -145,6 +156,43 @@ if (!defined('ABSPATH')) {
     color: #666;
     margin-bottom: 20px;
     font-size: 14px;
+}
+
+/* QRIS QR Code */
+.aw-payment-qr {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.aw-payment-qr-box {
+    display: inline-block;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.aw-payment-qr-box canvas {
+    display: block;
+    width: 220px;
+    height: 220px;
+}
+
+.aw-payment-qr-caption {
+    margin: 12px auto 0;
+    font-size: 13px;
+    color: #555;
+    line-height: 1.4;
+}
+
+.aw-payment-qr-caption .dashicons {
+    color: #2271b1;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    vertical-align: text-bottom;
+    margin-right: 2px;
 }
 
 /* Order Info Box */

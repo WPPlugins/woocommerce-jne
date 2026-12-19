@@ -168,6 +168,194 @@
 }
 
 /* ========================================
+   Power Merchant Gamified Progress Bar
+   ======================================== */
+.aw-pm-progress-card {
+    background: var(--kiriman-bg-card);
+    border: 1px solid var(--kiriman-border);
+    border-radius: var(--kiriman-radius-lg);
+    box-shadow: var(--kiriman-shadow-sm);
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    transition: var(--kiriman-transition);
+}
+
+.aw-pm-progress-card.is-qualified {
+    border-color: #a7f3d0;
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+.aw-pm-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 10px;
+}
+
+.aw-pm-progress-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.aw-pm-progress-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--kiriman-radius-sm);
+    background: linear-gradient(135deg, var(--kiriman-primary) 0%, var(--kiriman-accent) 100%);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.aw-pm-progress-icon .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+}
+
+.aw-pm-progress-card.is-qualified .aw-pm-progress-icon {
+    background: linear-gradient(135deg, var(--kiriman-success) 0%, #059669 100%);
+}
+
+.aw-pm-progress-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--kiriman-text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.aw-pm-progress-month {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--kiriman-text-muted);
+    background: var(--kiriman-bg-section);
+    border: 1px solid var(--kiriman-border);
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.aw-pm-progress-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.aw-pm-progress-counter {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--kiriman-primary);
+}
+
+.aw-pm-progress-card.is-qualified .aw-pm-progress-counter {
+    color: #059669;
+}
+
+.aw-pm-progress-reward {
+    font-size: 11px;
+    font-weight: 700;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 999px;
+    padding: 2px 9px;
+}
+
+.aw-pm-progress-card.is-qualified .aw-pm-progress-reward {
+    color: #166534;
+    background: #dcfce7;
+    border-color: #86efac;
+}
+
+.aw-pm-bar-track {
+    position: relative;
+    height: 14px;
+    width: 100%;
+    border-radius: 999px;
+    background: #e2e8f0;
+    box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+}
+
+.aw-pm-bar-track::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+        90deg,
+        transparent 0,
+        transparent calc(20% - 1px),
+        rgba(255, 255, 255, 0.45) calc(20% - 1px),
+        rgba(255, 255, 255, 0.45) 20%
+    );
+    pointer-events: none;
+}
+
+.aw-pm-bar-fill {
+    height: 100%;
+    min-width: 0;
+    border-radius: 999px;
+    background-color: var(--kiriman-primary);
+    background-image:
+        repeating-linear-gradient(
+            -45deg,
+            rgba(255, 255, 255, 0.2) 0,
+            rgba(255, 255, 255, 0.2) 8px,
+            transparent 8px,
+            transparent 16px
+        ),
+        linear-gradient(90deg, var(--kiriman-primary) 0%, var(--kiriman-accent) 100%);
+    background-size: 22px 22px, 100% 100%;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: aw-pm-stripes 1.2s linear infinite;
+}
+
+.aw-pm-progress-card.is-qualified .aw-pm-bar-fill {
+    background-color: var(--kiriman-success);
+    background-image:
+        repeating-linear-gradient(
+            -45deg,
+            rgba(255, 255, 255, 0.18) 0,
+            rgba(255, 255, 255, 0.18) 8px,
+            transparent 8px,
+            transparent 16px
+        ),
+        linear-gradient(90deg, var(--kiriman-success) 0%, #059669 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 8px rgba(16, 185, 129, 0.35);
+}
+
+@keyframes aw-pm-stripes {
+    from { background-position: 0 0, 0 0; }
+    to { background-position: 22px 0, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aw-pm-bar-fill {
+        animation: none;
+        transition: none;
+    }
+}
+
+.aw-pm-progress-text {
+    margin: 8px 0 0 !important;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--kiriman-text-secondary);
+}
+
+.aw-pm-progress-card.is-qualified .aw-pm-progress-text {
+    color: #166534;
+    font-weight: 500;
+}
+
+/* ========================================
    Grid Layout
    ======================================== */
 .aw-fulfillment-grid {
@@ -273,6 +461,102 @@
     display: flex;
     gap: 10px;
     justify-content: center;
+}
+
+/* First top-up bonus (balance response first_topup_bonus.eligible) */
+.aw-first-topup-bonus {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: -12px 0 16px;
+    padding: 10px 12px;
+    border: 1px solid #bbf7d0;
+    border-radius: var(--kiriman-radius-md);
+    background: #f0fdf4;
+    color: #166534;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.aw-first-topup-bonus .dashicons {
+    flex: 0 0 auto;
+    color: #16a34a;
+}
+
+/* Top-up modal: highlighted first top-up bonus. Amber until the amount earns it, then green. */
+.aw-topup-bonus-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 12px 0 4px;
+    padding: 12px 14px;
+    border: 1px dashed #f59e0b;
+    border-radius: var(--kiriman-radius-md);
+    background: #fffbeb;
+    color: #92400e;
+    transition: background-color .2s, border-color .2s, color .2s;
+}
+
+.aw-topup-bonus-box .dashicons {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    font-size: 26px;
+    color: #f59e0b;
+}
+
+.aw-topup-bonus-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.aw-topup-bonus-status {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.aw-topup-bonus-box.is-qualified {
+    border: 1px solid #22c55e;
+    background: #f0fdf4;
+    color: #166534;
+    animation: aw-topup-bonus-pop .25s ease-out;
+}
+
+.aw-topup-bonus-box.is-qualified .dashicons {
+    color: #16a34a;
+}
+
+.aw-quick-amount.has-bonus {
+    position: relative;
+    border-color: #22c55e !important;
+}
+
+.aw-quick-amount.has-bonus::after {
+    content: "+Bonus";
+    position: absolute;
+    top: -9px;
+    right: -6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #16a34a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+}
+
+@keyframes aw-topup-bonus-pop {
+    0% { transform: scale(.98); }
+    60% { transform: scale(1.01); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aw-topup-bonus-box.is-qualified { animation: none; }
 }
 
 .aw-wallet-info {
@@ -1541,6 +1825,52 @@
 }
 
 /* ========================================
+   Everpro Integration Notice Banner
+   ======================================== */
+.aw-everpro-notice-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    border: 1px solid #3b82f6;
+    border-radius: var(--kiriman-radius-md);
+    border-left: 4px solid #3b82f6;
+    box-shadow: var(--kiriman-shadow-sm);
+}
+
+.aw-everpro-notice-banner > .dashicons {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: #1d4ed8;
+    flex-shrink: 0;
+}
+
+.aw-everpro-notice-banner .aw-everpro-notice-content {
+    flex: 1;
+}
+
+.aw-everpro-notice-banner .aw-everpro-notice-content strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1e3a8a;
+    margin-bottom: 4px;
+}
+
+.aw-everpro-notice-banner .aw-everpro-notice-content p {
+    margin: 0;
+    font-size: 13px;
+    color: #1d4ed8;
+}
+
+.aw-everpro-notice-banner .button {
+    flex-shrink: 0;
+}
+
+/* ========================================
    Shipper Info Warning Banner
    ======================================== */
 .aw-shipper-warning-banner {
@@ -1929,6 +2259,16 @@
     }
 
     .aw-shipper-warning-banner .button {
+        width: 100%;
+    }
+
+    .aw-everpro-notice-banner {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+    }
+
+    .aw-everpro-notice-banner .button {
         width: 100%;
     }
 }

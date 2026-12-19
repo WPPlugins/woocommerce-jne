@@ -11,12 +11,55 @@
         "lang_total_weight": "Total weight"
     },
 
+    "fields": {
+        "lang_field_first_name": "First name",
+        "lang_field_last_name": "Last name",
+        "lang_field_company": "Company name",
+        "lang_field_country": "Country / Region",
+        "lang_field_address_1": "Street address",
+        "lang_field_address_2": "Address line 2",
+        "lang_field_postcode": "Postcode / ZIP",
+        "lang_field_phone": "Phone Number",
+        "lang_field_email": "Email address",
+        "lang_field_order_comments": "Order notes"
+    },
+
     "popup": {
         "lang_popup_title": "Select Location",
         "lang_popup_search": "Type city or district name...",
         "lang_popup_loading": "Searching locations...",
         "lang_popup_no_results": "No results found. Try different keywords.",
         "lang_popup_error": "An error occurred while searching. Please try again."
+    },
+
+    "pinpoint": {
+        "lang_pinpoint_field_label": "Instant Delivery Location",
+        "lang_pinpoint_empty_title": "Set Delivery Location",
+        "lang_pinpoint_empty_desc": "Mark your delivery point on the map so the instant courier comes to the right place",
+        "lang_pinpoint_select_button": "Choose on Map",
+        "lang_pinpoint_change_button": "Change Location",
+        "lang_pinpoint_modal_eyebrow": "Instant Courier",
+        "lang_pinpoint_modal_title": "Delivery Pinpoint",
+        "lang_pinpoint_modal_subtitle": "Drag the map or search for an address to mark your delivery point.",
+        "lang_pinpoint_search_placeholder": "Search address, building, or street…",
+        "lang_pinpoint_use_my_location": "Use My Location",
+        "lang_pinpoint_footer_hint": "Drag the map to adjust the point",
+        "lang_pinpoint_confirm_button": "Select Point",
+        "lang_pinpoint_map_loading": "Loading map...",
+        "lang_pinpoint_map_error": "Failed to load the map. Please check your internet connection.",
+        "lang_pinpoint_search_min_chars": "Enter at least 3 characters",
+        "lang_pinpoint_searching": "Searching...",
+        "lang_pinpoint_no_results": "No results found",
+        "lang_pinpoint_search_error": "Failed to search location. Please try again.",
+        "lang_pinpoint_finding_address": "Finding address...",
+        "lang_pinpoint_address_not_found": "Unable to find an address for this point",
+        "lang_pinpoint_geo_unsupported": "Your browser does not support location services",
+        "lang_pinpoint_geo_failed": "Unable to get your location",
+        "lang_pinpoint_geo_denied": "Location access denied. Please allow location access in your browser.",
+        "lang_pinpoint_updating": "Updating location...",
+        "lang_pinpoint_updated": "Location updated!",
+        "lang_pinpoint_error_prefix": "Error:",
+        "lang_pinpoint_success_prefix": "Success:"
     },
 
     "shipping": {
@@ -30,7 +73,9 @@
         "lang_price_standard": "Standard (Rp10,000 - Rp20,000)",
         "lang_price_priority": "Priority (> Rp20,000)",
         "lang_service_count": "services",
-        "lang_option_count": "options"
+        "lang_option_count": "options",
+        "lang_group_custom": "Store Courier",
+        "lang_group_other": "Other"
     },
 
     "insurance": {

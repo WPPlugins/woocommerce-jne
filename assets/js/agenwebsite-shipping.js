@@ -116,10 +116,12 @@ jQuery(function ($) {
             const placeholder = enableProvinceFilter ? 'Ketik nama kota atau kecamatan...' : 'Ketik nama provinsi, kota atau kecamatan...';
 
             $('.aw-city-popup-title').text(title);
-            $('.aw-city-search-input').attr('placeholder', placeholder).val('').focus();
+            $('.aw-city-search-input').attr('placeholder', placeholder).val('');
 
+            // Show the overlay before focusing, otherwise focus() is a no-op on the still-hidden input
             $('#aw-city-popup-overlay').addClass('show');
             this.clearResults();
+            $('.aw-city-search-input').focus();
         },
 
         // Close popup
@@ -171,12 +173,19 @@ jQuery(function ($) {
                     self.isLoading = false;
                     self.displayResults(response.data || []);
                 },
-                error: function () {
+                error: function (jqXHR) {
                     self.isLoading = false;
                     const i18n = aw_shipping.i18n || {};
-                    self.showError(i18n.popup_error || 'Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.');
+                    const apiMessage = jqXHR && jqXHR.responseJSON && jqXHR.responseJSON.message;
+                    const message = apiMessage ? self.escapeHtml(apiMessage) : (i18n.popup_error || 'Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.');
+                    self.showError(message);
                 }
             });
+        },
+
+        // Escape HTML special chars (API message is untrusted external input)
+        escapeHtml: function (text) {
+            return $('<div>').text(text).html();
         },
 
         // Show loading state
@@ -840,6 +849,46 @@ jQuery(function ($) {
         $('body').trigger('update_checkout');
     });
 
+    // Checkout Blocks: the block keeps the chosen payment method client-side and does
+    // not re-run shipping when it changes. Report every change through
+    // extensionCartUpdate (AWShipping_COD_Services::blocks_update_payment_method), so
+    // the Store API recalculates the cart and "Layanan yang boleh COD" re-filters the
+    // rates (and Biaya COD sees the choice).
+    (function awBlocksCodSync() {
+        var cfg = aw_shipping.cod_sync || {};
+        if (!cfg.namespace || !window.wp || !wp.data || typeof wp.data.subscribe !== 'function') {
+            return;
+        }
+        if (!document.querySelector('.wp-block-woocommerce-checkout, .wc-block-checkout')) {
+            return;
+        }
+
+        var lastSent = cfg.payment_method || '';
+        wp.data.subscribe(function () {
+            var paymentStore = wp.data.select('wc/store/payment');
+            if (!paymentStore || typeof paymentStore.getActivePaymentMethod !== 'function') {
+                return;
+            }
+            var active = paymentStore.getActivePaymentMethod() || '';
+            if (!active || active === lastSent) {
+                return;
+            }
+            var cartUpdate = window.wc && wc.blocksCheckout && wc.blocksCheckout.extensionCartUpdate;
+            if (typeof cartUpdate !== 'function') {
+                return;
+            }
+            lastSent = active;
+            var result = cartUpdate({ namespace: cfg.namespace, data: { payment_method: active } });
+            if (result && typeof result.catch === 'function') {
+                result.catch(function (error) {
+                    if (aw_shipping.debug) {
+                        console.warn('AW Shipping: COD sync failed', error);
+                    }
+                });
+            }
+        });
+    })();
+
     // Checkout Insurance Module - Handle insurance selection at checkout
     var awCheckoutInsurance = {
         isUpdating: false,
@@ -1023,9 +1072,15 @@ jQuery(function ($) {
         },
 
         enhanceShippingDisplay: function () {
-            const $shippingMethods = $('.woocommerce-shipping-methods');
-            if (!$shippingMethods.length) return;
+            // One list per shipping package (a split multi-warehouse cart has several):
+            // enhance each on its own, or the grouping pools every package's rates
+            // into every list.
+            $('.woocommerce-shipping-methods').each((i, el) => {
+                this.enhanceShippingList($(el));
+            });
+        },
 
+        enhanceShippingList: function ($shippingMethods) {
             // Check if already enhanced to avoid duplication
             if ($shippingMethods.hasClass('aw-enhanced')) return;
 
@@ -1055,7 +1110,128 @@ jQuery(function ($) {
             }
             // For 'flat' mode or free license, keep the default WooCommerce display
 
+            // Runs for every mode (flat included): splits each rate label into
+            // name / estimate / price so the row can be laid out instead of
+            // rendered as one run-on sentence.
+            this.decorateRates($shippingMethods);
+            this.markCheapestRates($shippingMethods);
+            this.bindSelectionState($shippingMethods);
+
             $shippingMethods.addClass('aw-enhanced');
+        },
+
+        /**
+         * Rebuild every rate label as: name + estimate on the left, price on the
+         * right. Labels carrying markup we did not put there (a discount <del>,
+         * another plugin's badge) are left untouched — the CSS still lays them
+         * out, they just keep their original single-line text.
+         */
+        decorateRates: function ($container) {
+            $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row').each((i, el) => {
+                this.decorateRate($(el));
+            });
+        },
+
+        decorateRate: function ($li) {
+            const $label = $li.children('label').first();
+            if (!$label.length || $label.hasClass('aw-svc-label')) return;
+
+            const $children = $label.children();
+            const $price = $label.find('.woocommerce-Price-amount').first();
+
+            // Only touch labels that are plain text plus (optionally) the price.
+            if ($children.length > 1) return;
+            if ($children.length === 1 && !$children.first().hasClass('woocommerce-Price-amount')) return;
+
+            const priceText = $price.length ? $price.text() : '';
+            let text = $label.text();
+            if (priceText) {
+                text = text.replace(priceText, '');
+            }
+            text = text.replace(/[:\s]+$/, '').trim();
+            if (!text) return;
+
+            // "JNE REG (1-2 days)" -> name "JNE REG", estimate "1-2 days"
+            let name = text;
+            let estimate = '';
+            const match = text.match(/\(([^()]+)\)\s*$/);
+            if (match) {
+                estimate = match[1].trim();
+                name = text.slice(0, match.index).trim() || text;
+            }
+            // Couriers report identical bounds as "1-1 days"; show "1 days".
+            estimate = estimate.replace(/^(\d+)\s*-\s*\1\b/, '$1');
+
+            if ($price.length) {
+                $price.detach();
+            }
+
+            const $main = $('<span class="aw-svc-main"></span>');
+            $('<span class="aw-svc-name"></span>').text(name).appendTo($main);
+
+            const $meta = $('<span class="aw-svc-meta"></span>');
+            if (estimate) {
+                $('<span class="aw-svc-eta"></span>').text(estimate).appendTo($meta);
+            }
+            $main.append($meta);
+
+            $label.empty().addClass('aw-svc-label').append($main);
+
+            if ($price.length) {
+                $label.append($('<span class="aw-svc-price"></span>').append($price));
+            }
+        },
+
+        /**
+         * Tag the cheapest rate of each group (and the cheapest overall in price
+         * mode). The classes are set by the grouping passes above.
+         */
+        markCheapestRates: function ($container) {
+            const i18n = aw_shipping.i18n || {};
+            const text = i18n.cheapest || 'Termurah';
+
+            $container.find('.aw-cheapest-in-group, .aw-cheapest-overall').each(function () {
+                const $meta = $(this).find('.aw-svc-meta').first();
+                if (!$meta.length || $meta.find('.aw-svc-tag').length) return;
+                $meta.append($('<span class="aw-svc-tag"></span>').text(text));
+            });
+        },
+
+        /**
+         * Mirror the checked radio onto the row as a class. CSS :has() covers
+         * modern browsers; this keeps the selected state visible everywhere else.
+         */
+        bindSelectionState: function ($container) {
+            const sync = function () {
+                $container.find('li').removeClass('aw-rate-selected');
+                $container.find('input.shipping_method:checked').closest('li').addClass('aw-rate-selected');
+            };
+
+            sync();
+            $container.on('change', 'input.shipping_method', sync);
+        },
+
+        /**
+         * Expand/collapse for a group header: pointer, keyboard (Enter/Space)
+         * and aria-expanded kept in sync.
+         */
+        bindGroupToggle: function ($header, servicesSelector) {
+            const toggle = function () {
+                const $services = $header.next(servicesSelector);
+                const willExpand = !$header.hasClass('active');
+
+                $header.toggleClass('active', willExpand);
+                $header.attr('aria-expanded', willExpand ? 'true' : 'false');
+                $services.slideToggle(200);
+            };
+
+            $header.on('click', toggle);
+            $header.on('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
         },
 
         addShippingHeaderRow: function ($container) {
@@ -1072,53 +1248,87 @@ jQuery(function ($) {
             $container.prepend(headerHtml);
         },
 
+        /**
+         * Courier code from the label text, for rates without the server-side
+         * .aw-rate-group marker (another plugin's rates). Returns '' when unknown.
+         */
+        detectCourierFromLabel: function (labelText) {
+            const patterns = [
+                ['jne', /\b(JNE|jne)\b/i],
+                ['pos', /\b(POS|pos|Pos Indonesia)\b/i],
+                ['tiki', /\b(TIKI|tiki)\b/i],
+                ['sicepat', /\b(Sicepat|sicepat|SICEPAT|SiCepat)\b/i],
+                ['jtc', /\b(J&T|JNT)\s*Cargo\b/i],
+                ['jnt', /\b(JNT|jnt|J&T|J\&T)\b/i],
+                ['anteraja', /\b(Anteraja|anteraja|ANTERAJA|AnterAja)\b/i],
+                ['paxel', /\b(Paxel|paxel|PAXEL)\b/i],
+                ['spx', /\b(SPX|Shopee Express)\b/i],
+                ['gosend', /\b(GoSend|gosend|GOSEND|Go-Send)\b/i],
+                ['grabexpress', /\b(GrabExpress|grabexpress|Grab|GRAB)\b/i],
+                ['lalamove', /\b(Lalamove)\b/i],
+                ['ninja', /\b(Ninja|ninja|NINJA|NinjaExpress)\b/i],
+                ['lion', /\b(Lion|lion|LION|Lion Parcel)\b/i],
+                ['ide', /\b(ID Express|IDexpress|IDEXPRESS|IDE)\b/i],
+                ['rpx', /\b(RPX|rpx)\b/i],
+                ['sap', /\b(SAP|sap|SAP Express)\b/i],
+                ['wahana', /\b(Wahana|wahana|WAHANA)\b/i]
+            ];
+
+            for (let i = 0; i < patterns.length; i++) {
+                if (patterns[i][1].test(labelText)) {
+                    return patterns[i][0];
+                }
+            }
+            return '';
+        },
+
+        /**
+         * Rate cost for the cheapest-in-group comparison: the raw cost from the
+         * .aw-rate-group marker, else parsed from the displayed price.
+         */
+        getRateCost: function ($item) {
+            const raw = $item.find('.aw-rate-group').first().attr('data-cost');
+            if (raw !== undefined && raw !== '' && !isNaN(parseFloat(raw))) {
+                return parseFloat(raw);
+            }
+
+            const priceText = $item.find('.woocommerce-Price-amount').first().text();
+            // Parse Indonesian currency format properly
+            let cleanPrice = priceText.replace(/[^0-9.,]/g, ''); // Remove currency symbols
+            cleanPrice = cleanPrice.replace(/\./g, ''); // Remove dots (thousand separators)
+            cleanPrice = cleanPrice.replace(',', '.'); // Convert comma to dot for decimal
+            return parseFloat(cleanPrice) || 0;
+        },
+
         groupByCourier: function ($container) {
             const $rates = $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row');
+            const i18n = aw_shipping.i18n || {};
             const groups = {};
+            const order = [];
 
-            // Group rates by courier
-            $rates.each(function () {
-                const $this = $(this);
+            // Group rates by courier code: the server-side marker first (jne_jtr* -> jne,
+            // spx, jtc, custom tariffs -> aw_custom), the label text as a fallback.
+            $rates.each((i, el) => {
+                const $this = $(el);
                 const $label = $this.find('label');
                 const labelText = $label.text();
+                const $marker = $this.find('.aw-rate-group').first();
 
-                let courier = 'Other';
+                let key = $marker.length ? String($marker.attr('data-group') || '').toLowerCase() : '';
+                let name = $marker.length ? String($marker.attr('data-group-name') || '') : '';
 
-                // Pattern-based courier detection
-                if (/\b(JNE|jne)\b/i.test(labelText)) {
-                    courier = 'JNE';
-                } else if (/\b(POS|pos|Pos Indonesia)\b/i.test(labelText)) {
-                    courier = 'POS';
-                } else if (/\b(TIKI|tiki)\b/i.test(labelText)) {
-                    courier = 'TIKI';
-                } else if (/\b(Sicepat|sicepat|SICEPAT|SiCepat)\b/i.test(labelText)) {
-                    courier = 'SICEPAT';
-                } else if (/\b(JNT|jnt|J&T|J\&T)\b/i.test(labelText)) {
-                    courier = 'JNT';
-                } else if (/\b(Anteraja|anteraja|ANTERAJA|AnterAja)\b/i.test(labelText)) {
-                    courier = 'ANTERAJA';
-                } else if (/\b(Paxel|paxel|PAXEL)\b/i.test(labelText)) {
-                    courier = 'PAXEL';
-                } else if (/\b(GoSend|gosend|GOSEND|Go-Send)\b/i.test(labelText)) {
-                    courier = 'GOSEND';
-                } else if (/\b(GrabExpress|grabexpress|Grab|GRAB)\b/i.test(labelText)) {
-                    courier = 'GRABEXPRESS';
-                } else if (/\b(Ninja|ninja|NINJA|NinjaExpress)\b/i.test(labelText)) {
-                    courier = 'NINJA';
-                } else if (/\b(Lion|lion|LION|Lion Parcel)\b/i.test(labelText)) {
-                    courier = 'LION';
-                } else if (/\b(ID Express|IDexpress|IDEXPRESS|IDE)\b/i.test(labelText)) {
-                    courier = 'IDE';
-                } else if (/\b(RPX|rpx)\b/i.test(labelText)) {
-                    courier = 'RPX';
-                } else if (/\b(SAP|sap|SAP Express)\b/i.test(labelText)) {
-                    courier = 'SAP';
-                } else if (/\b(Wahana|wahana|WAHANA)\b/i.test(labelText)) {
-                    courier = 'WAHANA';
+                if (!key) {
+                    key = this.detectCourierFromLabel(labelText);
+                    name = key ? key.toUpperCase() : '';
+                }
+                if (!key) {
+                    key = 'other';
+                    name = i18n.group_other || 'Lainnya';
                 }
 
-                if (!groups[courier]) {
-                    groups[courier] = [];
+                if (!groups[key]) {
+                    groups[key] = { name: name || key.toUpperCase(), items: [] };
+                    order.push(key);
                 }
 
                 // Clean label text (remove any [COURIER] prefix if exists)
@@ -1129,41 +1339,51 @@ jQuery(function ($) {
                     }).first().replaceWith(cleanedLabel);
                 }
 
-                groups[courier].push($this.detach());
+                groups[key].items.push($this.detach());
             });
+
+            // Custom tariffs (Kurir Toko) always come first
+            const customIndex = order.indexOf('aw_custom');
+            if (customIndex > 0) {
+                order.splice(customIndex, 1);
+                order.unshift('aw_custom');
+            }
 
             // Clear container (except header and footer)
             $container.find('li').not('.aw-shipping-header-row, .aw-shipping-footer-row').remove();
             $container.find('.aw-courier-group, .aw-speed-group, .aw-price-group').remove();
 
             // Build grouped display
-            const i18n = aw_shipping.i18n || {};
             const serviceCount = i18n.service_count || 'layanan';
-            let hasAnySelected = $container.find('input[type="radio"]:checked').length > 0;
 
-            Object.keys(groups).forEach((courier, index) => {
+            order.forEach((key) => {
+                const group = groups[key];
+
                 // Check if this group has the selected shipping option
                 let hasSelected = false;
-                groups[courier].forEach($item => {
+                group.items.forEach($item => {
                     if ($item.find('input[type="radio"]:checked').length > 0) {
                         hasSelected = true;
                     }
                 });
 
-                // Open group with selected item, or first group if nothing selected
-                const isActive = hasSelected;
+                // Open the group with the selected item; Kurir Toko is always open so a
+                // custom tariff is never hidden behind a collapsed header
+                const isActive = hasSelected || key === 'aw_custom';
 
                 // Create courier group container
-                const $group = $('<div class="aw-courier-group"></div>');
+                const $group = $('<div class="aw-courier-group"></div>').attr('data-group', key);
 
-                // Add courier header
+                // Add courier header (names come from the API / merchant settings: set as text)
                 const $header = $(`
-                    <div class="aw-courier-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}">
-                        <span class="aw-courier-name">${courier}</span>
-                        <span class="aw-courier-count">(${groups[courier].length} ${serviceCount})</span>
-                        <span class="aw-courier-toggle"></span>
+                    <div class="aw-courier-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}" role="button" tabindex="0" aria-expanded="${isActive ? 'true' : 'false'}">
+                        <span class="aw-courier-name"></span>
+                        <span class="aw-courier-count"></span>
+                        <span class="aw-courier-toggle" aria-hidden="true"></span>
                     </div>
                 `);
+                $header.find('.aw-courier-name').text(group.name);
+                $header.find('.aw-courier-count').text(`${group.items.length} ${serviceCount}`);
 
                 // Add services container
                 const $services = $('<ul class="aw-courier-services"></ul>');
@@ -1172,7 +1392,7 @@ jQuery(function ($) {
                 }
 
                 // Add all services to container
-                groups[courier].forEach(item => {
+                group.items.forEach(item => {
                     $services.append(item);
                 });
 
@@ -1180,14 +1400,8 @@ jQuery(function ($) {
                 let cheapestPrice = Infinity;
                 let $cheapestItem = null;
 
-                groups[courier].forEach($item => {
-                    const priceText = $item.find('.woocommerce-Price-amount').text();
-                    // Parse Indonesian currency format properly
-                    let cleanPrice = priceText.replace(/[^0-9.,]/g, ''); // Remove currency symbols
-                    cleanPrice = cleanPrice.replace(/\./g, ''); // Remove dots (thousand separators)
-                    cleanPrice = cleanPrice.replace(',', '.'); // Convert comma to dot for decimal
-                    const price = parseFloat(cleanPrice) || 0;
-
+                group.items.forEach($item => {
+                    const price = this.getRateCost($item);
                     if (price < cheapestPrice) {
                         cheapestPrice = price;
                         $cheapestItem = $item;
@@ -1209,14 +1423,8 @@ jQuery(function ($) {
                     $container.append($group);
                 }
 
-                // Add click handler for expand/collapse
-                $header.on('click', function () {
-                    const $clickedHeader = $(this);
-                    const $clickedServices = $clickedHeader.next('.aw-courier-services');
-
-                    $clickedHeader.toggleClass('active');
-                    $clickedServices.slideToggle(200);
-                });
+                // Expand/collapse (pointer + keyboard)
+                this.bindGroupToggle($header, '.aw-courier-services');
 
                 // Update header state when a shipping option is selected
                 $services.find('input[type="radio"]').on('change', function () {
@@ -1342,10 +1550,10 @@ jQuery(function ($) {
 
                 // Add group header
                 const $header = $(`
-                    <div class="aw-speed-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}">
+                    <div class="aw-speed-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}" role="button" tabindex="0" aria-expanded="${isActive ? 'true' : 'false'}">
                         <span class="aw-speed-name">${groupLabels[group] || group}</span>
-                        <span class="aw-speed-count">(${items.length} ${optionCount})</span>
-                        <span class="aw-speed-toggle"></span>
+                        <span class="aw-speed-count">${items.length} ${optionCount}</span>
+                        <span class="aw-speed-toggle" aria-hidden="true"></span>
                     </div>
                 `);
 
@@ -1371,14 +1579,8 @@ jQuery(function ($) {
                     $container.append($group);
                 }
 
-                // Add click handler for expand/collapse
-                $header.on('click', function () {
-                    const $clickedHeader = $(this);
-                    const $clickedServices = $clickedHeader.next('.aw-speed-services');
-
-                    $clickedHeader.toggleClass('active');
-                    $clickedServices.slideToggle(200);
-                });
+                // Expand/collapse (pointer + keyboard)
+                this.bindGroupToggle($header, '.aw-speed-services');
 
                 // Update header state when a shipping option is selected
                 $services.find('input[type="radio"]').on('change', function () {
@@ -1461,11 +1663,11 @@ jQuery(function ($) {
             };
             const optionCount = i18n.option_count || 'opsi';
 
-            const groupColors = {
-                'HEMAT': '#10b981',
-                'STANDAR': '#3b82f6',
-                'PRIORITAS': '#f59e0b'
-            };
+            // The cheapest rate on the page carries the only emphasis in this
+            // mode — price tiers are conveyed by their headings, not by colour.
+            if ($cheapestItem) {
+                $cheapestItem.addClass('aw-cheapest-overall');
+            }
 
             let groupIndex = 0;
             let hasAnySelected = $container.find('input[type="radio"]:checked').length > 0;
@@ -1483,17 +1685,16 @@ jQuery(function ($) {
 
                 // Open group with selected item, or first group if nothing selected
                 const isActive = hasSelected;
-                const groupColor = groupColors[group] || '#666';
 
                 // Create price group container
                 const $group = $('<div class="aw-price-group"></div>');
 
-                // Add group header with color indicator
+                // Add group header
                 const $header = $(`
-                    <div class="aw-price-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}" style="border-left: 4px solid ${groupColor};">
+                    <div class="aw-price-group-header ${isActive ? 'active' : ''} ${hasSelected ? 'has-selected' : ''}" role="button" tabindex="0" aria-expanded="${isActive ? 'true' : 'false'}">
                         <span class="aw-price-name">${groupLabels[group] || group}</span>
-                        <span class="aw-price-count">(${items.length} ${optionCount})</span>
-                        <span class="aw-price-toggle"></span>
+                        <span class="aw-price-count">${items.length} ${optionCount}</span>
+                        <span class="aw-price-toggle" aria-hidden="true"></span>
                     </div>
                 `);
 
@@ -1519,14 +1720,8 @@ jQuery(function ($) {
                     $container.append($group);
                 }
 
-                // Add click handler for expand/collapse
-                $header.on('click', function () {
-                    const $clickedHeader = $(this);
-                    const $clickedServices = $clickedHeader.next('.aw-price-services');
-
-                    $clickedHeader.toggleClass('active');
-                    $clickedServices.slideToggle(200);
-                });
+                // Expand/collapse (pointer + keyboard)
+                this.bindGroupToggle($header, '.aw-price-services');
 
                 // Update header state when a shipping option is selected
                 $services.find('input[type="radio"]').on('change', function () {

@@ -117,9 +117,6 @@ if (!class_exists('AWShipping_CrossSell')) :
                                 </div>
                             <?php endif; ?>
                             <div class="aw-cross-sell-card-top">
-                                <div class="aw-cross-sell-icon" style="background: <?php echo esc_attr($product['iconColor']); ?>15; color: <?php echo esc_attr($product['iconColor']); ?>">
-                                    <i class="<?php echo esc_attr(strpos($product['icon'], 'fab') !== false ? $product['icon'] : 'fas ' . $product['icon']); ?>"></i>
-                                </div>
                                 <div class="aw-cross-sell-title-wrap">
                                     <h3><?php echo esc_html($product['name']); ?></h3>
                                     <span class="aw-cross-sell-tagline"><?php echo esc_html($product['tagline']); ?></span>

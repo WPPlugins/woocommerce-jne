@@ -11,6 +11,13 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Base URL for the WooCommerce order edit screen (HPOS-aware).
+if (class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
+    $aw_order_edit_base = admin_url('admin.php?page=wc-orders&action=edit&id=');
+} else {
+    $aw_order_edit_base = admin_url('post.php?action=edit&post=');
+}
+
 // Get license info
 $license_data = get_option('aw_shipping_license', array());
 $license_code = aw_shipping_license();
@@ -59,7 +66,6 @@ $is_free = $license_type === 'free';
                             <th>Tanggal</th>
                             <th>Tipe</th>
                             <th>Order ID</th>
-                            <th>AWB</th>
                             <th>Kurir</th>
                             <th>Ongkir</th>
                             <th>Fee</th>
@@ -138,7 +144,8 @@ $is_free = $license_type === 'free';
 }
 
 .aw-badge-credit,
-.aw-badge-refund {
+.aw-badge-refund,
+.aw-badge-claim {
     background: #f0fdf4;
     color: #16a34a;
     border: 1px solid #bbf7d0;
@@ -150,6 +157,13 @@ $is_free = $license_type === 'free';
     border: 1px solid #fde047;
 }
 
+/* Unknown (newer) transaction type */
+.aw-badge-neutral {
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
 /* Total amount styling */
 .aw-total-deduction {
     color: #dc2626;
@@ -158,11 +172,16 @@ $is_free = $license_type === 'free';
 .aw-total-credit {
     color: #16a34a;
 }
+
+.aw-total-neutral {
+    color: #475569;
+}
 </style>
 
 <script>
 jQuery(document).ready(function($) {
     var awShipping = window.aw_shipping || {};
+    var orderEditBase = '<?php echo esc_js($aw_order_edit_base); ?>';
 
     // ========================================
     // Balance Deduction History
@@ -198,6 +217,20 @@ jQuery(document).ready(function($) {
         }
     });
 
+    function escHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // direction is 'credit', 'debit' or 'neutral' (unknown type, unsigned amount).
+    function directionClass(direction, credit, debit, neutral) {
+        return direction === 'credit' ? credit : (direction === 'debit' ? debit : neutral);
+    }
+
     function loadDeductionHistory(page, callback) {
         $('#aw-deduction-loading').show();
         $('#aw-deduction-content, #aw-deduction-empty, #aw-deduction-pagination').hide();
@@ -217,33 +250,37 @@ jQuery(document).ready(function($) {
                 if (response.success && response.data.transactions && response.data.transactions.length > 0) {
                     var html = '';
                     $.each(response.data.transactions, function(i, item) {
-                        var rowClass = item.is_credit ? 'aw-row-credit' : 'aw-row-deduction';
-                        var typeBadge = '';
-                        var totalClass = item.is_credit ? 'aw-total-credit' : 'aw-total-deduction';
-
-                        // Determine badge based on transaction type
-                        if (item.transaction_type === 'gamification_reward') {
-                            typeBadge = '<span class="aw-type-badge aw-badge-reward">Reward Misi</span>';
-                        } else if (item.transaction_type === 'payment_credit') {
-                            typeBadge = '<span class="aw-type-badge aw-badge-credit" title="' + (item.refund_reason || '') + '">Pengembalian</span>';
-                        } else if (item.transaction_type === 'refund') {
-                            typeBadge = '<span class="aw-type-badge aw-badge-refund" title="' + (item.refund_reason || '') + '">Refund</span>';
-                        } else {
-                            typeBadge = '<span class="aw-type-badge aw-badge-deduction">Pemotongan</span>';
-                        }
+                        // Sign, label, badge and order link all come from
+                        // AWShipping_Wallet::ledger_types() via the row fields;
+                        // nothing here branches on transaction_type.
+                        var rowClass = directionClass(item.direction, 'aw-row-credit', 'aw-row-deduction', 'aw-row-neutral');
+                        var totalClass = directionClass(item.direction, 'aw-total-credit', 'aw-total-deduction', 'aw-total-neutral');
+                        var badge = String(item.badge || 'neutral').replace(/[^a-z0-9_-]/gi, '');
+                        var typeTitle = item.type_title ? ' title="' + escHtml(item.type_title) + '"' : '';
+                        var typeBadge = '<span class="aw-type-badge aw-badge-' + badge + '"' + typeTitle + '>' + escHtml(item.type_label || 'Transaksi lainnya') + '</span>';
 
                         // Use display_reference for gamification (shows task title), otherwise order_id
                         var displayRef = item.display_reference || item.order_id || '-';
 
+                        // Order ID may come back as "PREFIX-123" - show only the trailing
+                        // WooCommerce order number, and link it to the order edit screen.
+                        // Only for types whose order_id is an order (order_link): not for a
+                        // task title, a license renewal or a period like "PM-2026-11".
+                        var orderIdRaw = String(item.order_id || '');
+                        var orderIdShort = orderIdRaw.split('-').pop() || orderIdRaw;
+                        var isOrderLink = item.order_link === true && /^\d+$/.test(orderIdShort);
+                        var orderCell = isOrderLink
+                            ? '<a href="' + orderEditBase + encodeURIComponent(orderIdShort) + '" target="_blank"><code>' + orderIdShort + '</code></a>'
+                            : '<code>' + escHtml(displayRef) + '</code>';
+
                         html += '<tr class="' + rowClass + '">';
-                        html += '<td>' + (item.formatted_date || '-') + '</td>';
+                        html += '<td>' + escHtml(item.formatted_date || '-') + '</td>';
                         html += '<td>' + typeBadge + '</td>';
-                        html += '<td><code>' + displayRef + '</code></td>';
-                        html += '<td><code>' + (item.airwaybill || '-') + '</code></td>';
-                        html += '<td>' + (item.courier || '-') + '</td>';
-                        html += '<td>' + (item.formatted_shipping || '-') + '</td>';
-                        html += '<td>' + (item.formatted_fee || '-') + '</td>';
-                        html += '<td><strong class="' + totalClass + '">' + (item.formatted_total || '-') + '</strong></td>';
+                        html += '<td>' + orderCell + '</td>';
+                        html += '<td>' + escHtml(item.courier || '-') + '</td>';
+                        html += '<td>' + escHtml(item.formatted_shipping || '-') + '</td>';
+                        html += '<td>' + escHtml(item.formatted_fee || '-') + '</td>';
+                        html += '<td><strong class="' + totalClass + '">' + escHtml(item.formatted_total || '-') + '</strong></td>';
                         html += '</tr>';
                     });
 

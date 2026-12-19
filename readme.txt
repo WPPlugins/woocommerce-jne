@@ -1,87 +1,119 @@
 === AgenWebsite Shipping - Plugin Ongkos Kirim & Generate Resi Otomatis Semua Kurir Indonesia ===
 Contributors: agenwebsite
 Donate link: https://www.agenwebsite.com/products/agenwebsite-shipping/
-Tags: shipping, jne, woothemes, ecommerce, commerce, store, shop, sell, woocommerce, online store, cart, checkout, shopping, indonesia, tiki, sicepat, jnt, anteraja, pos
+Tags: ongkir, ongkos kirim, cek ongkir, cetak resi, woocommerce
 Requires at least: 6.8
-Tested up to: 6.9
-Stable tag: 9.2.20
+Tested up to: 7.1.4
+Stable tag: 9.3.1
 Requires PHP: 7.4
 WC requires at least: 9.0.0
-WC tested up to: 10.4.3
+WC tested up to: 11.2.1
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Otomatisasi pengiriman WooCommerce dengan kurir terpercaya Indonesia. Tarif real-time, pelacakan instan, cetak resi otomatis - tanpa hitung manual!
+Plugin ongkos kirim WooCommerce: ongkir real-time 13+ kurir, cek ongkir, cetak resi otomatis, COD & subsidi ongkir. Tanpa API pihak ketiga.
 
 == Description ==
 
+**AgenWebsite Shipping adalah plugin ongkos kirim WooCommerce untuk toko online Indonesia** — menampilkan tarif ongkir real-time dari 13+ kurir (JNE, J&T, SiCepat, TIKI, AnterAja, POS, SPX, Paxel) langsung di halaman checkout, plus cek ongkir, cetak resi (generate resi) otomatis, COD, asuransi, dan subsidi ongkir. **Tanpa API pihak ketiga, tanpa hitung manual.**
+
 **Berhenti kehilangan penjualan karena ongkir yang ribet!**
 
-Tahukah Anda bahwa 87% pembeli online membatalkan pesanan karena biaya pengiriman yang tidak jelas atau mengejutkan? **AgenWebsite Shipping** menghilangkan masalah ini seketika dengan menampilkan tarif ongkir real-time langsung di halaman checkout.
+Banyak pembeli online membatalkan pesanan karena biaya pengiriman yang tidak jelas atau mengejutkan. Plugin ongkos kirim ini menghilangkan masalah tersebut seketika: pelanggan melihat ongkir pasti dari semua kurir sebelum bayar, dan Anda mengelola pengiriman hingga cetak resi dari satu dashboard WooCommerce.
 
-= Mengapa 10.000+ Toko Online Indonesia Memilih Kami =
+Plugin ini dirancang khusus untuk ekosistem e-commerce Indonesia - bukan plugin luar negeri yang dipaksakan untuk pasar lokal. Kami memahami kompleksitas pengiriman di Indonesia: dari Sabang sampai Merauke, dari kota besar sampai kecamatan terpencil. Dipercaya 900+ toko online Indonesia.
 
-Plugin ini dirancang khusus untuk ekosistem e-commerce Indonesia - bukan plugin luar negeri yang dipaksakan untuk pasar lokal. Kami memahami kompleksitas pengiriman di Indonesia: dari Sabang sampai Merauke, dari kota besar sampai kecamatan terpencil.
+[Lihat Semua Fitur](https://www.agenwebsite.com/products/agenwebsite-shipping/) | [Dokumentasi Lengkap](https://www.agenwebsite.com/documentation/agenwebsite-shipping/)
 
-= Fitur Utama =
+= Kenapa AgenWebsite Shipping? =
+
+- **Tanpa API pihak ketiga** - sistem API ongkir sendiri yang terhubung langsung ke kurir, tarif selalu akurat & update otomatis
+- **Tanpa biaya Google Maps** - pinpoint lokasi gratis via OpenStreetMap
+- **Cetak resi tanpa login ke website kurir** - semua dari dashboard WooCommerce
+- **Database 5.000+ kecamatan** mencakup seluruh Indonesia
+- **Setup cepat** dengan Setup Wizard bawaan
+- **Kompatibel HPOS & WooCommerce Blocks**
+
+= Kurir yang Didukung (13+) =
+
+**Reguler & Kargo (Domestik)**
+- **JNE** - OKE, REG, YES, JTR (kargo)
+- **J&T Express**
+- **SiCepat** - REG, BEST, Cargo, Siutung
+- **TIKI** - Same Day, ONS, Reguler, Ekonomi, Trucking
+- **AnterAja** - Reguler, Next Day, Same Day, Ekonomi, Cargo
+- **POS Indonesia** - Reguler, Next Day, Kargo
+- **SPX Express**
+- **Paxel**
+
+**Instan & Same-Day** (paket PRO)
+- GoSend Instant (motor), GoSend Car (mobil), GoSend Same Day
+- Paxel Same Day, AnterAja Same Day
+
+**Internasional**
+- POS International - Reguler, EMS, Cepat, Biasa, Ekspor
+- JNE International
+
+= Fitur Lengkap =
 
 **Tarif Ongkir Real-Time**
-Tampilkan biaya kirim akurat dari semua kurir utama Indonesia. Pelanggan melihat harga pasti sebelum checkout - tidak ada kejutan, tidak ada komplain.
+Tarif akurat dari semua kurir aktif, ditampilkan terkelompok (Instan, Same Day, Next Day, Reguler, Ekonomi, Kargo) lengkap dengan estimasi waktu tiba (ETD). Pelanggan melihat harga pasti sebelum bayar - tidak ada kejutan, tidak ada komplain.
 
-**Kurir Lengkap Indonesia**
-Satu plugin untuk semua kebutuhan pengiriman:
-- **Reguler**: JNE, J&T Express, SiCepat, TIKI, POS Indonesia, AnterAja
-- **Instan/Same-Day**: GoSend untuk pengiriman hari yang sama
-- **Internasional**: POS International untuk ekspor produk Anda ke luar negeri
+**Pencarian Wilayah & Pinpoint Lokasi**
+Popup pencarian provinsi, kota, dan kecamatan (database 5.000+ kecamatan) dengan auto-isi alamat. Pinpoint titik lokasi via peta OpenStreetMap (gratis, tanpa biaya Google Maps) dengan reverse geocoding - akurasi tinggi, terutama untuk kurir instan.
 
-**Cetak Resi Otomatis (AWB)**
-Buat resi pengiriman langsung dari dashboard WooCommerce. Tidak perlu login ke website kurir terpisah - hemat waktu dan kurangi kesalahan input.
+**Cek Ongkir di Halaman Produk**
+Tab "Cek Ongkir" pra-checkout agar pelanggan bisa mengecek biaya kirim sebelum masuk keranjang - mengurangi cart abandonment.
 
-**Asuransi Pengiriman**
-Tawarkan perlindungan untuk barang berharga. Pelanggan bisa memilih asuransi di checkout - meningkatkan kepercayaan dan nilai pesanan.
+**Cetak Resi Otomatis (AWB) & Fulfillment**
+Generate resi langsung dari dashboard WooCommerce tanpa membuka website kurir. Bandingkan tarif multi-kurir dalam satu modal, booking otomatis, dan bayar dari saldo digital. Cetak label printer thermal (104mm) dan packing slip dengan barcode Code 128 yang siap dipindai.
 
-**Cash on Delivery (COD)**
-Aktifkan pembayaran di tempat untuk jangkauan pasar lebih luas. Fitur COD terintegrasi dengan verifikasi toko untuk keamanan transaksi.
-
-**Subsidi Ongkir**
-Berikan diskon ongkir per produk atau kategori. Strategi promosi yang terbukti meningkatkan konversi hingga 25%.
+**Subsidi & Gratis Ongkir**
+Beri diskon ongkir atau gratis ongkir dengan batas (cap) per wilayah, target per produk, dan target kurir tertentu. Toggle on/off cepat untuk promo musiman. Diskon tampil transparan di checkout - strategi yang terbukti meningkatkan konversi.
 
 **Tarif Kustom per Wilayah**
-Atur tarif khusus untuk provinsi, kota, atau kecamatan tertentu. Fleksibilitas penuh untuk strategi harga regional.
+Atur tarif flat atau per-kilogram untuk provinsi, kota, atau kecamatan tertentu - bahkan per produk. Sistem prioritas pintar (produk > kota > provinsi) memberi fleksibilitas penuh untuk strategi harga regional.
 
-**Widget Kalkulator Ongkir**
-Tampilkan estimasi ongkir di halaman produk. Pelanggan tahu biaya kirim sebelum masuk keranjang - mengurangi cart abandonment.
+**Kupon Ongkir**
+Buat kode kupon khusus untuk potongan biaya pengiriman.
 
-**Pelacakan Paket Terintegrasi**
-Pelanggan lacak paket langsung dari akun mereka. Notifikasi email otomatis saat status pengiriman berubah.
+**Biaya COD Otomatis**
+Aktifkan pembayaran Cash on Delivery dengan biaya tambahan tetap atau persentase per kurir. Terintegrasi dengan verifikasi toko untuk keamanan transaksi.
+
+**Asuransi Pengiriman**
+Tawarkan perlindungan untuk barang berharga dengan formula biaya kustom. Mode opsional (pelanggan pilih sendiri) atau wajib (otomatis ditambahkan) - meningkatkan kepercayaan dan nilai pesanan.
+
+**Pelacakan Paket & Notifikasi**
+Pelanggan melacak paket real-time dari akun mereka, dan Anda dari daftar order. Notifikasi email otomatis saat status berubah, dengan status order khusus "Menunggu Resi" dan "Dikirim".
+
+**Kustomisasi & Tools**
+- **Customize Checkout** - atur tampilan, urutan, dan label opsi kurir
+- **Ubah Bahasa** - kustomisasi semua teks yang dilihat pelanggan
+- **Multi Kota Asal** - kirim dari beberapa lokasi (cocok untuk dropship/multi-gudang)
+- **Diagnostic & Log API** - panel troubleshooting dan riwayat request/response API
 
 = Kompatibilitas Terjamin =
 
-- **WooCommerce Blocks**: Bekerja sempurna dengan checkout block-based terbaru
-- **HPOS Compatible**: Mendukung High-Performance Order Storage untuk toko dengan volume tinggi
-- **Mobile Responsive**: Pengalaman checkout optimal di semua perangkat
-- **Tema Apapun**: Kompatibel dengan semua tema WooCommerce
+- **WooCommerce Blocks**: checkout block-based terbaru terdeteksi otomatis
+- **HPOS Compatible**: mendukung High-Performance Order Storage untuk toko volume tinggi
+- **Shipping Zones**: terintegrasi dengan zona pengiriman WooCommerce
+- **Mobile Responsive**: pengalaman checkout optimal di semua perangkat
+- **Tema Apapun**: kompatibel dengan semua tema WooCommerce
 
-= Versi GRATIS vs EKSKLUSIF =
+= Dokumentasi Lengkap =
+
+Panduan langkah demi langkah tersedia di **[dokumentasi resmi AgenWebsite Shipping](https://www.agenwebsite.com/documentation/agenwebsite-shipping/)**, mencakup: Instalasi Plugin, Aktivasi Lisensi, Fitur-Fitur Utama, Pengiriman Domestik, Pengiriman Internasional, Kurir Instant, Cek Ongkir Tab, Tracking Pengiriman, Generate Resi, Asuransi Pengiriman, Biaya COD, Subsidi Ongkir, Tarif Custom, Kupon, Customize Checkout, WooCommerce Blocks, Ubah Bahasa, Diagnostic, dan Log API.
+
+= Pilihan Paket =
 
 **GRATIS (Selamanya)**
-- Integrasi JNE Regular
-- Pengiriman dari Jakarta
-- Checkout dasar
-- Support komunitas
+Akses semua kurir dengan 1 kurir aktif pilihan Anda, checkout & cek ongkir, plus support komunitas. Biaya admin 10% per pembuatan resi.
 
-**EKSKLUSIF (Rp 279.000/tahun)**
-- Semua kurir utama Indonesia
-- Cetak resi otomatis (AWB)
-- Diskon ongkir otomatis
-- Asuransi pengiriman
-- COD terintegrasi
-- Subsidi ongkir
-- Tarif kustom per wilayah
-- Kalkulator ongkir widget
-- Pelacakan terintegrasi
-- Pengiriman internasional
-- Support prioritas 24 jam
+**LITE (Rp 100.000/tahun)**
+1 pilihan kurir, 0% biaya admin resi, akses kurir instan.
+
+**PRO (Rp 279.000/tahun)**
+13+ kurir tanpa batas, cetak resi otomatis, subsidi & gratis ongkir, asuransi, COD, tarif kustom, kupon, pengiriman internasional, dan support prioritas WhatsApp. **Trial 14 hari gratis - tanpa kartu kredit.**
 
 [Mulai Trial 14 Hari Gratis](https://www.agenwebsite.com/products/agenwebsite-shipping/)
 
@@ -110,17 +142,25 @@ Setup Wizard akan membimbing Anda melalui:
 - Pengaturan kurir yang diinginkan
 - Analisis toko untuk fitur COD
 
-**Butuh Bantuan?** Kunjungi [dokumentasi lengkap](https://www.agenwebsite.com/docs) atau buka [tiket support](https://www.agenwebsite.com/ticket).
+**Butuh Bantuan?** Kunjungi [dokumentasi lengkap](https://www.agenwebsite.com/documentation/agenwebsite-shipping/) atau buka [tiket support](https://www.agenwebsite.com/ticket).
 
 == Frequently Asked Questions ==
 
+= Apa itu AgenWebsite Shipping? =
+
+AgenWebsite Shipping adalah plugin ongkos kirim WooCommerce untuk toko online Indonesia. Plugin ini menghitung ongkir real-time dari 13+ kurir (JNE, J&T, SiCepat, TIKI, AnterAja, POS, SPX, Paxel) di checkout, menyediakan cek ongkir di halaman produk, serta cetak resi/generate resi otomatis, COD, asuransi, subsidi ongkir, dan pelacakan paket - semuanya dari dashboard WooCommerce.
+
+= Apakah plugin ongkos kirim ini butuh API pihak ketiga? =
+
+Tidak. AgenWebsite Shipping memiliki sistem API ongkir sendiri yang terhubung langsung ke kurir, jadi Anda tidak perlu membeli, berlangganan, atau memasukkan API key dari layanan pihak ketiga mana pun. Cukup install, aktifkan lisensi, dan ongkir langsung tampil di checkout.
+
 = Apakah plugin ini gratis? =
 
-Ya, versi dasar sepenuhnya gratis dan bisa digunakan selamanya. Anda mendapat integrasi JNE Regular dengan pengiriman dari Jakarta. Untuk fitur lengkap seperti semua kurir, cetak resi, dan asuransi, tersedia versi Eksklusif.
+Ya, versi dasar sepenuhnya gratis dan bisa digunakan selamanya. Anda bisa mengakses semua kurir dan mengaktifkan 1 kurir pilihan untuk menampilkan ongkir di checkout. Untuk mengaktifkan banyak kurir sekaligus plus cetak resi otomatis, asuransi, COD, dan subsidi ongkir, tersedia versi Eksklusif.
 
 = Kurir apa saja yang didukung? =
 
-Plugin mendukung semua kurir utama Indonesia: JNE (REG, YES, OKE), J&T Express, SiCepat (REG, BEST, HALU), TIKI, POS Indonesia, AnterAja. Untuk pengiriman instan tersedia GoSend da. Pengiriman internasional menggunakan POS International.
+Plugin mendukung 13+ kurir Indonesia: JNE (OKE, REG, YES, JTR), J&T Express, SiCepat (REG, BEST, Cargo, Siutung), TIKI, AnterAja, POS Indonesia, SPX Express, dan Paxel. Untuk pengiriman instan/same-day tersedia GoSend, Paxel, dan AnterAja. Pengiriman internasional menggunakan POS International dan JNE International.
 
 = Bagaimana cara kerja perhitungan ongkir? =
 
@@ -132,7 +172,7 @@ Tentu. Plugin dioptimasi untuk performa tinggi. Banyak toko dengan ribuan produk
 
 = Apakah kompatibel dengan tema saya? =
 
-Plugin kompatibel dengan semua tema yang mendukung WooCommerce. Kami rutin menguji dengan tema populer seperti flavor, flavor, flavor, flavor, flavor, flavor, dan tema flavor lainnya.
+Plugin kompatibel dengan semua tema yang mendukung WooCommerce. Kami rutin menguji dengan tema populer seperti Storefront, Astra, GeneratePress, Flatsome, OceanWP, Kadence, dan Blocksy.
 
 = Bisakah atur ongkir berbeda per wilayah? =
 
@@ -174,12 +214,16 @@ Kunjungi agenwebsite.com, beli lisensi Eksklusif, lalu masukkan kode lisensi di 
 
 Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak perlu kartu kredit.
 
+= Di mana saya bisa belajar fitur lengkapnya? =
+
+Dokumentasi lengkap dengan panduan langkah demi langkah tersedia di https://www.agenwebsite.com/documentation/agenwebsite-shipping/ - mulai dari instalasi, aktivasi lisensi, hingga setiap fitur seperti generate resi, subsidi & gratis ongkir, tarif custom, kupon, COD, asuransi, tracking, dan lainnya.
+
 == Screenshots ==
 
 1. Setup Wizard - Konfigurasi plugin dalam 3 langkah mudah
 2. Dashboard Admin - Kelola pengiriman dari satu tempat
 3. Kurir Internasional - Ekspansi bisnis ke luar negeri dengan POS International
-4. Pengiriman Instan - Same-day delivery dengan GoSend dan Grab
+4. Pengiriman Instan - Same-day delivery dengan GoSend, Paxel, dan AnterAja
 5. Tarif Kustom - Atur ongkir spesifik per provinsi, kota, kecamatan
 6. Cetak Resi Otomatis - Generate AWB langsung dari dashboard
 7. Pinpoint Alamat - Pemilihan lokasi akurat dengan peta interaktif
@@ -189,11 +233,58 @@ Ya, tersedia trial 14 hari gratis untuk mencoba semua fitur Eksklusif. Tidak per
 
 == Changelog ==
 
+= 9.3.1 =
+* Baru: panduan "Resi pertama" di halaman pengaturan dan dashboard Generate Resi.
+* Baru: menu "Pindah Plugin" untuk impor pengaturan dari Woongkir.
+* Baru: pengingat perpanjangan lisensi, info bonus top-up pertama, progress Misi Pengirim Besar, dan ajakan ulasan setelah 10 resi.
+* Baru: dukungan Paxel lengkap (Same Day, Next Day, Regular, Big, Instant) dan pengaturan "Layanan yang Boleh COD" di tab Pengaturan COD.
+* Perbaikan: Setup Wizard berjalan lancar dengan Polylang, AWB callback hanya masuk ke pesanan pembuat pengiriman, Tambahan Biaya kosong tidak lagi error di PHP 8.
+
+
+= 9.3.0 =
+Nomor versi kini sama di WordPress.org dan di update AgenWebsite: 9.3.0. Baru: tombol "Coba PRO 14 Hari Gratis" untuk toko berlisensi Free, aktif dengan satu klik dari dalam plugin. Saat trial atau lisensi PRO berakhir, toko otomatis kembali ke lisensi Free sehingga ongkir di checkout tetap tampil, dan semua pengaturan tetap tersimpan. Fitur PRO yang diaktifkan saat trial (Cek Ongkir, kurir instan dan internasional, asuransi, biaya COD, tarif kustom, subsidi ongkir, kustomisasi checkout, pelacakan) kini juga nonaktif di halaman toko setelah lisensi kembali ke Free/Lite, tidak hanya di pengaturan. Pesanan ke luar negeri kini memakai Input Resi Manual (drop-off), lengkap dengan tautan lacak ke situs kurir. Generate Resi kini menghitung berat seperti saat checkout: produk virtual dan isi paket bundling (Product Bundles, Composite Products, Mix and Match, WPC Product Bundles) tidak lagi dihitung 1 kg per item, dan produk tanpa berat memakai Berat Default. Kecamatan penerima tidak lagi diambil dari Alamat 2 bila isinya bukan nama kecamatan. Perbaikan keamanan: riwayat pelacakan pesanan hanya bisa dilihat pembeli pesanan itu dan staf toko, dan penyimpanan pengaturan kini diverifikasi. Perbaikan: halaman pesanan tanpa metode pengiriman tidak lagi error, dan ikon loading Cek Ongkir kini tampil. Segera perbarui.
+
+= 9.2.42 =
+Perbaikan keamanan pada Setup Wizard: hanya admin yang bisa membuka dan menyimpan pengaturannya. Kode Pos Asal kini hanya menerima angka, dan nilai lama yang tidak valid dibersihkan otomatis. Segera perbarui.
+
+= 9.2.41 =
+"Kelompokkan berdasarkan Kurir" di checkout kini lebih akurat: JTR masuk grup JNE, SPX / J&T Cargo / Lalamove punya grup sendiri, dan tarif kustom tampil paling atas di grup "Kurir Toko" (nama grup bisa diubah lewat "Ubah Bahasa"). Tarif Kustom "Hitung per Kg" yang dibatasi produk kini hanya menghitung berat produk yang sesuai. Teks pinpoint lokasi kurir instan kini bisa diubah lewat "Ubah Bahasa". Generate Resi otomatis memilih layanan kurir yang sama dengan pilihan pelanggan saat checkout. Perbaikan: Subsidi Ongkir & Tarif Kustom kini bisa disimpan pada database MyISAM (tabel dibuat otomatis setelah update). Kompatibilitas WooCommerce 11.2.1 dan WordPress 7.1.4.
+
+= 9.2.40 =
+Perbaikan: Generate Resi untuk integrasi Everpro kini otomatis memilih COD / NON-COD sesuai metode pembayaran pesanan (sebelumnya selalu NON-COD kecuali dipilih manual). Pencarian produk pada Tarif Kustom & Subsidi Ongkir kini memakai pencarian WooCommerce — cari berdasarkan nama, deskripsi, SKU (termasuk SKU variasi), atau ID produk.
+
+= 9.2.39 =
+Bayar selisih ongkir (Kendala) via transfer BCA, QRIS, atau potong saldo langsung dari menu Klaim & Kendala. Pengaturan Syarat Generate Resi, pembatalan pengiriman "Menunggu Resi", tarif kustom Rp0, dan perbaikan label COD pada packing slip.
+
+= 9.2.38 =
+Pengiriman Massal (bulk Generate Resi) — pilih beberapa pesanan sekaligus dari daftar order dan buat semua resi dalam satu proses, lengkap dengan tahap review, pengecekan saldo, dan ringkasan hasil. Setiap pesanan diquote paralel dan dicocokkan otomatis dengan kurir & ongkir yang dipilih pelanggan saat checkout — bila berbeda, ditandai untuk dikonfirmasi penjual. Tanggal & jam penjemputan dapat diatur per pesanan. Animasi pemotongan saldo langsung saat resi dibuat sehingga sisa saldo terpantau real-time. Tambah logo kurir Lalamove pada opsi packing slip. Kompatibilitas WooCommerce 11.1.1 dan WordPress 7.1.1.
+
+= 9.2.37 =
+Kustomisasi Checkout kini mendukung palet warna sendiri untuk tampilan pilihan pengiriman di halaman checkout, lengkap dengan live preview langsung di halaman pengaturan. Label "Termurah" ditampilkan pada opsi ongkir termurah dan teksnya bisa diubah lewat pengaturan "Ubah Bahasa". Perbaikan: centang pilih-banyak (bulk select) di daftar pesanan tidak lagi membuka halaman pesanan secara tidak sengaja.
+
+= 9.2.36 =
+Konfirmasi sebelum membuat resi — popup pengingat untuk mengabadikan bukti proses packing sebelum AWB dibuat, agar lebih siap bila terjadi klaim. Rekomendasi asuransi otomatis muncul bila nilai produk jauh melebihi ongkos kirim. Tersedia opsi "Jangan tampilkan lagi (7 hari)" per pengguna. Penanganan saldo minus — pembuatan resi ditahan bila saldo fulfillment negatif, dengan panduan pelunasan tagihan. Validasi waktu penjemputan sebelum resi dibuat. Perbaikan tampilan pengaturan umum dan modal Instant Courier.
+
+= 9.2.35 =
+Cetak Packing Slip massal — pilih beberapa pesanan sekaligus dari daftar order dan cetak semua dalam satu file PDF multi-halaman. Kustomisasi Checkout baru — sederhanakan halaman checkout dengan menyembunyikan field yang tidak diperlukan dan menonaktifkan kolom catatan order. Label field checkout kini bisa diubah & di-localize ke Bahasa Indonesia lewat pengaturan "Ubah Bahasa". Field nomor telepon otomatis ditandai wajib dan label "(optional)" dihilangkan. Subsidi Ongkir kini mendukung Minimum Belanja berdasarkan subtotal keranjang. Langkah Cross-Sell baru pada wizard setup. Perbaikan tampilan fitur Klaim Paket dan validasi nomor telepon. Tambah fitur Reset Data plugin di pengaturan Diagnostik.
+
+= 9.2.34 =
+Fitur baru Klaim Paket — ajukan klaim untuk paket rusak/hilang langsung dari plugin, lengkap dengan riwayat dan penarikan dana ke rekening bank. Auto-refresh status resi tiap jam via cron sehingga status pengiriman tetap update meski callback dari kurir terlewat. Dukungan asuransi pengiriman terintegrasi ke proses pembuatan resi di fulfillment. Tipe pengiriman (Pickup/Drop Off) kini diingat otomatis sebagai default. Tambah logo QRIS pada tampilan pembayaran top-up saldo.
+
+= 9.2.33 =
+Template Packing Slip baru (Standar, Ringkas, dan Invoice) yang dapat dikustomisasi sesuai kebutuhan toko. Cek status Resi (AWB) langsung dari daftar pesanan dan tampilan pelacakan yang lebih informatif.
+
+= 9.2.22 =
+Dukungan peran Shop Manager: kini dapat membuat Resi (Generate Resi) dan melihat saldo fulfillment, sementara top up saldo & pengaturan plugin tetap khusus Administrator. Hak akses kini lebih fleksibel dan dapat disesuaikan oleh developer melalui filter.
+
+= 9.2.21 =
+Fitur Gratis Ongkir (Free Ongkir) pada subsidi ongkir — aktifkan gratis ongkir dengan target kurir tertentu. Perbaikan tampilan & alur pengaturan subsidi ongkir, wallet, dan fulfillment.
+
 = 9.2.20 =
 Diskon ongkir otomatis! Dapatkan kupon potongan ongkir langsung saat buat pengiriman. Sistem misi diperbarui dengan reward yang bisa diklaim. Estimasi waktu pickup saat pilih tarif. Proses checkout lebih cepat.
 
 = 9.2.19 =
-Dukungan tipe pengiriman Drop Off (PICKUP/DROP) di fulfillment. Kalkulasi berat volumetrik/dimensi untuk tarif ongkir. Refaktor email notifikasi pengiriman (langsung via trigger, tanpa Action Scheduler). Dukungan meta Everpro di AWB callback. Overhaul UI modal fulfillment dengan layout dua kolom dan skeleton loading. Perbaikan format tanggal tracking dan AJAX tracking error handling.
+Dukungan tipe pengiriman Drop Off (PICKUP/DROP) di fulfillment. Kalkulasi berat volumetrik/dimensi untuk tarif ongkir. Refaktor email notifikasi pengiriman (langsung via trigger, tanpa Action Scheduler). Overhaul UI modal fulfillment dengan layout dua kolom dan skeleton loading. Perbaikan format tanggal tracking dan AJAX tracking error handling.
 
 = 9.2.18 =
 Dukungan field kota & pinpoint di halaman My Account Edit Alamat. Field pinpoint billing/shipping terpisah dengan persistensi user meta. Tab Callback baru di Fulfillment untuk konfigurasi status update dan revert. AWB callback mendukung status_update untuk transisi order completed. Koordinat order untuk tarif kurir instan. Perbaikan trigger update_checkout di My Account.
@@ -245,6 +336,9 @@ Sistem fulfillment terintegrasi hadir untuk pelanggan Eksklusif. Cetak resi, kel
 
 == Upgrade Notice ==
 
+= 9.3.0 =
+Perbaikan keamanan (pelacakan pesanan, penyimpanan pengaturan), Coba PRO 14 Hari, kembali otomatis ke Free saat trial berakhir, Input Resi Manual untuk pesanan luar negeri, dan berat resi yang benar untuk produk bundling. Segera perbarui.
+
 = 9.2.7 =
 Update ini menambahkan pengaturan jadwal operasional untuk pengiriman instan. Upgrade untuk mengontrol kapan opsi kurir instan ditampilkan ke pelanggan.
 
@@ -256,9 +350,11 @@ Fitur Tarif Kustom per wilayah kini tersedia. Upgrade untuk mengatur ongkir spes
 
 == Dukungan & Komunitas ==
 
-Bergabung dengan komunitas 10.000+ pemilik toko online Indonesia yang menggunakan AgenWebsite Shipping.
+Bergabung dengan komunitas 900+ pemilik toko online Indonesia yang menggunakan AgenWebsite Shipping.
 
-**Hubungi Kami:**
+**Sumber Daya & Hubungi Kami:**
+- [Dokumentasi Lengkap](https://www.agenwebsite.com/documentation/agenwebsite-shipping/)
+- [Halaman Produk & Harga](https://www.agenwebsite.com/products/agenwebsite-shipping/)
 - [Facebook](https://www.facebook.com/AgenWebsiteID)
 - [Blog Tips E-commerce](https://blog.agenwebsite.com/)
 - [Beri Rating](https://wordpress.org/plugins/woocommerce-jne/#reviews)

@@ -50,7 +50,6 @@
 
 /* Root overlay - highest specificity with !important for critical styles */
 #aw-city-popup-overlay.aw-city-popup-overlay {
-    all: initial !important;
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
@@ -76,7 +75,6 @@
 
 /* Main popup container */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup {
-    all: initial !important;
     position: fixed !important;
     top: 50% !important;
     left: 50% !important;
@@ -109,7 +107,6 @@
 
 /* Popup header */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup-header {
-    all: initial !important;
     display: block !important;
     padding: 20px 20px 15px !important;
     border-bottom: 1px solid #e5e7eb !important;
@@ -122,7 +119,6 @@
 
 /* Popup title */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup-title {
-    all: initial !important;
     display: block !important;
     margin: 0 0 12px 0 !important;
     padding: 0 !important;
@@ -135,7 +131,6 @@
 
 /* Close button */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup-close {
-    all: initial !important;
     position: absolute !important;
     top: 15px !important;
     right: 15px !important;
@@ -169,7 +164,6 @@
 
 /* Search input */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-search-input {
-    all: initial !important;
     display: block !important;
     width: 100% !important;
     padding: 12px 16px !important;
@@ -196,7 +190,6 @@
 
 /* Popup body */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-popup-body {
-    all: initial !important;
     display: block !important;
     padding: 0 !important;
     flex: 1 !important;
@@ -208,7 +201,6 @@
 
 /* Results list */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-results {
-    all: initial !important;
     display: block !important;
     list-style: none !important;
     margin: 0 !important;
@@ -218,7 +210,6 @@
 
 /* Result item */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-result-item {
-    all: initial !important;
     display: block !important;
     padding: 14px 20px !important;
     border-bottom: 1px solid #f3f4f6 !important;
@@ -239,17 +230,15 @@
 
 /* Result text */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-result-text {
-    all: initial !important;
     display: block !important;
     font-size: 14px;
     color: #374151 !important;
     line-height: 1.5 !important;
-    font-family: inherit;
+    cursor: pointer;
 }
 
 /* Loading state */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-loading {
-    all: initial !important;
     display: block !important;
     text-align: center !important;
     padding: 40px 20px !important;
@@ -259,7 +248,6 @@
 }
 
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-loading-spinner {
-    all: initial !important;
     display: inline-block !important;
     width: 20px !important;
     height: 20px !important;
@@ -279,7 +267,6 @@
 
 /* No results state */
 #aw-city-popup-overlay.aw-city-popup-overlay .aw-city-no-results {
-    all: initial !important;
     display: block !important;
     text-align: center !important;
     padding: 40px 20px !important;
@@ -293,10 +280,11 @@
 .aw-city-input-trigger {
     cursor: pointer !important;
     position: relative !important;
+    font-size: 16px !important; /* Prevents zoom on iOS when tapped */
 }
 
 .aw-city-input-trigger:after {
-    content: '🔍' !important;
+    content: 'ðŸ”' !important;
     position: absolute !important;
     right: 10px !important;
     top: 50% !important;
@@ -467,11 +455,43 @@
 }
 
 /* =============================================
-   Shipping Display Enhancement Styles
+   Shipping Method Selector (checkout & cart)
+
+   Token driven: every colour, tint and radius below reads a CSS custom
+   property. The defaults are declared once on the container; the merchant's
+   Customize Checkout palette overrides them via an inline <style> emitted by
+   aw_shipping_checkout_palette_css(). Never hardcode a colour in this block â€”
+   add a token instead, otherwise merchant colours stop applying.
+
+   Sizing is theme-relative on purpose. Font family, weight base and font size
+   are inherited from the active WooCommerce theme, and every size, gap and
+   padding below is expressed in em, so the selector picks up the store's own
+   type scale instead of pinning itself to 14px. Only leaf text nodes carry a
+   font-size (never a wrapper) so the em units cannot compound.
    ============================================= */
+.woocommerce-shipping-methods,
+.aw-shipping-preview {
+    --aw-ship-accent: #015c80;
+    --aw-ship-accent-strong: #014f6e;
+    --aw-ship-accent-soft: #f2f7f9;
+    --aw-ship-accent-tint: #dfeaf0;
+    --aw-ship-accent-ring: rgba(1, 92, 128, 0.2);
+    --aw-ship-accent-contrast: #ffffff;
+    --aw-ship-text: #1f2a37;
+    --aw-ship-muted: #78838f;
+    --aw-ship-surface: #ffffff;
+    --aw-ship-surface-alt: #f3f6f9;
+    --aw-ship-surface-sunken: #fafbfc;
+    --aw-ship-border: #e4e9ef;
+    --aw-ship-border-strong: #c2cad4;
+    --aw-ship-radius: 14px;
+    --aw-ship-radius-sm: 10px;
+}
+
 tr.woocommerce-shipping-totals.shipping td {
     padding: 0;
 }
+
 /* Hide WooCommerce default Shipping header */
 .woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals > th,
 .woocommerce table.shop_table tr.shipping > th,
@@ -487,14 +507,29 @@ tr.woocommerce-shipping-totals > td {
     padding-left: 0 !important;
 }
 
-/* Shipping Label Header and Footer Rows */
+.woocommerce-shipping-methods.aw-enhanced,
+.aw-shipping-preview .aw-enhanced {
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    /* Inherit the theme's typography rather than imposing our own */
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+    color: var(--aw-ship-text);
+    text-align: left;
+}
+
+/* ---------- Section header ---------- */
 .aw-shipping-header-row,
 .aw-shipping-footer-row {
+    display: block;
     list-style: none !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
     background: transparent !important;
+    margin-top: 20px!important;
 }
 
 .aw-shipping-header-row input[type="radio"],
@@ -502,607 +537,465 @@ tr.woocommerce-shipping-totals > td {
     display: none !important;
 }
 
+/* Deliberately not a card: the title is a section label, so it carries spacing
+   and a single hairline instead of competing with the group cards below it. */
 .aw-shipping-label-header {
-    background: #f7f9fc;
-    color: #2c3e50;
-    padding: 15px 20px;
-    border-radius: 4px 4px 0 0;
-    margin-bottom: 10px;
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    align-items: center;
-    border: 1px solid #e1e8ed;
-    border-bottom: 2px solid #4a90e2;
+    flex-wrap: wrap;
+    gap: 0.25em 0.75em;
+    margin: 0 0 0.75em;
+    padding: 0 0.125em 0.5em;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--aw-ship-border);
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .aw-shipping-title {
-    font-size: 16px;
-    font-weight: bold;
-    color: #2c3e50;
+    display: block;
+    font-size: 1.0625em;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: var(--aw-ship-text);
 }
 
 .aw-shipping-subtitle {
-    font-size: 12px;
-    color: #7f8c8d;
+    display: block;
+    font-size: 0.8125em;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--aw-ship-muted);
 }
 
 .aw-shipping-label-footer {
-    background: #f8f9fa;
-    padding: 12px 20px;
-    border-radius: 0 0 4px 4px;
-    margin-top: 10px;
-    border: 1px solid #e9ecef;
+    margin-top: 0.75em;
+    padding: 0.75em 1em;
+    background: var(--aw-ship-surface-alt);
+    border: 1px solid var(--aw-ship-border);
+    border-radius: var(--aw-ship-radius);
 }
 
 .aw-shipping-info {
     display: flex;
     align-items: center;
-    gap: 8px;
-    color: #6c757d;
-    font-size: 13px;
+    gap: 0.5em;
+    font-size: 0.8125em;
+    line-height: 1.4;
+    color: var(--aw-ship-muted);
 }
 
 .aw-shipping-info .dashicons {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
-    line-height: 16px;
-    color: #6c757d;
+    width: 1em;
+    height: 1em;
+    font-size: 1em;
+    line-height: 1;
+    color: currentColor;
 }
 
-/* Ensure proper spacing when header/footer are present */
-.woocommerce-shipping-methods.aw-enhanced {
-    margin: 0;
-    padding: 0;
-}
-
-/* Style regular list items in flat mode when header/footer present */
-.woocommerce-shipping-methods.aw-enhanced > li:not(.aw-shipping-header-row):not(.aw-shipping-footer-row):not(.aw-courier-group):not(.aw-speed-group):not(.aw-price-group) {
-    background: #fff;
-    padding: 12px 20px;
-    margin: 0;
-    border-left: 1px solid #e9ecef;
-    border-right: 1px solid #e9ecef;
-    border-bottom: 1px solid #e9ecef;
-}
-
-.woocommerce-shipping-methods.aw-enhanced > li:not(.aw-shipping-header-row):not(.aw-shipping-footer-row):not(.aw-courier-group):not(.aw-speed-group):not(.aw-price-group):first-of-type {
-    border-top: 1px solid #e9ecef;
-}
-
-.woocommerce-shipping-methods.aw-enhanced > li:not(.aw-shipping-header-row):not(.aw-shipping-footer-row):hover {
-    background: #fafbfc;
-}
-
-/* Courier Group Styles */
-.aw-courier-group {
-    margin-bottom: 15px;
-    border: 1px solid #e1e8ed;
-    border-radius: 4px;
-    background: #fff;
-    overflow: hidden;
-    transition: border-color 0.3s ease;
-}
-
-.aw-courier-group:hover {
-    border-color: #d1d8dd;
-}
-
-.aw-courier-group-header {
-    padding: 15px 20px;
-    background: #f8f9fa;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 16px;
+/* ---------- Rate row (shared by flat mode and every group mode) ---------- */
+.woocommerce-shipping-methods.aw-enhanced > li:not(.aw-shipping-header-row):not(.aw-shipping-footer-row),
+.aw-courier-services > li,
+.aw-speed-services > li,
+.aw-price-services > li {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid #e9ecef;
-    transition: all 0.3s ease;
-    user-select: none;
+    gap: 0.75em;
+    margin: 0 0 0.5em !important;
+    padding: 0.8125em 0.875em !important;
+    list-style: none !important;
+    background: var(--aw-ship-surface);
+    border: 1px solid var(--aw-ship-border);
+    border-radius: var(--aw-ship-radius-sm);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.aw-courier-group-header:hover {
-    background: #f1f3f5;
+.aw-courier-services > li:last-child,
+.aw-speed-services > li:last-child,
+.aw-price-services > li:last-child {
+    margin-bottom: 0 !important;
 }
 
-.aw-courier-group-header.active {
-    background: #fff;
-    color: #2c3e50;
-    border-bottom: 2px solid #4a90e2;
+.woocommerce-shipping-methods.aw-enhanced > li:not(.aw-shipping-header-row):not(.aw-shipping-footer-row):hover,
+.aw-courier-services > li:hover,
+.aw-speed-services > li:hover,
+.aw-price-services > li:hover {
+    background: var(--aw-ship-surface);
+    border-color: var(--aw-ship-border-strong);
+}
+
+.woocommerce-shipping-methods.aw-enhanced > li.aw-rate-selected,
+.aw-courier-services > li.aw-rate-selected,
+.aw-speed-services > li.aw-rate-selected,
+.aw-price-services > li.aw-rate-selected,
+.woocommerce-shipping-methods.aw-enhanced > li:has(input.shipping_method:checked),
+.aw-courier-services > li:has(input.shipping_method:checked),
+.aw-speed-services > li:has(input.shipping_method:checked),
+.aw-price-services > li:has(input.shipping_method:checked) {
+    background: var(--aw-ship-accent-soft);
+    border-color: var(--aw-ship-accent);
+    box-shadow: inset 0 0 0 1px var(--aw-ship-accent);
+}
+
+/* Radio: native input, restyled. Keeps keyboard + screen-reader behaviour. */
+.woocommerce-shipping-methods.aw-enhanced input.shipping_method,
+.aw-shipping-preview .aw-enhanced input[type="radio"] {
+    flex: 0 0 1.125em;
+    width: 1.125em;
+    height: 1.125em;
+    margin: 0 !important;
+    padding: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--aw-ship-surface);
+    border: 1.5px solid var(--aw-ship-border-strong);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.woocommerce-shipping-methods.aw-enhanced input.shipping_method:hover,
+.aw-shipping-preview .aw-enhanced input[type="radio"]:hover {
+    border-color: var(--aw-ship-accent);
+}
+
+.woocommerce-shipping-methods.aw-enhanced input.shipping_method:checked,
+.aw-shipping-preview .aw-enhanced input[type="radio"]:checked {
+    background: var(--aw-ship-accent);
+    border-color: var(--aw-ship-accent);
+    box-shadow: inset 0 0 0 3px var(--aw-ship-surface);
+}
+
+.woocommerce-shipping-methods.aw-enhanced input.shipping_method:focus-visible,
+.aw-shipping-preview .aw-enhanced input[type="radio"]:focus-visible {
+    outline: 2px solid var(--aw-ship-accent);
+    outline-offset: 2px;
+}
+
+.woocommerce-shipping-methods.aw-enhanced li:has(input.shipping_method:focus-visible) {
+    box-shadow: 0 0 0 3px var(--aw-ship-accent-ring);
+}
+
+.woocommerce-shipping-methods.aw-enhanced label,
+.aw-shipping-preview .aw-enhanced label {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--aw-ship-text);
+    cursor: pointer;
+}
+
+/* Decorated label internals (built by decorateRate in agenwebsite-shipping.js) */
+.aw-svc-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.aw-svc-name {
+    font-size: 0.9375em;
     font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    color: var(--aw-ship-text);
+    overflow-wrap: anywhere;
 }
 
-.aw-courier-group-header.has-selected {
-    background: #f0f6ff;
-    border-left: 4px solid #4a90e2;
+.aw-svc-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    font-size: 0.8125em;
+    line-height: 1.35;
+    color: var(--aw-ship-muted);
 }
 
-.aw-courier-name {
-    font-size: 16px;
-    font-weight: bold;
-    text-transform: uppercase;
-}
-
-.aw-courier-count {
-    font-size: 14px;
-    font-weight: normal;
-    margin-left: 10px;
-    opacity: 0.8;
-}
-
-.aw-courier-toggle {
-    width: 20px;
-    height: 20px;
-    position: relative;
+.aw-svc-price {
+    flex: 0 0 auto;
     margin-left: auto;
+    font-size: 0.9375em;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--aw-ship-text);
 }
 
-.aw-courier-toggle:before {
-    content: '▼';
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%) rotate(0);
-    transition: transform 0.3s ease;
-    font-size: 12px;
+.aw-svc-price .woocommerce-Price-currencySymbol {
+    font-weight: 600;
+    opacity: 0.72;
 }
 
-.aw-courier-group-header:not(.active) .aw-courier-toggle:before {
-    transform: translateY(-50%) rotate(-90deg);
+.aw-svc-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15em 0.6em;
+    font-size: 0.85em;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    color: var(--aw-ship-accent);
+    background: var(--aw-ship-accent-soft);
+    border: 1px solid var(--aw-ship-accent-tint);
+    border-radius: 999px;
+    white-space: nowrap;
 }
 
-/* Services within courier group */
-.aw-courier-services {
-    padding: 10px 15px;
-    background: #fafbfc;
-    list-style: none;
+/* ---------- Group card (courier / speed / price) ---------- */
+.aw-courier-group,
+.aw-speed-group,
+.aw-price-group {
+    margin: 0 0 0.625em;
+    background: var(--aw-ship-surface);
+    border: 1px solid var(--aw-ship-border);
+    border-radius: var(--aw-ship-radius);
+    overflow: hidden;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.aw-courier-group:hover,
+.aw-speed-group:hover,
+.aw-price-group:hover {
+    border-color: var(--aw-ship-border-strong);
+}
+
+.aw-courier-group:has(.has-selected),
+.aw-speed-group:has(.has-selected),
+.aw-price-group:has(.has-selected) {
+    border-color: var(--aw-ship-accent);
+}
+
+.aw-courier-group-header,
+.aw-speed-group-header,
+.aw-price-group-header {
+    display: flex;
+    align-items: center;
+    gap: 0.625em;
+    min-height: 3.25em;
+    padding: 0.75em 1em;
+    background: var(--aw-ship-surface);
+    border: 0;
+    border-bottom: 1px solid transparent;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--aw-ship-text);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.aw-courier-group-header:hover,
+.aw-speed-group-header:hover,
+.aw-price-group-header:hover {
+    background: var(--aw-ship-surface-alt);
+}
+
+.aw-courier-group-header:focus-visible,
+.aw-speed-group-header:focus-visible,
+.aw-price-group-header:focus-visible {
+    outline: 2px solid var(--aw-ship-accent);
+    outline-offset: -2px;
+}
+
+.aw-courier-group-header.active,
+.aw-speed-group-header.active,
+.aw-price-group-header.active {
+    border-bottom-color: var(--aw-ship-border);
+}
+
+.aw-courier-group-header.has-selected,
+.aw-speed-group-header.has-selected,
+.aw-price-group-header.has-selected {
+    background: var(--aw-ship-accent-soft);
+    box-shadow: inset 3px 0 0 0 var(--aw-ship-accent);
+}
+
+.aw-courier-name,
+.aw-speed-name,
+.aw-price-name {
+    font-size: 0.9375em;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    color: var(--aw-ship-text);
+    overflow-wrap: anywhere;
+}
+
+/* Courier marker printed after each rate (read by groupByCourier); never visible,
+   even where a theme styles every span inside the shipping list */
+.aw-rate-group {
+    display: none !important;
+}
+
+.aw-courier-count,
+.aw-speed-count,
+.aw-price-count {
+    flex: 0 0 auto;
     margin: 0;
+    padding: 0.15em 0.6em;
+    font-size: 0.75em;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--aw-ship-muted);
+    background: var(--aw-ship-surface-alt);
+    border-radius: 999px;
+    white-space: nowrap;
 }
 
-.aw-courier-services li {
-    padding: 12px 15px;
-    margin: 5px 0;
-    background: white;
-    border: 1px solid #e1e8ed;
-    border-radius: 3px;
-    transition: all 0.2s ease;
+.aw-courier-group-header.has-selected .aw-courier-count,
+.aw-speed-group-header.has-selected .aw-speed-count,
+.aw-price-group-header.has-selected .aw-price-count {
+    background: var(--aw-ship-surface);
+}
+
+/* Chevron drawn from borders â€” sharper than a â–¼ glyph at every font size */
+.aw-courier-toggle,
+.aw-speed-toggle,
+.aw-price-toggle {
     position: relative;
+    flex: 0 0 1.125em;
+    width: 1.125em;
+    height: 1.125em;
+    margin-left: auto;
+    color: var(--aw-ship-muted);
 }
 
-.aw-courier-services li:hover {
-    background: #fafbfc;
-    border-color: #4a90e2;
-    transform: none;
+.aw-courier-toggle:before,
+.aw-speed-toggle:before,
+.aw-price-toggle:before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0.45em;
+    height: 0.45em;
+    border-right: 1.75px solid currentColor;
+    border-bottom: 1.75px solid currentColor;
+    transform: translate(-50%, -70%) rotate(45deg);
+    transition: transform 0.2s ease;
 }
 
-.aw-courier-services li.aw-cheapest-in-group {
-    background: #fafafa;
-    border-left: 3px solid #4a90e2;
+.aw-courier-group-header:not(.active) .aw-courier-toggle:before,
+.aw-speed-group-header:not(.active) .aw-speed-toggle:before,
+.aw-price-group-header:not(.active) .aw-price-toggle:before {
+    transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-/* Badge Styles */
-.aw-badge {
-    display: inline-block;
-    padding: 3px 8px;
-    border-radius: 2px;
-    font-size: 11px;
-    font-weight: 500;
-    margin-left: 8px;
-    text-transform: uppercase;
-    vertical-align: middle;
+.aw-courier-group-header.has-selected .aw-courier-toggle,
+.aw-speed-group-header.has-selected .aw-speed-toggle,
+.aw-price-group-header.has-selected .aw-price-toggle {
+    color: var(--aw-ship-accent);
 }
 
-.aw-badge-cheap {
-    background: #f0f4f7;
-    color: #2c3e50;
-    border: 1px solid #d1d8dd;
+.aw-courier-services,
+.aw-speed-services,
+.aw-price-services {
+    margin: 0 !important;
+    padding: 0.625em !important;
+    list-style: none !important;
+    background: var(--aw-ship-surface-sunken);
 }
 
-.aw-badge-best-price {
-    background: #fef9f3;
-    color: #856404;
-    border: 1px solid #f39c12;
-}
-
-/* Speed Display Badges */
+/* ---------- Optional markers kept for backward compatibility ---------- */
+.aw-badge,
 .aw-speed-badge {
-    display: inline-block;
-    padding: 4px 10px;
-    border-radius: 2px;
-    font-size: 12px;
-    font-weight: 500;
-    margin-right: 8px;
-    vertical-align: middle;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15em 0.6em;
+    font-size: 0.75em;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--aw-ship-muted);
+    background: var(--aw-ship-surface-alt);
+    border: 1px solid var(--aw-ship-border);
+    border-radius: 999px;
+    white-space: nowrap;
 }
 
-.aw-speed-fastest {
-    background: #fef5f5;
-    color: #e74c3c;
-    border: 1px solid #e74c3c;
-}
-
-.aw-speed-fast {
-    background: #fff6f5;
-    color: #e67e22;
-    border: 1px solid #e67e22;
-}
-
-.aw-speed-express {
-    background: #f0f6ff;
-    color: #3498db;
-    border: 1px solid #3498db;
-}
-
-.aw-speed-regular {
-    background: #f7f8f9;
-    color: #7f8c8d;
-    border: 1px solid #95a5a6;
-}
-
-/* Price Display Enhancements */
-.aw-cheapest-overall {
-    background: #fefefe !important;
-    border: 2px solid #f39c12 !important;
-    padding: 15px !important;
+.aw-badge-cheap,
+.aw-badge-best-price,
+.aw-speed-fastest,
+.aw-speed-fast,
+.aw-speed-express,
+.aw-speed-regular,
+.aw-speed-kargo {
+    color: var(--aw-ship-accent);
+    background: var(--aw-ship-accent-soft);
+    border-color: var(--aw-ship-accent-tint);
 }
 
 .aw-price-diff {
-    display: inline-block;
-    margin-left: 10px;
-    padding: 2px 6px;
-    background: #fef5f5;
-    color: #e74c3c;
-    border-radius: 2px;
-    font-size: 11px;
+    font-size: 0.75em;
     font-weight: 500;
+    color: var(--aw-ship-muted);
 }
 
-/* Delivery Time Categories */
-.aw-instant {
-    border-left: 4px solid #9b59b6;
-    background: #fafafa;
-}
-
-.aw-same-day {
-    border-left: 4px solid #ff4757;
-}
-
-.aw-next-day {
-    border-left: 4px solid #ff6348;
-}
-
-.aw-express {
-    border-left: 4px solid #3498db;
-}
-
-.aw-regular {
-    border-left: 4px solid #95a5a6;
-}
-
+/* Speed categories carry meaning through the estimate text, not colour, so the
+   list keeps a single accent instead of a five-colour rainbow. */
+.aw-instant,
+.aw-same-day,
+.aw-next-day,
+.aw-express,
+.aw-regular,
 .aw-kargo {
-    border-left: 4px solid #8B4513;
-    background: #fafafa;
+    border-left-width: 1px;
 }
 
-/* Kargo speed badge */
-.aw-speed-kargo {
-    background: #fef9f5;
-    color: #8B4513;
-    border: 1px solid #8B4513;
+.woocommerce-shipping-methods.aw-enhanced li.aw-cheapest-overall {
+    border-color: var(--aw-ship-accent);
 }
 
-/* Removed pulse animation for minimalist design */
-
-/* Responsive Design */
+/* ---------- Responsive ----------
+   Sizes are already relative to the theme's base font, so the breakpoint only
+   tightens spacing and lets the header stack. */
 @media (max-width: 768px) {
-    .aw-courier-group-header {
-        padding: 12px 15px;
-        font-size: 14px;
-    }
-
-    .aw-courier-name {
-        font-size: 14px;
-    }
-
-    .aw-courier-count {
-        font-size: 12px;
-    }
-
-    .aw-courier-services li {
-        padding: 10px 12px;
-    }
-
-    .aw-badge,
-    .aw-speed-badge {
-        font-size: 10px;
-        padding: 2px 6px;
-    }
-}
-
-/* Enhanced hover effects */
-.woocommerce-shipping-methods.aw-enhanced li:hover {
-    background-color: #fafbfc;
-}
-
-/* Ensure radio buttons are properly aligned */
-.aw-courier-services input[type="radio"] {
-    margin-right: 10px;
-    vertical-align: middle;
-}
-
-/* Make labels more clickable */
-.aw-courier-services label {
-    display: block;
-    cursor: pointer;
-    width: 100%;
-}
-
-/* Selected shipping method highlight */
-.aw-courier-services li:has(input:checked) {
-    background: #f0f6ff;
-    border-color: #4a90e2;
-    box-shadow: none;
-}
-
-/* Speed Group Styles - Similar to Courier Groups */
-.aw-speed-group {
-    margin-bottom: 15px;
-    border: 1px solid #e1e8ed;
-    border-radius: 4px;
-    background: #fff;
-    overflow: hidden;
-    transition: border-color 0.3s ease;
-    border-left: 0;
-    border-right: 0;
-}
-
-.aw-speed-group:hover {
-    border-color: #d1d8dd;
-}
-
-.aw-speed-group-header {
-    padding: 15px 20px;
-    background: #f8f9fa;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid #e9ecef;
-    transition: all 0.3s ease;
-    user-select: none;
-}
-
-.aw-speed-group-header:hover {
-    background: #f1f3f5;
-}
-
-.aw-speed-group-header.active {
-    background: #fff;
-    color: #2c3e50;
-    border-bottom: 2px solid #4a90e2;
-    font-weight: 600;
-}
-
-.aw-speed-group-header.has-selected {
-    background: #f0f6ff;
-    border-left: 4px solid #4a90e2;
-}
-
-.aw-speed-name {
-    font-size: 16px;
-    font-weight: bold;
-}
-
-.aw-speed-count {
-    font-size: 14px;
-    font-weight: normal;
-    margin-left: 10px;
-    opacity: 0.8;
-}
-
-.aw-speed-toggle {
-    width: 20px;
-    height: 20px;
-    position: relative;
-    margin-left: auto;
-}
-
-.aw-speed-toggle:before {
-    content: '▼';
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%) rotate(0);
-    transition: transform 0.3s ease;
-    font-size: 12px;
-}
-
-.aw-speed-group-header:not(.active) .aw-speed-toggle:before {
-    transform: translateY(-50%) rotate(-90deg);
-}
-
-.aw-speed-services {
-    padding: 10px 15px;
-    background: #fafbfc;
-    list-style: none;
-    margin: 0;
-}
-
-.aw-speed-services li {
-    padding: 12px 15px;
-    margin: 5px 0;
-    background: white;
-    border: 1px solid #e1e8ed;
-    border-radius: 3px;
-    transition: all 0.2s ease;
-    position: relative;
-}
-
-.aw-speed-services li:hover {
-    background: #fafbfc;
-    border-color: #4a90e2;
-    transform: none;
-}
-
-.aw-speed-services li:has(input:checked) {
-    background: #f0f6ff;
-    border-color: #4a90e2;
-    box-shadow: none;
-}
-
-/* Price Group Styles */
-.aw-price-group {
-    margin-bottom: 15px;
-    border: 1px solid #e1e8ed;
-    border-radius: 4px;
-    background: #fff;
-    overflow: hidden;
-    transition: border-color 0.3s ease;
-}
-
-.aw-price-group:hover {
-    border-color: #d1d8dd;
-}
-
-.aw-price-group-header {
-    padding: 15px 20px;
-    background: #f8f9fa;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: all 0.3s ease;
-    user-select: none;
-}
-
-.aw-price-group-header:hover {
-    background: #f1f3f5;
-}
-
-.aw-price-group-header.active {
-    background: #fff;
-    color: #2c3e50;
-    border-bottom: 2px solid #4a90e2;
-    font-weight: 600;
-}
-
-.aw-price-group-header.has-selected {
-    background: #f0f6ff;
-    border-left: 4px solid #4a90e2;
-}
-
-.aw-price-name {
-    font-size: 16px;
-    font-weight: bold;
-}
-
-.aw-price-count {
-    font-size: 14px;
-    font-weight: normal;
-    margin-left: 10px;
-    opacity: 0.8;
-}
-
-.aw-price-toggle {
-    width: 20px;
-    height: 20px;
-    position: relative;
-    margin-left: auto;
-}
-
-.aw-price-toggle:before {
-    content: '▼';
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%) rotate(0);
-    transition: transform 0.3s ease;
-    font-size: 12px;
-}
-
-.aw-price-group-header:not(.active) .aw-price-toggle:before {
-    transform: translateY(-50%) rotate(-90deg);
-}
-
-.aw-price-services {
-    padding: 10px 15px;
-    background: #fafbfc;
-    list-style: none;
-    margin: 0;
-}
-
-.aw-price-services li {
-    padding: 12px 15px;
-    margin: 5px 0;
-    background: white;
-    border: 1px solid #e1e8ed;
-    border-radius: 3px;
-    transition: all 0.2s ease;
-    position: relative;
-}
-
-.aw-price-services li:hover {
-    background: #fafbfc;
-    border-color: #f39c12;
-    transform: none;
-}
-
-.aw-price-services li:has(input:checked) {
-    background: #fef9f3;
-    border-color: #f39c12;
-    box-shadow: none;
-}
-
-/* Responsive adjustments for new groups */
-@media (max-width: 768px) {
-    .aw-speed-group-header,
-    .aw-price-group-header {
-        padding: 12px 15px;
-        font-size: 14px;
-    }
-
-    /* Header and Footer responsive styles */
     .aw-shipping-label-header {
         flex-direction: column;
         align-items: flex-start;
-        gap: 5px;
-        padding: 12px 15px;
+        gap: 0.15em;
+        padding: 0.625em 0.875em;
     }
 
-    .aw-shipping-title {
-        font-size: 14px;
+    .aw-courier-group-header,
+    .aw-speed-group-header,
+    .aw-price-group-header {
+        min-height: 3em;
+        padding: 0.75em 0.875em;
     }
 
-    .aw-shipping-subtitle {
-        font-size: 11px;
+    .woocommerce-shipping-methods.aw-enhanced > li:not(.aw-shipping-header-row):not(.aw-shipping-footer-row),
+    .aw-courier-services > li,
+    .aw-speed-services > li,
+    .aw-price-services > li {
+        gap: 0.625em;
+        padding: 0.75em !important;
     }
 
-    .aw-shipping-label-footer {
-        padding: 10px 15px;
+    .aw-courier-services,
+    .aw-speed-services,
+    .aw-price-services {
+        padding: 0.5em !important;
     }
+}
 
-    .aw-shipping-info {
-        font-size: 12px;
-    }
-
-    .aw-speed-name,
-    .aw-price-name {
-        font-size: 14px;
-    }
-
-    .aw-speed-count,
-    .aw-price-count {
-        font-size: 12px;
-    }
-
-    .aw-speed-services li,
-    .aw-price-services li {
-        padding: 10px 12px;
+@media (prefers-reduced-motion: reduce) {
+    .woocommerce-shipping-methods.aw-enhanced *,
+    .aw-shipping-preview .aw-enhanced * {
+        transition-duration: 0.01ms !important;
     }
 }
 
@@ -1359,6 +1252,19 @@ tr.woocommerce-shipping-totals > td {
     font-weight: 600;
     padding: 2px 6px;
     border-radius: 4px;
+}
+
+/* Subsidi Ongkir = Free Ongkir badge */
+.aw-rate-free-badge {
+    display: inline-flex;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
 }
 
 /* Free user: PRO teaser */

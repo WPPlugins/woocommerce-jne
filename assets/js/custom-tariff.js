@@ -183,6 +183,7 @@ jQuery(function($) {
                             <input type="checkbox" class="weight-multiplier-checkbox" ${data.weight_multiplier == 1 ? 'checked' : ''}>
                             <span>Hitung per Kilogram (harga × berat)</span>
                         </label>
+                        <small class="help-text" style="color: #666; font-size: 11px;">Jika produk dipilih, berat dihitung dari produk tersebut saja</small>
                     </div>
                     <div class="shipping-services">
                         ${servicesHtml}
@@ -208,7 +209,7 @@ jQuery(function($) {
             return `
                 <div class="service-row">
                     <input type="text" class="service-name" placeholder="Nama Layanan" value="${service.name || ''}" required>
-                    <input type="number" class="service-cost" placeholder="Biaya" value="${costValue}" min="0" required>
+                    <input type="number" class="service-cost" placeholder="0" title="Biaya (kosongkan = 0 / Gratis)" value="${costValue}" min="0">
                     ${showRemove ? '<button type="button" class="aw-button aw-button-icon aw-button-small aw-button-danger remove-shipping-service" title="Hapus Layanan"><span class="dashicons dashicons-trash"></span></button>' : ''}
                 </div>
             `;
@@ -420,11 +421,11 @@ jQuery(function($) {
             
             // Collect shipping services
             $row.find('.service-row').each(function() {
-                const name = $(this).find('.service-name').val();
-                const cost = $(this).find('.service-cost').val();
-                // Allow cost to be 0 (for pickup in store, etc.)
-                if (name && cost !== '' && !isNaN(parseFloat(cost))) {
-                    data.shipping_cost.push({ name: name, cost: parseFloat(cost) });
+                const name = $.trim($(this).find('.service-name').val());
+                const cost = parseFloat($(this).find('.service-cost').val());
+                // An empty cost defaults to 0 (pickup in store, free delivery, etc.)
+                if (name) {
+                    data.shipping_cost.push({ name: name, cost: isNaN(cost) ? 0 : cost });
                 }
             });
             

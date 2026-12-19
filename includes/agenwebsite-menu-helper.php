@@ -35,6 +35,8 @@ if (!function_exists('agenwebsite_get_active_plugins_count')) {
             'agenwebsite-storekit/agenwebsite-storekit.php',
             'agenwebsite-whatsapp-notification/agenwebsite-whatsapp-notification.php',
             'agenwebsite-multi-currency/agenwebsite-multi-currency.php',
+            'agenwebsite-multi-warehouse/agenwebsite-multi-warehouse.php',
+            'agenwebsite-adminkit/agenwebsite-adminkit.php',
         );
 
         $count = 0;

@@ -143,7 +143,7 @@ $has_analysis = !empty($analysis_result);
         </button>
 
         <!-- Skip Button -->
-        <a href="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping')); ?>" class="aw-button aw-button-link" id="btn-skip-analysis">
+        <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup&step=cross-sell')); ?>" class="aw-button aw-button-link" id="btn-skip-analysis">
             <?php esc_html_e('Lewati, lanjut tanpa fitur ini', 'agenwebsite-shipping'); ?>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="5" y1="12" x2="19" y2="12"></line>

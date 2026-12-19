@@ -253,10 +253,10 @@ function license_check_status(license = '') {
             tab: new URLSearchParams(window.location.search).get('tab') || 'general'
         },
         success: function (response) {
-            jQuery('#wc_agenwebsite_status tbody').html(response.message);
+            jQuery('#wc_agenwebsite_status').html(response.message);
         },
         error: function(response) {
-            jQuery('#wc_agenwebsite_status tbody').html('Gagal terhubung dengan AgenWebsite');
+            jQuery('#wc_agenwebsite_status').html('<div class="load_status">Gagal terhubung dengan AgenWebsite</div>');
         }
     })
 }
@@ -469,11 +469,10 @@ jQuery(document).ready(function($) {
  */
 function initializeStatusToggle() {
     const toggleBtn = jQuery('#aw-status-toggle');
-    const statusTable = jQuery('#wc_agenwebsite_status');
+    const statusTableBody = jQuery('#wc_agenwebsite_status');
     const toggleIcon = jQuery('#aw-status-toggle-icon');
-    const statusTableBody = statusTable.find('tbody');
-    
-    if (!toggleBtn.length || !statusTable.length) return;
+
+    if (!toggleBtn.length || !statusTableBody.length) return;
     
     // Get saved state from localStorage (default: show)
     const savedState = localStorage.getItem('aw_status_table_visible');

@@ -76,6 +76,12 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 } else {
                     $result['products'] = array();
                 }
+                // Decode couriers if it's JSON
+                if (!empty($result['couriers']) && $this->is_json($result['couriers'])) {
+                    $result['couriers'] = json_decode($result['couriers'], true);
+                } else {
+                    $result['couriers'] = array();
+                }
             }
 
             return $results;
@@ -108,6 +114,12 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 } else {
                     $subsidy['products'] = array();
                 }
+                // Decode couriers if it's JSON
+                if (!empty($subsidy['couriers']) && $this->is_json($subsidy['couriers'])) {
+                    $subsidy['couriers'] = json_decode($subsidy['couriers'], true);
+                } else {
+                    $subsidy['couriers'] = array();
+                }
             }
 
             return $subsidy;
@@ -120,10 +132,33 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
          * @param string $city
          * @param string $district
          * @param array $cart_product_ids Product IDs in the cart (for product-specific subsidies)
+         * @param float $cart_subtotal Cart subtotal (ex tax) for the minimum-order gate
          * @return array|null
          * @since 2.2.2
          */
-        public function get_subsidy_by_destination($province, $city = '', $district = '', $cart_product_ids = array())
+        public function get_subsidy_by_destination($province, $city = '', $district = '', $cart_product_ids = array(), $cart_subtotal = 0)
+        {
+            $subsidies = $this->get_subsidies_by_destination($province, $city, $district, $cart_product_ids, $cart_subtotal);
+            return !empty($subsidies) ? $subsidies[0] : null;
+        }
+
+        /**
+         * Get ALL subsidies matching a destination + cart products, ordered by specificity.
+         *
+         * Unlike get_subsidy_by_destination() (which returns the single best match), this
+         * returns every active subsidy that applies to the destination so the caller can
+         * resolve the right one per courier (see get_subsidy_for_courier()).
+         *
+         * @param string $province Province code (e.g., 'BB') or full name
+         * @param string $city
+         * @param string $district
+         * @param array $cart_product_ids Product IDs in the cart (for product-specific subsidies)
+         * @param float $cart_subtotal Cart subtotal (ex tax); a subsidy with a minimum-order set
+         *                             is dropped when the subtotal is below it (0 = no gate)
+         * @return array List of matching subsidy rows (district/products/couriers decoded)
+         * @since 2.4.1
+         */
+        public function get_subsidies_by_destination($province, $city = '', $district = '', $cart_product_ids = array(), $cart_subtotal = 0)
         {
             global $wpdb;
 
@@ -157,10 +192,11 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
 
             $where_clause = 'WHERE ' . implode(' AND ', $where);
 
-            // Order by specificity: more specific fields first, also prioritize product-specific subsidies
+            // Order by specificity: courier- and product-specific rules first, then by location specificity
             $sql = "SELECT * FROM {$this->table_name}
                     {$where_clause}
                     ORDER BY
+                        (couriers != '' AND couriers IS NOT NULL AND couriers != '[]') DESC,
                         (products != '' AND products IS NOT NULL AND products != '[]') DESC,
                         (province != '' AND province IS NOT NULL) DESC,
                         (city != '' AND city IS NOT NULL) DESC,
@@ -169,7 +205,9 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
 
             $subsidies = $wpdb->get_results($sql, ARRAY_A);
 
-            // Loop through subsidies and find the first one that matches product criteria
+            $matched = array();
+
+            // Loop through subsidies and keep the ones that match product criteria
             foreach ($subsidies as $subsidy) {
                 // Decode district if it's JSON
                 if (!empty($subsidy['district']) && $this->is_json($subsidy['district'])) {
@@ -181,19 +219,56 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 } else {
                     $subsidy['products'] = array();
                 }
-
-                // Check product matching
-                if (empty($subsidy['products'])) {
-                    // No products specified = applies to all products
-                    return $subsidy;
+                // Decode couriers if it's JSON
+                if (!empty($subsidy['couriers']) && $this->is_json($subsidy['couriers'])) {
+                    $subsidy['couriers'] = json_decode($subsidy['couriers'], true);
+                } else {
+                    $subsidy['couriers'] = array();
                 }
 
-                // If cart_product_ids provided, check if ANY product in cart matches
-                if (!empty($cart_product_ids)) {
-                    $matching_products = array_intersect($subsidy['products'], $cart_product_ids);
-                    if (!empty($matching_products)) {
-                        return $subsidy;
-                    }
+                // Minimum-order gate: skip the subsidy when the cart subtotal is below its
+                // minimum. min_order = 0 means no minimum. Dropping it here (rather than at
+                // apply time) lets a broader qualifying subsidy still take effect, matching
+                // how product-mismatched rules are filtered out below.
+                if (floatval($subsidy['min_order']) > 0 && $cart_subtotal < floatval($subsidy['min_order'])) {
+                    continue;
+                }
+
+                // Product matching: empty = all products, else require a cart product match
+                if (empty($subsidy['products'])) {
+                    // No products specified = applies to all products
+                    $matched[] = $subsidy;
+                } elseif (!empty($cart_product_ids) && array_intersect($subsidy['products'], $cart_product_ids)) {
+                    // At least one cart product matches the subsidy's product list
+                    $matched[] = $subsidy;
+                }
+            }
+
+            return $matched;
+        }
+
+        /**
+         * Resolve which subsidy (from a destination-matched list) applies to a courier.
+         *
+         * Returns the first subsidy whose courier list is empty (applies to all couriers)
+         * or contains the given courier code. The input list is expected to be ordered by
+         * specificity (see get_subsidies_by_destination()).
+         *
+         * @param array $subsidies List from get_subsidies_by_destination()
+         * @param string $courier_code Courier code from the rate line (e.g. 'jne')
+         * @return array|null
+         * @since 2.4.1
+         */
+        public function get_subsidy_for_courier($subsidies, $courier_code)
+        {
+            if (empty($subsidies) || !is_array($subsidies)) {
+                return null;
+            }
+
+            foreach ($subsidies as $subsidy) {
+                $couriers = isset($subsidy['couriers']) && is_array($subsidy['couriers']) ? $subsidy['couriers'] : array();
+                if (empty($couriers) || in_array($courier_code, $couriers)) {
+                    return $subsidy;
                 }
             }
 
@@ -211,11 +286,14 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
         {
             global $wpdb;
             
-            // Validate required fields
-            if (empty($data['name']) || empty($data['max_discount'])) {
+            // Validate required fields. max_discount is only required when NOT free shipping.
+            if (empty($data['name'])) {
                 return false;
             }
-            
+            if (empty($data['is_free_shipping']) && empty($data['max_discount'])) {
+                return false;
+            }
+
             // Prepare district data (can be array or string)
             $district_data = '';
             if (!empty($data['district'])) {
@@ -234,21 +312,37 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 }
             }
 
+            // Prepare couriers data (JSON array of courier codes; null = all couriers)
+            $couriers_data = null;
+            if (!empty($data['couriers']) && is_array($data['couriers'])) {
+                $couriers_data = json_encode(array_map('sanitize_text_field', $data['couriers']));
+            }
+
+            $is_free_shipping = !empty($data['is_free_shipping']) ? 1 : 0;
+
             $insert_data = array(
                 'name' => sanitize_text_field($data['name']),
                 'province' => sanitize_text_field($data['province']),
                 'city' => !empty($data['city']) ? sanitize_text_field($data['city']) : '',
                 'district' => $district_data,
                 'products' => $products_data,
-                'max_discount' => floatval($data['max_discount']),
+                'couriers' => $couriers_data,
+                'max_discount' => $is_free_shipping ? 0 : floatval($data['max_discount']),
+                'min_order' => floatval($data['min_order'] ?? 0),
+                'is_free_shipping' => $is_free_shipping,
                 'status' => isset($data['status']) ? intval($data['status']) : 1,
                 'created_at' => current_time('mysql'),
                 'updated_at' => current_time('mysql')
             );
             
             $result = $wpdb->insert($this->table_name, $insert_data);
-            
-            return $result ? $wpdb->insert_id : false;
+
+            if ($result) {
+                $this->clear_wc_shipping_cache();
+                return $wpdb->insert_id;
+            }
+
+            return false;
         }
 
         /**
@@ -293,10 +387,26 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 }
             }
 
+            if (array_key_exists('couriers', $data)) {
+                if (!empty($data['couriers']) && is_array($data['couriers'])) {
+                    $update_data['couriers'] = json_encode(array_map('sanitize_text_field', $data['couriers']));
+                } else {
+                    $update_data['couriers'] = null;
+                }
+            }
+
+            if (isset($data['is_free_shipping'])) {
+                $update_data['is_free_shipping'] = !empty($data['is_free_shipping']) ? 1 : 0;
+            }
+
             if (isset($data['max_discount'])) {
                 $update_data['max_discount'] = floatval($data['max_discount']);
             }
-            
+
+            if (isset($data['min_order'])) {
+                $update_data['min_order'] = floatval($data['min_order']);
+            }
+
             if (isset($data['status'])) {
                 $update_data['status'] = intval($data['status']);
             }
@@ -312,7 +422,11 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 $update_data,
                 array('id' => $id)
             );
-            
+
+            if ($result !== false) {
+                $this->clear_wc_shipping_cache();
+            }
+
             return $result !== false;
         }
 
@@ -331,8 +445,32 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
                 $this->table_name,
                 array('id' => $id)
             );
-            
+
+            if ($result !== false) {
+                $this->clear_wc_shipping_cache();
+            }
+
             return $result !== false;
+        }
+
+        /**
+         * Invalidate WooCommerce's cached shipping rates.
+         *
+         * Subsidy rules are not part of WooCommerce's per-package rate cache key, so when a
+         * subsidy is added/updated/deleted the cached rates would otherwise stay stale until
+         * the cart changes. Bumping the 'shipping' transient version forces WooCommerce to
+         * recalculate rates on the next cart/checkout load (the same mechanism core uses when
+         * shipping zones or methods change). We deliberately do NOT disable caching on
+         * checkout, which would re-hit the external rate API on every update_checkout request.
+         *
+         * @return void
+         * @since 2.4.1
+         */
+        private function clear_wc_shipping_cache()
+        {
+            if (class_exists('WC_Cache_Helper')) {
+                WC_Cache_Helper::get_transient_version('shipping', true);
+            }
         }
 
         /**
@@ -398,15 +536,24 @@ if (!class_exists('AWShipping_Shipping_Subsidy')) :
          */
         public function calculate_discount($subsidy, $shipping_cost)
         {
-            if (!$subsidy || empty($subsidy['max_discount']) || $shipping_cost <= 0) {
+            if (!$subsidy || $shipping_cost <= 0) {
                 return 0;
             }
-            
+
+            // Free Ongkir: subsidize the entire shipping cost (result is free shipping)
+            if (!empty($subsidy['is_free_shipping'])) {
+                return $shipping_cost;
+            }
+
+            if (empty($subsidy['max_discount'])) {
+                return 0;
+            }
+
             $max_discount = floatval($subsidy['max_discount']);
-            
+
             // Apply discount, but not more than the shipping cost itself
             $discount = min($max_discount, $shipping_cost);
-            
+
             return $discount;
         }
     }

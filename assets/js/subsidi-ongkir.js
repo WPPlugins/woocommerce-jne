@@ -41,6 +41,9 @@ jQuery(function($) {
             
             // City change handler
             $(document).on('change', '.subsidy-city', this.onCityChange.bind(this));
+
+            // Free Ongkir toggle handler
+            $(document).on('change', '.subsidy-free-shipping', this.toggleFreeShipping.bind(this));
         },
 
         initializeTable: function() {
@@ -133,10 +136,17 @@ jQuery(function($) {
 
         getEditRowHtml: function(data) {
             const provinces = this.getProvinceOptions(data.province);
+            const couriers = this.getCourierOptions(data.couriers);
+            const isFree = parseInt(data.is_free_shipping, 10) === 1;
             // Handle max_discount being a number or string
             let maxDiscountValue = '';
             if (data.max_discount !== undefined && data.max_discount !== null) {
                 maxDiscountValue = String(data.max_discount).split('.')[0];
+            }
+            // Handle min_order being a number or string (0 shown as empty)
+            let minOrderValue = '';
+            if (data.min_order !== undefined && data.min_order !== null && parseFloat(data.min_order) > 0) {
+                minOrderValue = String(data.min_order).split('.')[0];
             }
 
             return `
@@ -167,6 +177,13 @@ jQuery(function($) {
                                 <option value="">Semua Kecamatan</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label>Kurir:</label>
+                            <select class="subsidy-couriers form-control" multiple>
+                                ${couriers}
+                            </select>
+                            <small class="help-text" style="color: #666; font-size: 11px;">Kosongkan untuk semua kurir</small>
+                        </div>
                     </div>
                 </td>
                 <td>
@@ -177,9 +194,18 @@ jQuery(function($) {
                     </div>
                 </td>
                 <td>
-                    <div class="form-group">
+                    <label class="aw-free-shipping-toggle">
+                        <input type="checkbox" class="subsidy-free-shipping" ${isFree ? 'checked' : ''}>
+                        Gratis Ongkir (subsidi penuh)
+                    </label>
+                    <div class="form-group subsidy-max-discount-group" ${isFree ? 'style="display:none;"' : ''}>
                         <label>Maksimal Diskon (Rp):</label>
-                        <input type="number" class="subsidy-max-discount form-control" placeholder="Contoh: 15000" value="${maxDiscountValue}" min="0" step="1000" required>
+                        <input type="number" class="subsidy-max-discount form-control" placeholder="Contoh: 15000" value="${maxDiscountValue}" min="0" step="1000">
+                    </div>
+                    <div class="form-group">
+                        <label>Minimum Belanja (Rp):</label>
+                        <input type="number" class="subsidy-min-order form-control" placeholder="Contoh: 100000" value="${minOrderValue}" min="0" step="1000">
+                        <small class="help-text" style="color:#666;font-size:11px;">Kosongkan atau 0 = tanpa minimum</small>
                     </div>
                 </td>
                 <td>
@@ -210,6 +236,25 @@ jQuery(function($) {
             return '';
         },
 
+        getCourierOptions: function(selectedCouriers) {
+            if (typeof window.awSubsidiOngkir === 'undefined' || !Array.isArray(window.awSubsidiOngkir.couriers)) {
+                return '';
+            }
+            // Normalize selected couriers to an array of ids
+            let selected = [];
+            if (Array.isArray(selectedCouriers)) {
+                selected = selectedCouriers;
+            } else if (selectedCouriers) {
+                selected = [selectedCouriers];
+            }
+            let options = '';
+            window.awSubsidiOngkir.couriers.forEach(function(courier) {
+                const isSelected = selected.indexOf(courier.id) !== -1 ? 'selected' : '';
+                options += `<option value="${courier.id}" ${isSelected}>${courier.title}</option>`;
+            });
+            return options;
+        },
+
         initializeSelect2: function($row) {
             // Initialize province select2
             $row.find('.subsidy-province').select2({
@@ -229,6 +274,14 @@ jQuery(function($) {
             // Initialize district select2 with multiple selection
             $row.find('.subsidy-district').select2({
                 placeholder: 'Pilih Kecamatan atau biarkan kosong untuk semua',
+                allowClear: true,
+                width: '100%',
+                multiple: true
+            });
+
+            // Initialize couriers select2 with multiple selection
+            $row.find('.subsidy-couriers').select2({
+                placeholder: 'Semua kurir',
                 allowClear: true,
                 width: '100%',
                 multiple: true
@@ -287,6 +340,17 @@ jQuery(function($) {
             
             if (city && province) {
                 this.loadDistricts(province, city, $row);
+            }
+        },
+
+        toggleFreeShipping: function(e) {
+            const $checkbox = $(e.currentTarget);
+            const $row = $checkbox.closest('tr');
+            const $group = $row.find('.subsidy-max-discount-group');
+            if ($checkbox.is(':checked')) {
+                $group.hide();
+            } else {
+                $group.show();
             }
         },
 
@@ -374,6 +438,7 @@ jQuery(function($) {
             const $row = $button.closest('tr');
 
             // Collect data
+            const isFree = $row.find('.subsidy-free-shipping').is(':checked') ? 1 : 0;
             const data = {
                 subsidy_id: $row.find('.subsidy-id').val(),
                 name: $row.find('.subsidy-name').val(),
@@ -381,19 +446,22 @@ jQuery(function($) {
                 city: $row.find('.subsidy-city').val(),
                 district: $row.find('.subsidy-district').val() || [],
                 products: $row.find('.subsidy-products').val() || [],
-                max_discount: parseFloat($row.find('.subsidy-max-discount').val()) || 0,
+                couriers: $row.find('.subsidy-couriers').val() || [],
+                is_free_shipping: isFree,
+                max_discount: isFree ? 0 : (parseFloat($row.find('.subsidy-max-discount').val()) || 0),
+                min_order: parseFloat($row.find('.subsidy-min-order').val()) || 0,
                 status: $row.find('.subsidy-status').val() || 1
             };
-            
+
             // Validate required fields
             if (!data.name.trim()) {
                 alert('Nama subsidi harus diisi');
                 $row.find('.subsidy-name').focus();
                 return;
             }
-            
-            if (data.max_discount <= 0) {
-                alert('Maksimal diskon harus lebih dari 0');
+
+            if (!isFree && data.max_discount <= 0) {
+                alert('Maksimal diskon harus lebih dari 0 atau aktifkan Gratis Ongkir');
                 $row.find('.subsidy-max-discount').focus();
                 return;
             }

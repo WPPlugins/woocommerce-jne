@@ -60,7 +60,7 @@ if (isset($_POST['action'])) {
                     <span class="dashicons dashicons-arrow-up-alt"></span>
                     UPGRADE KE PRO
                 </a>
-                <p class="aw-upgrade-note">Free trial 14 hari</p>
+                <?php if (function_exists('aw_shipping_pro_trial_cta')) { aw_shipping_pro_trial_cta('custom-tariff'); } ?>
             </div>
         </div>
     </div>
@@ -182,7 +182,7 @@ if (isset($_POST['action'])) {
                                     <?php foreach ($tariff['shipping_cost'] as $service) : ?>
                                         <li>
                                             <?php echo esc_html($service['name']); ?>:
-                                            <?php if (floatval($service['cost']) == 0) : ?>
+                                            <?php if (floatval($service['cost'] ?? 0) == 0) : ?>
                                                 <strong style="color: #46b450;">Gratis</strong>
                                             <?php else : ?>
                                                 <strong>Rp <?php echo number_format($service['cost'], 0, ',', '.'); ?></strong>
@@ -449,5 +449,5 @@ var awCustomTariff = {
 // Enqueue required scripts
 wp_enqueue_script('select2');
 wp_enqueue_style('select2');
-wp_enqueue_script('aw-custom-tariff', aw_shipping_plugin_url() . '/assets/js/custom-tariff.js', array('jquery', 'select2'), '1.0.0', true);
+wp_enqueue_script('aw-custom-tariff', aw_shipping_plugin_url() . '/assets/js/custom-tariff.js', array('jquery', 'select2'), aw_shipping_asset_version('assets/js/custom-tariff.js'), true);
 ?>

@@ -34,6 +34,7 @@ $origin_zipcode = isset($settings['zipcode']) ? $settings['zipcode'] : '';
         <form method="post" action="" id="aw-awb-config-form">
             <input type="hidden" name="page" value="agenwebsite_shipping">
             <input type="hidden" name="action" value="save_awb_config">
+            <?php wp_nonce_field(AWShipping_Settings::SETTINGS_NONCE_ACTION, AWShipping_Settings::SETTINGS_NONCE_FIELD); ?>
             <input type="hidden" name="tab" value="fulfillment_shipper">
 
             <table class="form-table">

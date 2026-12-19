@@ -20,11 +20,17 @@
         defaultLng: 106.8271533,
         currentLatLng: null,
         isInitialized: false,
-        searchTimeout: null,
         customIcon: null,
         previousSearchValue: '',
         searchActionPerformed: false,
         currentFieldId: null,
+
+        // Stale-pin guard: the address (state|city|postcode|kota-kecamatan) each pin
+        // was set for, keyed by field prefix ('billing' / 'shipping'), and a flag
+        // while the plugin itself fills the address from a picked pin.
+        pinAddressSig: {},
+        applyingPinAddress: false,
+        stalePinTimers: {},
 
         // Loading states
         loadingStates: {
@@ -34,6 +40,22 @@
             search: false,
             location: false,
             ajax: false
+        },
+
+        /**
+         * Pinpoint text from Ubah Bahasa (aw_shipping_instant.i18n, built by
+         * aw_shipping_pinpoint_texts()), keyed without the lang_pinpoint_ prefix.
+         */
+        t: function (key) {
+            const i18n = (typeof aw_shipping_instant !== 'undefined' && aw_shipping_instant.i18n) || {};
+            return i18n['lang_pinpoint_' + key] || '';
+        },
+
+        /**
+         * Escape merchant-editable text before it goes into an HTML string
+         */
+        escapeHtml: function (text) {
+            return $('<div>').text(text == null ? '' : String(text)).html();
         },
 
         /**
@@ -56,6 +78,106 @@
             this.bindEvents();
             this.setupBillingField();
             this.initializeMiniMaps();
+            this.watchAddressForStalePin();
+        },
+
+        /**
+         * The checkout address a pin belongs to, as one comparable string.
+         */
+        addressSignature: function (prefix) {
+            return ['#' + prefix + '_state', '#' + prefix + '_city', '#' + prefix + '_postcode', '#agenwebsite_' + prefix + '_city']
+                .map(function (selector) {
+                    const $el = $(selector);
+                    return $el.length ? String($el.val() || '').trim().toLowerCase() : '';
+                })
+                .join('|');
+        },
+
+        rememberPinAddress: function (prefix) {
+            this.pinAddressSig[prefix] = this.addressSignature(prefix);
+        },
+
+        /**
+         * Stale pin: instant couriers price by the pin, not the address. When the
+         * buyer changes province/city/district/postcode after setting a pin, the pin
+         * is cleared (and with it the instant rates, on the checkout update) and the
+         * buyer is asked for a new one. Classic checkout only: the pinpoint field is
+         * not rendered on the block checkout.
+         */
+        watchAddressForStalePin: function () {
+            const self = this;
+
+            // A pin that came with the page belongs to the address the page loaded
+            // with; wait for the city field scripts to settle before reading it.
+            setTimeout(function () {
+                ['billing', 'shipping'].forEach(function (prefix) {
+                    const value = $('input#agenwebsite_' + prefix + '_pinpoint').val();
+                    if (value && value.indexOf(',') !== -1 && self.pinAddressSig[prefix] === undefined) {
+                        self.rememberPinAddress(prefix);
+                    }
+                });
+            }, 1500);
+
+            ['billing', 'shipping'].forEach(function (prefix) {
+                const selectors = ['#' + prefix + '_state', '#' + prefix + '_city', '#' + prefix + '_postcode', '#agenwebsite_' + prefix + '_city'].join(', ');
+                $(document).on('change', selectors, function () {
+                    if (self.applyingPinAddress) return;
+                    // Several fields change in one go (a province change clears city
+                    // and postcode): judge once the burst is over.
+                    clearTimeout(self.stalePinTimers[prefix]);
+                    self.stalePinTimers[prefix] = setTimeout(function () {
+                        self.checkStalePin(prefix);
+                    }, 300);
+                });
+            });
+        },
+
+        checkStalePin: function (prefix) {
+            if (this.applyingPinAddress) return;
+            const fieldId = 'agenwebsite_' + prefix + '_pinpoint';
+            const value = $('input#' + fieldId).val();
+            const remembered = this.pinAddressSig[prefix];
+            if (!value || remembered === undefined) return;
+            if (this.addressSignature(prefix) === remembered) return;
+            this.clearPin(fieldId, prefix);
+        },
+
+        /**
+         * Remove a pin: empty field, empty-state card (mirrors render_map_pinpoint_field()
+         * in PHP), a prompt, and a checkout update so the instant rates go too.
+         */
+        clearPin: function (fieldId, prefix) {
+            const self = this;
+            delete this.pinAddressSig[prefix];
+            $('input#' + fieldId).val('');
+            if (this.currentFieldId === fieldId) {
+                this.currentLatLng = null;
+            }
+
+            const pinIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+            const $display = $('#' + fieldId + '_display');
+            $display.removeClass('has-coordinates').addClass('empty-state').html(
+                '<div class="aw-map-empty">' +
+                    '<div class="aw-map-icon">' + pinIcon + '</div>' +
+                    '<div class="aw-map-text">' +
+                        '<h4>' + self.escapeHtml(self.t('empty_title')) + '</h4>' +
+                        '<p>' + self.escapeHtml(self.t('empty_desc')) + '</p>' +
+                    '</div>' +
+                    '<button type="button" class="aw-map-button primary">' + self.escapeHtml(self.t('select_button')) + '</button>' +
+                '</div>'
+            );
+
+            // A notice, not showError(): its "Gagal:" prefix does not fit here.
+            const $field = $('#' + fieldId + '_field');
+            $field.find('.aw-pin-stale-notice').remove();
+            $('<div class="aw-pin-stale-notice" role="status"></div>')
+                .css({ background: '#fff8e5', border: '1px solid #f0b849', color: '#6b4e00', padding: '10px 12px', borderRadius: '8px', margin: '8px 0', fontSize: '14px' })
+                .text(this.t('address_changed') || 'Alamat pengiriman berubah, titik lokasi dihapus. Pilih ulang titik lokasi agar ongkir kurir instan sesuai alamat baru.')
+                .prependTo($field);
+
+            if (typeof aw_shipping !== 'undefined' && aw_shipping.page_context !== 'my_account') {
+                $('body').trigger('update_checkout');
+            }
         },
 
         /**
@@ -143,7 +265,7 @@
                                     <div class="dot"></div>
                                     <div class="dot"></div>
                                 </div>
-                                ${text ? `<div class="aw-spinner-text">${text}</div>` : ''}
+                                ${text ? `<div class="aw-spinner-text">${this.escapeHtml(text)}</div>` : ''}
                             </div>
                         </div>
                     `;
@@ -160,7 +282,7 @@
                         <div class="aw-loading-overlay active">
                             <div class="aw-spinner-with-text">
                                 <div class="aw-spinner"></div>
-                                ${text ? `<div class="aw-spinner-text">${text}</div>` : ''}
+                                ${text ? `<div class="aw-spinner-text">${this.escapeHtml(text)}</div>` : ''}
                             </div>
                         </div>
                     `;
@@ -213,7 +335,7 @@
                     font-size: 14px;
                     animation: ${this.settings?.enable_animations !== 'no' ? 'awShake 0.6s ease-in-out' : 'none'};
                 ">
-                    <strong>Error:</strong> ${message}
+                    <strong>${this.escapeHtml(this.t('error_prefix'))}</strong> ${this.escapeHtml(message)}
                 </div>
             `;
 
@@ -249,7 +371,7 @@
                     margin: 8px 0;
                     font-size: 14px;
                 ">
-                    <strong>Success:</strong> ${message}
+                    <strong>${this.escapeHtml(this.t('success_prefix'))}</strong> ${this.escapeHtml(message)}
                 </div>
             `;
 
@@ -394,11 +516,20 @@
                         maxZoom: 19
                     }).addTo(miniMap);
 
-                    // Add marker
-                    const customIcon = L.icon({
-                        iconUrl: aw_shipping_instant.marker_image_url,
-                        iconSize: [25, 35],
-                        iconAnchor: [12, 35]
+                    // Add marker — inline SVG pin tinted with the configured
+                    // primary color (falls back to the default orange if the
+                    // option is missing or not a valid hex color)
+                    let pinColor = aw_shipping_instant.primary_color || '#ff7f00';
+                    if (!/^#[0-9a-fA-F]{3,8}$/.test(pinColor)) {
+                        pinColor = '#ff7f00';
+                    }
+                    const customIcon = L.divIcon({
+                        className: 'aw-pin-div-icon',
+                        html: '<svg width="27" height="37" viewBox="0 0 38 52" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+                            '<path d="M19 1C9.06 1 1 9.06 1 19c0 13.5 18 32 18 32s18-18.5 18-32C37 9.06 28.94 1 19 1z" fill="' + pinColor + '" stroke="rgba(8,14,28,0.18)" stroke-width="1"/>' +
+                            '<circle cx="19" cy="19" r="6.5" fill="#ffffff" fill-opacity="0.95"/></svg>',
+                        iconSize: [27, 37],
+                        iconAnchor: [13, 37]
                     });
 
                     L.marker([lat, lng], {
@@ -414,7 +545,7 @@
             $('.aw-map-display').each(function () {
                 const $display = $(this);
                 const fieldId = $display.attr('id');
-                const $field = $('#' + fieldId.replace('_display', ''));
+                const $field = $('#' + fieldId.replace('_display', '_field'));
                 if ($field.length && !$field.find($display).length) {
                     $field.append($display);
                 }
@@ -429,7 +560,7 @@
             const $addressDisplay = $('#' + fieldId + '_address');
 
             if ($addressDisplay.length) {
-                $addressDisplay.html('<span class="aw-loading-text">Memuat alamat...</span>');
+                $addressDisplay.html('<span class="aw-loading-text">' + self.escapeHtml(self.t('finding_address')) + '</span>');
 
                 $.ajax({
                     url: 'https://api-public.agenwebsite.com/v1/shipping/data',
@@ -443,11 +574,11 @@
                             const address = response.data[0].formatted_address;
                             $addressDisplay.html('<i class="dashicons dashicons-location-alt"></i> ' + address);
                         } else {
-                            $addressDisplay.html('<i class="dashicons dashicons-warning"></i> Alamat tidak ditemukan');
+                            $addressDisplay.html('<i class="dashicons dashicons-warning"></i> ' + self.escapeHtml(self.t('address_not_found')));
                         }
                     },
                     error: function () {
-                        $addressDisplay.html('<i class="dashicons dashicons-warning"></i> Gagal memuat alamat');
+                        $addressDisplay.html('<i class="dashicons dashicons-warning"></i> ' + self.escapeHtml(self.t('address_not_found')));
                     }
                 });
             }
@@ -474,6 +605,21 @@
                 }
             });
 
+            // ESC key closes the modal
+            $(document).on('keydown', function (e) {
+                if (e.key === 'Escape' && $('#modal_aw_instant_courier').is(':visible')) {
+                    self.closeModal();
+                }
+            });
+
+            // Keyboard activation for the focusable close control (role="button")
+            $(document).on('keydown', '.modal-instant-courier-close', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    self.closeModal();
+                }
+            });
+
             // Pinpoint selection button
             $(document).on('click', '#button_pinpoint_instant_courier', function (e) {
                 e.preventDefault();
@@ -481,34 +627,35 @@
                 return false;
             });
 
-            // Search box focus event - store current value
-            $(document).on('focus', '#pac-input', function () {
-                self.previousSearchValue = $(this).val();
+            // "Gunakan Lokasi Saya" GPS button — explicit tap, so surface errors
+            // if the user denies/blocks location access.
+            $(document).on('click', '#button_use_my_location_instant', function (e) {
+                e.preventDefault();
+                self.getCurrentLocation(false);
+                return false;
+            });
+
+            // Search box focus/click - always clear so the user types fresh
+            $(document).on('focus click', '#pac-input', function () {
+                $(this).val('');
                 self.searchActionPerformed = false;
             });
 
-            // Search box blur event - restore previous value if nothing happened
+            // Search box blur - clear text
             $(document).on('blur', '#pac-input', function () {
-                const currentValue = $(this).val().trim();
-
-                // If input is empty and no action was performed, restore previous value
-                if (currentValue === '' && !self.searchActionPerformed && self.previousSearchValue) {
-                    $(this).val(self.previousSearchValue);
-                }
+                $(this).val('');
             });
 
-            // Search box events
-            $(document).on('input', '#pac-input', function () {
-                const query = $(this).val();
-                if (query.length >= 3) {
-                    clearTimeout(self.searchTimeout);
-                    self.searchTimeout = setTimeout(() => {
-                        self.searchLocation(query);
-                        self.searchActionPerformed = true;
-                    }, 300);
-                } else {
-                    self.hideSearchResults();
-                }
+            // Search button mousedown fires before #pac-input's blur, so preventDefault
+            // keeps focus on the input and stops the blur handler from clearing the query
+            $(document).on('mousedown', '#button_search_instant', function (e) {
+                e.preventDefault();
+            });
+
+            // Search only runs on explicit "Cari" click or Enter, not while typing
+            $(document).on('click', '#button_search_instant', function (e) {
+                e.preventDefault();
+                self.triggerSearch();
             });
 
             // Handle search result selection
@@ -531,14 +678,23 @@
             $(document).on('keydown', '#pac-input', function (e) {
                 if (e.keyCode === 13) {
                     e.preventDefault();
-                    const $firstResult = $('.aw-search-result:first');
-                    if ($firstResult.length > 0) {
-                        $firstResult.click();
-                        self.searchActionPerformed = true;
-                    }
+                    self.triggerSearch();
                     return false;
                 }
             });
+        },
+
+        /**
+         * Trigger a location search from the current pac-input value
+         */
+        triggerSearch: function () {
+            const query = $('#pac-input').val().trim();
+            if (query.length < 3) {
+                $('#aw-search-results').html('<div class="aw-search-loading">' + this.escapeHtml(this.t('search_min_chars')) + '</div>').show();
+                return;
+            }
+            this.searchLocation(query);
+            this.searchActionPerformed = true;
         },
 
         /**
@@ -602,7 +758,7 @@
 
             } catch (error) {
                 /* debug log removed */
-                this.showError('Failed to initialize map. Please check your internet connection.');
+                this.showError(this.t('map_error'));
             }
         },
 
@@ -613,10 +769,10 @@
             const self = this;
 
             // Show loading in search results
-            $('#aw-search-results').html('<div class="aw-search-loading">Searching...</div>').show();
+            $('#aw-search-results').html('<div class="aw-search-loading">' + self.escapeHtml(self.t('searching')) + '</div>').show();
 
             $.ajax({
-                url: 'https://api-public.agenwebsite.com/v1/shipping/location-search',
+                url: 'https://api-public.agenwebsite.com/v1/shipping/location',
                 method: 'POST',
                 contentType: 'application/json',
                 data: JSON.stringify({ keyword: keyword }),
@@ -636,11 +792,11 @@
                         });
                         $('#aw-search-results').html(resultsHtml);
                     } else {
-                        $('#aw-search-results').html('<div class="aw-search-no-results">No results found</div>');
+                        $('#aw-search-results').html('<div class="aw-search-no-results">' + self.escapeHtml(self.t('no_results')) + '</div>');
                     }
                 },
                 error: function () {
-                    $('#aw-search-results').html('<div class="aw-search-error">Error searching location</div>');
+                    $('#aw-search-results').html('<div class="aw-search-error">' + self.escapeHtml(self.t('search_error')) + '</div>');
                 }
             });
         },
@@ -658,7 +814,7 @@
         getAddressFromAPI: function (latLng) {
             const self = this;
             const $searchInput = $('#pac-input');
-            const originalPlaceholder = $searchInput.attr('placeholder') || 'Search location...';
+            const originalPlaceholder = this.t('search_placeholder') || $searchInput.attr('placeholder');
             
             // Determine if billing or shipping based on currentFieldId
             const fieldId = this.currentFieldId || 'agenwebsite_billing_pinpoint';
@@ -667,7 +823,7 @@
             const agenwebsiteFieldPrefix = isBilling ? 'agenwebsite_billing' : 'agenwebsite_shipping';
 
             // Show loading in search input
-            $searchInput.attr('placeholder', 'Finding address...').addClass('aw-shimmer');
+            $searchInput.attr('placeholder', this.t('finding_address')).addClass('aw-shimmer');
 
             $.ajax({
                 url: 'https://api-public.agenwebsite.com/v1/shipping/data',
@@ -678,6 +834,8 @@
                 }),
                 success: function (response) {
                     if (response.data && response.data.length > 0) {
+                        // The address below comes from the pin itself: not a stale-pin change.
+                        self.applyingPinAddress = true;
                         const addressData = response.data[0];
                         const address = addressData.formatted_address;
                         $searchInput.val(address).removeClass('aw-shimmer').addClass('aw-fade-in');
@@ -752,12 +910,19 @@
                             }
                         }
 
+                        // The fill above fires change handlers that may update fields a
+                        // little later: remember the address once they have settled.
+                        setTimeout(() => {
+                            self.applyingPinAddress = false;
+                            self.rememberPinAddress(fieldPrefix);
+                        }, 600);
+
                         // Remove animation class after animation completes
                         setTimeout(() => {
                             $searchInput.removeClass('aw-fade-in');
                         }, 300);
                     } else {
-                        self.showError('Unable to find address for this location');
+                        self.showError(self.t('address_not_found'));
                         $searchInput.removeClass('aw-shimmer');
                     }
 
@@ -765,7 +930,7 @@
                 },
                 error: function () {
                     /* debug log removed */
-                    self.showError('Unable to find address for this location');
+                    self.showError(self.t('address_not_found'));
                     $searchInput.removeClass('aw-shimmer').attr('placeholder', originalPlaceholder);
                 }
             });
@@ -775,7 +940,9 @@
          * Add user location button to map
          */
         addLocationButton: function () {
-            if (window.innerWidth > 768) return;
+            // Show the in-map GPS control on all devices when the GPS popup feature
+            // is enabled (previously this was gated to mobile-width viewports only).
+            if (typeof aw_shipping_instant === 'undefined' || aw_shipping_instant.gps_popup_enable !== 'yes') return;
 
             const self = this;
 
@@ -813,9 +980,9 @@
         /**
          * Get current user location
          */
-        getCurrentLocation: function () {
+        getCurrentLocation: function (silent = false) {
             if (!navigator.geolocation) {
-                this.showError('Geolocation is not supported by your browser');
+                if (!silent) this.showError(this.t('geo_unsupported'));
                 return;
             }
 
@@ -828,19 +995,56 @@
                         lng: position.coords.longitude
                     };
 
+                    // Map may not be ready yet on a fast silent auto-attempt.
+                    if (!self.map || !self.marker) return;
+
                     self.map.setView([latLng.lat, latLng.lng], 17);
                     self.marker.setLatLng([latLng.lat, latLng.lng]);
                     self.getAddressFromAPI(latLng);
                     self.searchActionPerformed = true;
                 },
                 (error) => {
-                    let message = 'Unable to get your location';
+                    // On silent auto-attempts (popup open) stay quiet so a denied
+                    // permission doesn't spam the user — the button remains as fallback.
+                    if (silent) return;
+
+                    let message = self.t('geo_failed');
                     if (error.code === error.PERMISSION_DENIED) {
-                        message = 'Location access denied. Please enable location services.';
+                        message = self.t('geo_denied');
                     }
                     self.showError(message);
                 }
             );
+        },
+
+        /**
+         * "Both" GPS behavior: silently try device GPS the first time the popup
+         * opens — but only when no location has been set yet. If a pinpoint is
+         * already present, do NOT auto-call "Gunakan Lokasi Saya" (respect the
+         * existing data); the visible button stays available as a manual fallback.
+         */
+        maybeAutoLocate: function () {
+            if (typeof aw_shipping_instant === 'undefined' || aw_shipping_instant.gps_popup_enable !== 'yes') return;
+
+            // Default lat/lng came from a saved pinpoint (user meta / session) —
+            // respect it and don't auto-call GPS.
+            if (aw_shipping_instant.has_saved_pinpoint === 'yes') return;
+
+            const hasCoords = function (val) {
+                return typeof val === 'string' && val.indexOf(',') !== -1;
+            };
+
+            // Skip if the field being edited already has coordinates...
+            const activeField = (this.currentFieldId || 'agenwebsite_billing_pinpoint').replace('_display', '');
+            if (hasCoords($('#' + activeField).val())) return;
+
+            // ...or if a billing/shipping pinpoint has already been set anywhere,
+            // or a location was already captured this session.
+            if (hasCoords($('#agenwebsite_billing_pinpoint').val())) return;
+            if (hasCoords($('#agenwebsite_shipping_pinpoint').val())) return;
+            if (this.currentLatLng) return;
+
+            this.getCurrentLocation(true);
         },
 
         /**
@@ -875,7 +1079,7 @@
             // Initialize map if not already initialized
             if (!this.isInitialized) {
                 this.loadingStates.modal = true;
-                this.showLoading('#instant_maps', 'spinner', 'Initializing map...');
+                this.showLoading('#instant_maps', 'spinner', this.t('map_loading'));
 
                 // Small delay to show loading state
                 setTimeout(() => {
@@ -886,6 +1090,7 @@
                     // Invalidate size to ensure proper rendering
                     setTimeout(() => {
                         self.map.invalidateSize();
+                        self.maybeAutoLocate();
                     }, 100);
                 }, 500);
             } else {
@@ -985,10 +1190,10 @@
             this.searchActionPerformed = true;
 
             // Show button loading state
-            this.showButtonLoading($button, 'Pilih Titik');
+            this.showButtonLoading($button, this.t('confirm_button'));
 
             // Show loading overlay on field
-            this.showLoading('#' + fieldId + '_field', 'dots', 'Memperbarui lokasi...');
+            this.showLoading('#' + fieldId + '_field', 'dots', this.t('updating'));
 
             const position = this.marker.getLatLng();
             const latLng = {
@@ -999,6 +1204,8 @@
             // Simulate processing time for better UX
             // Update the field value
             $('input#' + fieldId).val(latLng.lat + ',' + latLng.lng);
+            this.rememberPinAddress(fieldId.indexOf('shipping') !== -1 ? 'shipping' : 'billing');
+            $('#' + fieldId + '_field').find('.aw-pin-stale-notice').remove();
 
             // Update the display
             self.updateMapDisplay(fieldId, latLng);
@@ -1013,7 +1220,7 @@
                 self.hideLoading('#' + fieldId + '_field');
 
                 // Show success message
-                self.showSuccess('Lokasi berhasil diperbarui!');
+                self.showSuccess(self.t('updated'));
 
                 // Show the address field
                 $('#woocommerce_instant_courier_from_address_field').removeClass('display-none').addClass('aw-slide-up');
@@ -1036,13 +1243,12 @@
             // Remove empty state class and add coordinates class
             $display.removeClass('empty-state').addClass('has-coordinates');
 
-            // Create mini map HTML
+            // Create mini map HTML (must mirror render_map_pinpoint_field() in PHP)
             const miniMapHtml = `
                 <div class="aw-mini-map" data-lat="${latLng.lat}" data-lng="${latLng.lng}">
                     <div class="aw-map-canvas" id="${fieldId}_map"></div>
                     <div class="aw-map-overlay">
-                        <div class="aw-map-marker"><img src="${aw_shipping_instant.marker_image_url}" alt="Location" /></div>
-                        <button type="button" class="aw-map-button"><i class="dashicons dashicons-location"></i> Ubah Lokasi</button>
+                        <button type="button" class="aw-map-button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> ${self.escapeHtml(self.t('change_button'))}</button>
                     </div>
                 </div>
             `;

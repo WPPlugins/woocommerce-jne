@@ -70,14 +70,15 @@ body.modal-open {
     overflow: hidden;
 }
 
-/* Disable animations when user prefers reduced motion or admin setting */
+/* Disable animations when user prefers reduced motion or admin setting.
+   Note: `transform` is intentionally NOT reset — layout positioning
+   (centered marker, translate-based placement) relies on it. */
 .aw-no-animations,
 .aw-no-animations *,
 .no-animations,
 .no-animations * {
     animation: none !important;
     transition: none !important;
-    transform: none !important;
 }
 
 /* Accessibility */
@@ -314,12 +315,12 @@ body.modal-open {
 /* ===================================
    Form Elements
    =================================== */
-#agenwebsite_billing_pinpoint {
+#agenwebsite_billing_pinpoint_field {
     cursor: pointer;
     transition: color var(--aw-transition-fast);
 }
 
-#agenwebsite_billing_pinpoint:hover {
+#agenwebsite_billing_pinpoint_field:hover {
     color: var(--aw-primary-color);
 }
 
@@ -350,22 +351,35 @@ body.modal-open {
    Modal Overlay & Container
    =================================== */
 .modal-instant-courier-wrapper {
+    /* Scoped design tokens for the pinpoint modal */
+    --aw-ic-font: "Plus Jakarta Sans", "Geist", "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --aw-ic-ink: #0c1220;
+    --aw-ic-muted: #5c6472;
+    --aw-ic-faint: #98a1af;
+    --aw-ic-surface: #ffffff;
+    --aw-ic-surface-2: #f4f6f9;
+    --aw-ic-hairline: rgba(12, 18, 32, 0.08);
+    --aw-ic-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --aw-ic-shadow: 0 48px 100px -28px rgba(8, 14, 28, 0.45), 0 18px 44px -22px rgba(8, 14, 28, 0.3);
+
+    /* Light only: no dark variant, and keep native controls light too */
+    color-scheme: light;
     display: none;
     position: fixed;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     overflow: hidden;
-    background-color: var(--aw-bg-overlay);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: rgba(9, 13, 22, 0.52);
+    backdrop-filter: blur(14px) saturate(1.25);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
     opacity: 0;
-    transition: opacity var(--aw-transition-normal) var(--aw-animation-smooth);
+    transition: opacity 0.4s var(--aw-ic-ease);
     z-index: 9999;
+    font-family: var(--aw-ic-font);
 }
 
-.modal-instant-courier-wrapper.aw-fade-in {
+.modal-instant-courier-wrapper.aw-fade-in,
+.modal-instant-courier-wrapper.no-animations,
+.modal-instant-courier-wrapper.aw-no-animations {
     opacity: 1;
 }
 
@@ -374,69 +388,123 @@ body.modal-open {
     pointer-events: none;
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes fadeOut {
-    from { opacity: 1; }
-    to { opacity: 0; }
-}
-
 .modal-instant-courier-center {
     display: flex;
     align-items: center;
     justify-content: center;
     height: 100%;
-    padding: var(--aw-spacing-lg);
+    padding: clamp(16px, 3vw, 40px);
 }
 
-/* Modal Content Card */
+/* Modal card — outer shell of the double-bezel: a frosted tray
+   holding the inner core, with a concentric radius pair. */
 .modal-instant-courier-content {
-    background-color: var(--aw-bg-primary);
-    padding: 0;
-    border: none;
-    border-radius: var(--aw-radius-lg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 90%;
     max-width: 900px;
-    height: 80%;
-    max-height: 700px;
-    position: relative;
-    box-shadow: var(--aw-shadow-xl);
-    overflow: hidden;
-    transform: translateY(20px) scale(0.95);
-    opacity: 0;
-}
-
-.modal-instant-courier-wrapper.aw-fade-in .modal-instant-courier-content {
-    transform: translateY(0) scale(1);
-    opacity: 1;
+    height: 82%;
+    max-height: 720px;
+    padding: 7px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62));
+    border: none;
+    border-radius: 28px;
+    box-shadow: var(--aw-ic-shadow),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95),
+        0 0 0 1px rgba(255, 255, 255, 0.4);
+    overflow: visible;
+    transition: transform 0.65s var(--aw-ic-ease), opacity 0.5s var(--aw-ic-ease);
 }
 
 .modal-instant-courier-wrapper.hide .modal-instant-courier-content {
-    transform: translateY(-20px) scale(0.95);
+    transform: translateY(18px) scale(0.97);
     opacity: 0;
 }
 
-@keyframes slideUp {
-    from {
-        transform: translateY(20px);
-        opacity: 0;
-    }
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
+/* Inner core — concentric radius (28px shell − 7px padding),
+   flex column: header / map stage / footer */
+.aw-ic-core {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--aw-ic-surface);
+    border-radius: 21px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--aw-ic-hairline);
 }
 
-@keyframes slideDown {
-    from {
-        transform: translateY(0);
-        opacity: 1;
+/* Header */
+.aw-ic-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 20px 16px 24px;
+    background: var(--aw-ic-surface);
+    transition: opacity 0.55s var(--aw-ic-ease) 0.08s, transform 0.55s var(--aw-ic-ease) 0.08s;
+}
+
+.aw-ic-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--aw-primary-dark, #e56f00);
+    background: rgba(0, 0, 0, 0.04);
+    background: color-mix(in srgb, var(--aw-primary-color, #ff7f00) 9%, #ffffff);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aw-primary-color, #ff7f00) 22%, #ffffff);
+}
+
+.instant-courier-pinpoint {
+    position: static;
+    width: auto;
+    margin: 10px 0 3px;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    text-align: left;
+    font-family: var(--aw-ic-font);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--aw-ic-ink);
+}
+
+.aw-ic-subtitle {
+    display: block;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--aw-ic-muted);
+}
+
+/* Entry choreography — @starting-style animates the first frame after
+   display:none flips; older browsers simply appear instantly. */
+@starting-style {
+    .modal-instant-courier-wrapper.aw-fade-in {
+        opacity: 0;
     }
-    to {
-        transform: translateY(-20px);
+
+    .modal-instant-courier-wrapper.aw-fade-in .modal-instant-courier-content {
+        transform: translateY(28px) scale(0.965);
+        opacity: 0;
+    }
+
+    .modal-instant-courier-wrapper.aw-fade-in .aw-ic-header,
+    .modal-instant-courier-wrapper.aw-fade-in .instant-courier-search-row,
+    .modal-instant-courier-wrapper.aw-fade-in .aw-ic-footer {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    .modal-instant-courier-wrapper.aw-fade-in #button_use_my_location_instant {
         opacity: 0;
     }
 }
@@ -445,38 +513,46 @@ body.modal-open {
    Modal Close Button
    =================================== */
 .modal-instant-courier-close {
-    position: absolute;
-    right: var(--aw-spacing-md);
-    top: var(--aw-spacing-md);
+    position: relative;
+    flex: 0 0 auto;
     width: 40px;
     height: 40px;
     cursor: pointer;
-    z-index: 99999;
-    background: var(--aw-bg-primary);
-    border-radius: var(--aw-radius-full);
-    color: var(--aw-text-secondary);
-    border: 2px solid var(--aw-border-color);
-    transition: all var(--aw-transition-fast);
+    background: var(--aw-ic-surface-2);
+    border: none;
+    border-radius: 999px;
+    color: var(--aw-ic-muted);
+    box-shadow: inset 0 0 0 1px var(--aw-ic-hairline);
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: transform 0.5s var(--aw-ic-ease), background-color 0.3s var(--aw-ic-ease), color 0.3s var(--aw-ic-ease);
 }
 
 .modal-instant-courier-close:hover {
-    background: var(--aw-error-color);
-    border-color: var(--aw-error-color);
-    color: white;
-    transform: rotate(90deg);
+    background: var(--aw-ic-ink);
+    color: #ffffff;
+    transform: rotate(90deg) scale(1.05);
+}
+
+.modal-instant-courier-close:active {
+    transform: rotate(90deg) scale(0.95);
+}
+
+.modal-instant-courier-close:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--aw-ic-hairline), 0 0 0 3px rgba(255, 127, 0, 0.25);
+    box-shadow: inset 0 0 0 1px var(--aw-ic-hairline), 0 0 0 3px color-mix(in srgb, var(--aw-primary-color, #ff7f00) 30%, transparent);
 }
 
 .modal-instant-courier-close:before,
 .modal-instant-courier-close:after {
     position: absolute;
     content: "";
-    height: 20px;
-    width: 2px;
+    height: 15px;
+    width: 1.5px;
+    border-radius: 2px;
     background-color: currentColor;
-    transition: background-color var(--aw-transition-fast);
 }
 
 .modal-instant-courier-close:before {
@@ -488,55 +564,107 @@ body.modal-open {
 }
 
 /* ===================================
-   Search Input
+   Search — floating glass command bar
    =================================== */
-#pac-input {
-    height: 48px;
-    box-sizing: border-box;
-    padding: var(--aw-spacing-sm) var(--aw-spacing-md);
-    padding-left: 2.5rem; /* Space for search icon */
+.instant-courier-search-row {
     position: absolute;
-    z-index: 9999;
-    width: calc(100% - 2rem);
-    margin: var(--aw-spacing-md);
-    border: 2px solid var(--aw-border-color);
-    color: var(--aw-text-primary);
-    background-color: var(--aw-bg-primary);
-    border-radius: var(--aw-radius-md);
-    font-size: 1rem;
-    transition: all var(--aw-transition-fast);
-    box-shadow: var(--aw-shadow-sm);
+    z-index: 1200;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 6px 6px 6px 18px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    border-radius: 999px;
+    box-shadow: 0 14px 36px -14px rgba(8, 14, 28, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 0 1px rgba(12, 18, 32, 0.06);
+    transition: box-shadow 0.4s var(--aw-ic-ease),
+        opacity 0.55s var(--aw-ic-ease) 0.16s,
+        transform 0.55s var(--aw-ic-ease) 0.16s;
+}
+
+.instant-courier-search-row:focus-within {
+    box-shadow: 0 18px 44px -16px rgba(8, 14, 28, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 0 1.5px var(--aw-primary-color);
+}
+
+.aw-ic-search-icon {
+    display: flex;
+    flex: 0 0 auto;
+    margin-right: 10px;
+    color: var(--aw-ic-faint);
+}
+
+#pac-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    font-family: var(--aw-ic-font);
+    font-size: 15px;
+    color: var(--aw-ic-ink);
+    transition: none;
 }
 
 #pac-input:focus {
     outline: none;
-    border-color: var(--aw-border-focus);
-    box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1), var(--aw-shadow-md);
+    border: none;
+    background: transparent;
+    box-shadow: none;
 }
 
 #pac-input::placeholder {
-    color: var(--aw-text-muted);
-    font-style: italic;
+    color: var(--aw-ic-faint);
+    font-style: normal;
 }
 
-/* Search Icon Placeholder */
-#pac-input:before {
-    content: "🔍";
-    position: absolute;
-    left: var(--aw-spacing-md);
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--aw-text-muted);
+.aw-instant-search-btn {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    margin-left: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--aw-primary-color);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 8px 18px -8px rgba(8, 14, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--aw-primary-color) 70%, rgba(8, 14, 28, 0.2)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: transform 0.45s var(--aw-ic-ease), background-color 0.25s var(--aw-ic-ease), box-shadow 0.45s var(--aw-ic-ease);
+}
+
+.aw-instant-search-btn:hover {
+    background: var(--aw-primary-hover);
+    transform: translateX(1px) scale(1.05);
+}
+
+.aw-instant-search-btn:active {
+    transform: scale(0.94);
 }
 
 .pac-container {
     z-index: 99999;
-    border-radius: var(--aw-radius-md);
+    border-radius: 18px;
     border: none;
-    box-shadow: var(--aw-shadow-lg);
-    margin-top: var(--aw-spacing-xs);
+    box-shadow: 0 24px 60px -20px rgba(8, 14, 28, 0.4), 0 0 0 1px rgba(12, 18, 32, 0.06);
+    margin-top: 10px;
+    overflow: hidden;
     transform: translateY(-10px);
-    animation: slideInFromTop var(--aw-transition-fast) var(--aw-animation-smooth) forwards;
+    animation: slideInFromTop 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 
 @keyframes slideInFromTop {
@@ -565,21 +693,69 @@ body.modal-open {
 }
 
 /* ===================================
-   Map Container
+   Map Stage & Container
    =================================== */
+.aw-ic-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: var(--aw-ic-surface-2);
+    overflow: hidden;
+}
+
 #instant_maps {
     width: 100%;
-    height: var(--aw-map-height, 400px);
+    height: 100%;
     min-height: 250px;
-    border-radius: 0 0 var(--aw-radius-lg) var(--aw-radius-lg);
+    border-radius: 0;
     position: relative;
-    background: var(--aw-bg-secondary);
-    transition: opacity var(--aw-transition-slow);
+    background: var(--aw-ic-surface-2);
+    transition: opacity 0.4s var(--aw-ic-ease);
 }
 
 #instant_maps.loading {
     opacity: 0.3;
     pointer-events: none;
+}
+
+#instant_maps .aw-loading-overlay {
+    border-radius: 0;
+}
+
+/* Leaflet controls — align with the glass design system.
+   Zoom sits below the floating search bar. */
+.modal-instant-courier-wrapper .leaflet-top.leaflet-left {
+    top: 72px;
+    left: 6px;
+}
+
+.modal-instant-courier-wrapper .leaflet-bar {
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px -12px rgba(8, 14, 28, 0.35), 0 0 0 1px rgba(12, 18, 32, 0.06);
+}
+
+.modal-instant-courier-wrapper .leaflet-bar a {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--aw-ic-ink);
+    border: none;
+    border-bottom: 1px solid rgba(12, 18, 32, 0.06);
+    font-size: 15px;
+    font-weight: 400;
+    transition: background-color 0.25s var(--aw-ic-ease), color 0.25s var(--aw-ic-ease);
+}
+
+.modal-instant-courier-wrapper .leaflet-bar a:last-child {
+    border-bottom: none;
+}
+
+.modal-instant-courier-wrapper .leaflet-bar a:hover {
+    background: #ffffff;
+    color: var(--aw-primary-color);
 }
 
 /* Map Loading Overlay */
@@ -594,7 +770,7 @@ body.modal-open {
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    border-radius: 0 0 var(--aw-radius-lg) var(--aw-radius-lg);
+    border-radius: 0;
     opacity: 1;
     transition: opacity var(--aw-transition-normal);
 }
@@ -621,113 +797,324 @@ body.modal-open {
 }
 
 /* ===================================
-   Pinpoint Elements
+   Center Marker (decorative — the map pans beneath it)
    =================================== */
-.instant-courier-pinpoint {
-    position: absolute;
-    top: 0;
-    width: 100%;
-    text-align: center;
-    left: 0;
-    margin: 0;
-    padding: var(--aw-spacing-md) 0;
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
-    border-radius: var(--aw-radius-lg) var(--aw-radius-lg) 0 0;
-}
-
 #button_pinpoint {
-    padding: 0;
-    z-index: 4050;
     position: absolute;
-    top: calc(50% - 37.5px);
     left: 50%;
+    top: 50%;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    /* Pin tip lands exactly on the map center = picked coordinate */
+    transform: translate(-50%, -100%);
+    z-index: 1100;
+    pointer-events: none;
     text-align: center;
-    margin-left: 0;
-    transform: translate(-50%, -50%);
-    height: 75px;
 }
 
-#button_pinpoint .button-pinpoint-instant_courier {
-    width: 150px;
-    text-align: center;
-    background: var(--aw-primary-color);
-    color: white;
+#button_pinpoint .image-pinpoint {
     display: block;
-    font-size: 0.875rem;
-    padding: var(--aw-spacing-sm) var(--aw-spacing-md);
-    font-weight: 600;
-    border-radius: var(--aw-radius-md);
     position: relative;
-    cursor: pointer;
-    z-index: 3050;
-    line-height: 1.5;
-    border: none;
-    margin: 0 0 var(--aw-spacing-sm);
-    box-shadow: var(--aw-shadow-md);
-    transition: all var(--aw-transition-fast);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    z-index: 2;
+    height: 52px;
+    width: auto;
+    max-width: none;
+    margin: 0 auto;
+    filter: drop-shadow(0 12px 14px rgba(8, 14, 28, 0.3));
+    transform-origin: 50% 100%;
 }
 
-#button_pinpoint .button-pinpoint-instant_courier:hover {
-    background: var(--aw-primary-hover);
-    transform: translateY(-2px);
-    box-shadow: var(--aw-shadow-lg);
+/* Pin colors follow the configured primary color */
+.image-pinpoint .aw-ic-pin-body {
+    fill: var(--aw-primary-color, #ff7f00);
+    stroke: rgba(8, 14, 28, 0.18);
+    stroke-width: 1;
 }
 
-#button_pinpoint .button-pinpoint-instant_courier:active {
-    transform: translateY(0);
-    box-shadow: var(--aw-shadow-sm);
+.image-pinpoint .aw-ic-pin-dot {
+    fill: #ffffff;
+    fill-opacity: 0.95;
+}
+
+.aw-ic-marker-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    z-index: 1;
+    width: 16px;
+    height: 7px;
+    margin-left: -8px;
+    border-radius: 50%;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(8, 14, 28, 0.38), rgba(8, 14, 28, 0) 72%);
+}
+
+.modal-instant-courier-wrapper.aw-fade-in #button_pinpoint .image-pinpoint {
+    animation: awIcPinDrop 0.7s var(--aw-ic-ease) 0.28s both;
+}
+
+.modal-instant-courier-wrapper.aw-fade-in .aw-ic-marker-shadow {
+    animation: awIcShadowIn 0.7s var(--aw-ic-ease) 0.28s both;
+}
+
+@keyframes awIcPinDrop {
+    from {
+        transform: translateY(-18px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes awIcShadowIn {
+    from {
+        opacity: 0;
+        transform: scaleX(0.4);
+    }
+    to {
+        opacity: 1;
+        transform: scaleX(1);
+    }
 }
 
 /* ===================================
-   Button Style Variations
+   Confirm Footer & Primary CTA
+   =================================== */
+.aw-ic-footer {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 14px 14px 24px;
+    background: var(--aw-ic-surface);
+    box-shadow: 0 -1px 0 var(--aw-ic-hairline);
+    transition: opacity 0.55s var(--aw-ic-ease) 0.2s, transform 0.55s var(--aw-ic-ease) 0.2s;
+}
+
+.aw-ic-footer-hint {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--aw-ic-muted);
+}
+
+.aw-ic-hint-dot {
+    --aw-ic-dot-glow: rgba(255, 127, 0, 0.4);
+    --aw-ic-dot-glow: color-mix(in srgb, var(--aw-primary-color, #ff7f00) 45%, transparent);
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--aw-primary-color);
+    animation: awIcDotPulse 2.4s var(--aw-ic-ease) infinite;
+}
+
+@keyframes awIcDotPulse {
+    0% {
+        box-shadow: 0 0 0 0 var(--aw-ic-dot-glow);
+    }
+    70% {
+        box-shadow: 0 0 0 8px transparent;
+    }
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
+
+#button_pinpoint_instant_courier {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: auto;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px 8px 8px 24px;
+    border: none;
+    background: var(--aw-primary-color);
+    color: #ffffff;
+    font-family: var(--aw-ic-font);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    border-radius: 16px;
+    cursor: pointer;
+    box-shadow: 0 14px 30px -12px rgba(8, 14, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    box-shadow: 0 14px 30px -12px color-mix(in srgb, var(--aw-primary-color) 55%, rgba(8, 14, 28, 0.3)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: transform 0.5s var(--aw-ic-ease), box-shadow 0.5s var(--aw-ic-ease), background-color 0.25s var(--aw-ic-ease);
+}
+
+#button_pinpoint_instant_courier:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 18px 38px -12px rgba(8, 14, 28, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    box-shadow: 0 18px 38px -12px color-mix(in srgb, var(--aw-primary-color) 65%, rgba(8, 14, 28, 0.3)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+#button_pinpoint_instant_courier:active {
+    transform: translateY(0) scale(0.97);
+}
+
+#button_pinpoint_instant_courier:focus-visible {
+    outline: none;
+    box-shadow: 0 14px 30px -12px rgba(8, 14, 28, 0.4), 0 0 0 3px rgba(255, 127, 0, 0.3);
+    box-shadow: 0 14px 30px -12px rgba(8, 14, 28, 0.4), 0 0 0 3px color-mix(in srgb, var(--aw-primary-color) 35%, transparent);
+}
+
+/* Nested trailing icon — pure pseudo-element so hideButtonLoading()'s
+   .text() restore never wipes it */
+#button_pinpoint_instant_courier:not(.aw-btn-loading)::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.18);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 15px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    transition: transform 0.5s var(--aw-ic-ease);
+}
+
+#button_pinpoint_instant_courier:hover:not(.aw-btn-loading)::after {
+    transform: scale(1.08);
+}
+
+/* Loading state — spinner replaces the icon circle, label dims */
+#button_pinpoint_instant_courier.aw-btn-loading {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* Spinner keeps the exact 32px footprint of the icon disc so the
+   label never shifts while loading */
+#button_pinpoint_instant_courier.aw-btn-loading::after {
+    content: "";
+    position: static;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    background-color: rgba(255, 255, 255, 0.12);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 999px;
+    animation: awSpinnerRotate 0.8s linear infinite;
+}
+
+/* ===================================
+   "Gunakan Lokasi Saya" GPS button
+   Glass pill floating bottom-left of the map stage
+   (Leaflet locate control = bottom-right).
+   =================================== */
+#button_use_my_location_instant {
+    position: absolute;
+    bottom: 16px;
+    left: 14px;
+    z-index: 1150;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    padding: 8px 16px 8px 9px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    color: var(--aw-ic-ink);
+    border: none;
+    border-radius: 999px;
+    font-family: var(--aw-ic-font);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    box-shadow: 0 12px 28px -12px rgba(8, 14, 28, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 0 1px rgba(12, 18, 32, 0.06);
+    transition: transform 0.45s var(--aw-ic-ease),
+        box-shadow 0.45s var(--aw-ic-ease),
+        opacity 0.55s var(--aw-ic-ease) 0.24s;
+}
+
+#button_use_my_location_instant:hover {
+    background: #ffffff;
+    color: var(--aw-ic-ink);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 34px -12px rgba(8, 14, 28, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 0 1px rgba(12, 18, 32, 0.08);
+}
+
+#button_use_my_location_instant:active {
+    transform: translateY(0) scale(0.97);
+}
+
+#button_use_my_location_instant .dashicons {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 15px;
+    line-height: 28px;
+    background: rgba(0, 0, 0, 0.05);
+    background: color-mix(in srgb, var(--aw-primary-color, #ff7f00) 12%, #ffffff);
+    color: var(--aw-primary-color);
+}
+
+/* ===================================
+   Button Style Variations (admin setting)
    =================================== */
 
 /* Button Style: Rounded (default) */
-.button-style-rounded,
-#button_pinpoint .button-style-rounded {
-    border-radius: var(--aw-radius-md);
+#button_pinpoint_instant_courier.button-style-rounded {
+    border-radius: 16px;
 }
 
 /* Button Style: Square */
-.button-style-square,
-#button_pinpoint .button-style-square {
-    border-radius: 0;
+#button_pinpoint_instant_courier.button-style-square {
+    border-radius: 6px;
 }
 
 /* Button Style: Pill */
-.button-style-pill,
-#button_pinpoint .button-style-pill {
-    border-radius: var(--aw-radius-full);
+#button_pinpoint_instant_courier.button-style-pill {
+    border-radius: 999px;
 }
 
 /* Button Style: Modern */
-.button-style-modern,
-#button_pinpoint .button-style-modern {
-    border-radius: var(--aw-radius-lg);
-    box-shadow: var(--aw-shadow-lg);
+#button_pinpoint_instant_courier.button-style-modern {
+    border-radius: 18px;
     background: linear-gradient(135deg, var(--aw-primary-color) 0%, var(--aw-primary-dark) 100%);
 }
 
-.button-style-modern:hover {
-    box-shadow: var(--aw-shadow-xl);
+#button_pinpoint_instant_courier.button-style-modern:hover {
     background: linear-gradient(135deg, var(--aw-primary-hover) 0%, var(--aw-primary-dark) 100%);
 }
 
 /* Button Style: Minimal */
-.button-style-minimal,
-#button_pinpoint .button-style-minimal {
-    border-radius: var(--aw-radius-sm);
+#button_pinpoint_instant_courier.button-style-minimal {
+    border-radius: 12px;
     border: none;
     background-color: var(--aw-primary-color);
     box-shadow: none;
-    font-weight: 500;
+    font-weight: 600;
 }
 
-.button-style-minimal:hover {
+#button_pinpoint_instant_courier.button-style-minimal:hover {
     background-color: var(--aw-primary-hover);
-    box-shadow: var(--aw-shadow-sm);
+    transform: none;
 }
 
 /* ===================================
@@ -764,273 +1151,135 @@ body.modal-open {
     .modal-size-fullscreen {
         width: 100vw !important;
         height: 100vh !important;
+        height: 100dvh !important;
+        padding: 0 !important;
         border-radius: 0 !important;
     }
 
-    .modal-size-fullscreen #instant_maps {
-        border-radius: 0 !important;
+    .modal-size-fullscreen .aw-ic-core {
+        border-radius: 0;
     }
-}
-
-/* Location Icon Placeholder */
-#button_pinpoint .button-pinpoint-instant_courier:before {
-    content: "📍";
-    margin-right: var(--aw-spacing-xs);
-}
-
-#button_pinpoint .image-pinpoint {
-    display: block;
-    max-width: none;
-    height: 40px;
-    width: auto;
-    margin: 0 auto;
-    filter: drop-shadow(var(--aw-shadow-md));
-    transition: transform var(--aw-transition-fast);
-}
-
-#button_pinpoint .image-pinpoint:hover {
-    transform: scale(1.1);
 }
 
 /* ===================================
    Responsive Design & Mobile Optimization
    =================================== */
 
-/* Mobile-First Base Styles */
-@media (max-width: 480px) {
-    /* Modal adjustments for small phones */
+/* Phones — full-screen takeover sheet */
+@media (max-width: 640px) {
     .modal-instant-courier-center {
-        padding: var(--aw-spacing-sm);
-        align-items: flex-start;
-        padding-top: var(--aw-spacing-md);
+        padding: 0;
     }
 
     .modal-instant-courier-content {
-        width: 100%;
-        height: calc(100vh - 2rem);
+        width: 100% !important;
+        max-width: none !important;
+        height: 100vh;
+        height: 100dvh;
         max-height: none;
-        border-radius: var(--aw-radius-md);
-        margin: 0;
+        padding: 0;
+        border-radius: 0;
+        background: var(--aw-ic-surface);
+        box-shadow: none;
     }
 
-    /* Enhanced close button for touch */
-    .modal-instant-courier-close {
-        width: 48px;
-        height: 48px;
-        right: var(--aw-spacing-sm);
-        top: var(--aw-spacing-sm);
-        border-width: 3px;
-        box-shadow: var(--aw-shadow-lg);
+    .aw-ic-core {
+        border-radius: 0;
+        box-shadow: none;
     }
 
-    .modal-instant-courier-close:before,
-    .modal-instant-courier-close:after {
-        height: 22px;
-        width: 3px;
+    .aw-ic-header {
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 12px 18px;
     }
 
-    /* Search input optimization */
-    #pac-input {
-        height: 52px;
-        font-size: 16px; /* Prevent zoom on iOS */
-        padding: var(--aw-spacing-md);
-        padding-left: 3rem;
-        margin: var(--aw-spacing-sm);
-        width: calc(100% - 1rem);
-        border-width: 2px;
-        box-shadow: var(--aw-shadow-md);
-    }
-
-    #pac-input:focus {
-        box-shadow: 0 0 0 4px rgba(66, 153, 225, 0.15), var(--aw-shadow-lg);
-    }
-
-    /* Touch-friendly pinpoint button */
-    #button_pinpoint {
-        top: calc(50% - 45px);
-        height: 90px;
-    }
-
-    #button_pinpoint .button-pinpoint-instant_courier {
-        width: 200px;
-        padding: var(--aw-spacing-md) var(--aw-spacing-lg);
-        font-size: 0.875rem;
-        min-height: 48px;
-        font-weight: 700;
-        box-shadow: var(--aw-shadow-lg);
-        border: 3px solid transparent;
-    }
-
-    #button_pinpoint .button-pinpoint-instant_courier:focus {
-        outline: none;
-        border-color: var(--aw-border-focus);
-        box-shadow: 0 0 0 4px rgba(66, 153, 225, 0.15), var(--aw-shadow-lg);
-    }
-
-    #button_pinpoint .image-pinpoint {
-        height: 44px;
-        margin-bottom: var(--aw-spacing-xs);
-    }
-
-    /* Enhanced pinpoint area */
     .instant-courier-pinpoint {
-        padding: var(--aw-spacing-lg) var(--aw-spacing-sm);
-        background: linear-gradient(to bottom, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.1));
+        font-size: 17px;
+        margin-top: 8px;
     }
 
-    /* Map adjustments */
-    #instant_maps {
-        border-radius: 0 0 var(--aw-radius-md) var(--aw-radius-md);
+    .aw-ic-subtitle {
+        font-size: 12.5px;
     }
 
-    /* Autocomplete dropdown */
-    .pac-container {
-        margin-top: var(--aw-spacing-sm);
-        box-shadow: var(--aw-shadow-xl);
-        border-radius: var(--aw-radius-lg);
-    }
-
-    .pac-item {
-        padding: var(--aw-spacing-md);
-        font-size: 1rem;
-        border-bottom: 1px solid var(--aw-border-color);
-    }
-
-    .pac-item:last-child {
-        border-bottom: none;
-    }
-}
-
-/* Small tablets and large phones */
-@media (min-width: 481px) and (max-width: 768px) {
-    .modal-instant-courier-center {
-        padding: var(--aw-spacing-md);
-    }
-
-    .modal-instant-courier-content {
-        width: 95%;
-        height: 85%;
-        max-height: 600px;
-    }
-
-    /* Close button sizing */
-    .modal-instant-courier-close {
-        width: 44px;
-        height: 44px;
-        right: var(--aw-spacing-md);
-        top: var(--aw-spacing-md);
-    }
-
-    .modal-instant-courier-close:before,
-    .modal-instant-courier-close:after {
-        height: 20px;
-        width: 2px;
-    }
-
-    /* Search input */
-    #pac-input {
+    .instant-courier-search-row {
+        top: 10px;
+        left: 10px;
+        right: 10px;
         height: 50px;
-        font-size: 16px;
-        padding: var(--aw-spacing-md);
-        padding-left: 2.75rem;
-        margin: var(--aw-spacing-md);
-        width: calc(100% - 2rem);
-    }
-
-    /* Pinpoint button */
-    #button_pinpoint .button-pinpoint-instant_courier {
-        width: 180px;
-        padding: var(--aw-spacing-md);
-        font-size: 0.875rem;
-        min-height: 44px;
-    }
-
-    #button_pinpoint .button-pinpoint-instant_courier:focus {
-        outline: none;
-        border: 2px solid var(--aw-border-focus);
-        box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1), var(--aw-shadow-lg);
-    }
-
-    #button_pinpoint .image-pinpoint {
-        height: 42px;
-    }
-}
-
-/* Large tablets */
-@media (min-width: 769px) and (max-width: 1024px) {
-    .modal-instant-courier-content {
-        width: 90%;
-        height: 80%;
-        max-height: 650px;
-    }
-
-    .modal-instant-courier-close {
-        width: 42px;
-        height: 42px;
     }
 
     #pac-input {
-        height: 48px;
-        font-size: 1rem;
+        font-size: 16px; /* Prevent zoom-on-focus on iOS */
     }
 
-    #button_pinpoint .button-pinpoint-instant_courier {
-        width: 170px;
-        min-height: 44px;
+    /* Pinch-to-zoom replaces the zoom buttons on touch screens */
+    .modal-instant-courier-wrapper .leaflet-control-zoom {
+        display: none;
     }
 
-    #button_pinpoint .button-pinpoint-instant_courier:focus {
-        outline: none;
-        border: 2px solid var(--aw-border-focus);
-        box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1), var(--aw-shadow-md);
+    #button_use_my_location_instant {
+        bottom: 14px;
+        left: 10px;
+    }
+
+    .aw-ic-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .aw-ic-footer-hint {
+        justify-content: center;
+    }
+
+    #button_pinpoint_instant_courier {
+        width: 100%;
+        justify-content: space-between;
+        min-height: 52px;
+        padding-left: 22px;
     }
 }
 
-/* Desktop and larger screens */
-@media (min-width: 1025px) {
+/* Tablets */
+@media (min-width: 641px) and (max-width: 1024px) {
     .modal-instant-courier-content {
-        width: 90%;
-        max-width: 900px;
-        height: 80%;
-        max-height: 700px;
-    }
-
-    #button_pinpoint .button-pinpoint-instant_courier:focus {
-        outline: none;
-        border: 2px solid var(--aw-border-focus);
-        box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1), var(--aw-shadow-md);
+        width: 94%;
+        height: 84%;
     }
 }
 
-/* Landscape orientation adjustments for mobile */
-@media (max-width: 768px) and (orientation: landscape) {
-    .modal-instant-courier-content {
-        height: 95vh;
-        width: 98%;
+/* Short landscape phones — reclaim vertical space for the map */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+    .aw-ic-subtitle {
+        display: none;
     }
 
-    .modal-instant-courier-center {
-        padding: var(--aw-spacing-xs);
-        align-items: center;
-        padding-top: var(--aw-spacing-sm);
+    .aw-ic-header {
+        padding-top: 10px;
+        padding-bottom: 8px;
     }
 
     .instant-courier-pinpoint {
-        padding: var(--aw-spacing-sm) 0;
+        margin-top: 6px;
+        font-size: 15px;
     }
 
-    #button_pinpoint {
-        top: calc(50% - 35px);
-        height: 70px;
+    .aw-ic-footer {
+        flex-direction: row;
+        align-items: center;
+        padding-top: 10px;
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     }
 
-    #button_pinpoint .button-pinpoint-instant_courier {
-        padding: var(--aw-spacing-sm) var(--aw-spacing-md);
-        font-size: 0.813rem;
+    .aw-ic-footer-hint {
+        display: none;
     }
 
-    #button_pinpoint .image-pinpoint {
-        height: 36px;
+    #button_pinpoint_instant_courier {
+        width: auto;
+        margin-left: auto;
+        min-height: 44px;
     }
 }
 
@@ -1047,22 +1296,23 @@ body.modal-open {
     .modal-instant-courier-wrapper,
     .modal-instant-courier-content,
     .modal-instant-courier-close,
-    #button_pinpoint .button-pinpoint-instant_courier,
+    .aw-ic-header,
+    .aw-ic-footer,
+    .instant-courier-search-row,
     #button_pinpoint .image-pinpoint,
+    .aw-ic-marker-shadow,
+    .aw-ic-hint-dot,
+    #button_pinpoint_instant_courier,
+    #button_use_my_location_instant,
     #pac-input {
         animation: none;
         transition: none;
     }
 
-    .modal-instant-courier-close:hover {
-        transform: none;
-    }
-
-    #button_pinpoint .button-pinpoint-instant_courier:hover {
-        transform: none;
-    }
-
-    #button_pinpoint .image-pinpoint:hover {
+    .modal-instant-courier-close:hover,
+    #button_pinpoint_instant_courier:hover,
+    #button_use_my_location_instant:hover,
+    .aw-instant-search-btn:hover {
         transform: none;
     }
 }
@@ -1093,47 +1343,20 @@ body.modal-open {
 
 /* High contrast mode support */
 @media (prefers-contrast: high) {
-    .modal-instant-courier-content {
-        border: 3px solid;
+    .aw-ic-core {
+        box-shadow: 0 0 0 3px currentColor;
     }
 
     .modal-instant-courier-close {
-        border-width: 3px;
+        box-shadow: inset 0 0 0 2px currentColor;
     }
 
-    #pac-input {
-        border-width: 3px;
+    .instant-courier-search-row {
+        box-shadow: 0 0 0 2px currentColor;
     }
 
-    #button_pinpoint .button-pinpoint-instant_courier {
-        border: 3px solid;
-    }
-}
-
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --aw-bg-primary: #1a202c;
-        --aw-bg-secondary: #2d3748;
-        --aw-bg-overlay: rgba(0, 0, 0, 0.8);
-        --aw-text-primary: #f7fafc;
-        --aw-text-secondary: #cbd5e0;
-        --aw-text-muted: #718096;
-        --aw-border-color: #4a5568;
-    }
-
-    .modal-instant-courier-content {
-        background-color: var(--aw-bg-primary);
-        color: var(--aw-text-primary);
-    }
-
-    #pac-input {
-        background-color: var(--aw-bg-primary);
-        color: var(--aw-text-primary);
-    }
-
-    .instant-courier-pinpoint {
-        background: linear-gradient(to bottom, rgba(26, 32, 44, 0.95), rgba(26, 32, 44, 0));
+    #button_pinpoint_instant_courier {
+        box-shadow: 0 0 0 2px currentColor;
     }
 }
 
@@ -1141,45 +1364,34 @@ body.modal-open {
 @media (hover: none) and (pointer: coarse) {
     /* Ensure all interactive elements are touch-friendly */
     .modal-instant-courier-close,
-    #button_pinpoint .button-pinpoint-instant_courier {
+    #button_pinpoint_instant_courier {
         min-width: 44px;
         min-height: 44px;
     }
 
     /* Remove hover states on touch devices */
     .modal-instant-courier-close:hover {
-        background: var(--aw-bg-primary);
-        border-color: var(--aw-border-color);
-        color: var(--aw-text-secondary);
+        background: var(--aw-ic-surface-2);
+        color: var(--aw-ic-muted);
         transform: none;
     }
 
-    #button_pinpoint .button-pinpoint-instant_courier:hover {
-        background: var(--aw-primary-color);
-        transform: none;
-        box-shadow: var(--aw-shadow-md);
-    }
-
-    #button_pinpoint .image-pinpoint:hover {
+    #button_pinpoint_instant_courier:hover,
+    #button_use_my_location_instant:hover,
+    .aw-instant-search-btn:hover {
         transform: none;
     }
 }
 
-/* Safe area adjustments for devices with notches */
+/* Safe area adjustments for devices with notches
+   (phones go full-screen; the sheet handles its own insets) */
 @supports (padding: max(0px)) {
-    .modal-instant-courier-center {
-        padding-left: max(var(--aw-spacing-lg), env(safe-area-inset-left));
-        padding-right: max(var(--aw-spacing-lg), env(safe-area-inset-right));
-        padding-top: max(var(--aw-spacing-lg), env(safe-area-inset-top));
-        padding-bottom: max(var(--aw-spacing-lg), env(safe-area-inset-bottom));
-    }
-
-    @media (max-width: 480px) {
+    @media (min-width: 641px) {
         .modal-instant-courier-center {
-            padding-left: max(var(--aw-spacing-sm), env(safe-area-inset-left));
-            padding-right: max(var(--aw-spacing-sm), env(safe-area-inset-right));
-            padding-top: max(var(--aw-spacing-md), env(safe-area-inset-top));
-            padding-bottom: max(var(--aw-spacing-sm), env(safe-area-inset-bottom));
+            padding-left: max(24px, env(safe-area-inset-left));
+            padding-right: max(24px, env(safe-area-inset-right));
+            padding-top: max(24px, env(safe-area-inset-top));
+            padding-bottom: max(24px, env(safe-area-inset-bottom));
         }
     }
 }
@@ -1494,55 +1706,63 @@ body.modal-open {
 
 /* ===================================
    Search Results Dropdown for Leaflet
+   (injected after #pac-input, positions against the glass bar)
    =================================== */
 .aw-search-results {
     position: absolute;
-    top: 60px;
-    left: 16px;
-    right: 16px;
+    top: calc(100% + 10px);
+    left: 0;
+    right: 0;
     max-height: 300px;
     overflow-y: auto;
-    background: var(--aw-bg-primary);
-    border: 1px solid var(--aw-border-color);
-    border-radius: var(--aw-radius-md);
-    box-shadow: var(--aw-shadow-lg);
-    z-index: 10000;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: none;
+    border-radius: 20px;
+    padding: 6px;
+    box-shadow: 0 24px 60px -20px rgba(8, 14, 28, 0.4), 0 0 0 1px rgba(12, 18, 32, 0.06);
+    z-index: 1300;
     display: none;
 }
 
 .aw-search-result {
-    padding: var(--aw-spacing-md);
+    padding: 11px 14px;
     cursor: pointer;
-    border-bottom: 1px solid var(--aw-border-color);
-    transition: background-color var(--aw-transition-fast);
+    border: none;
+    border-radius: 14px;
+    transition: background-color 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.aw-search-result:last-child {
-    border-bottom: none;
+.aw-search-result + .aw-search-result {
+    margin-top: 2px;
 }
 
 .aw-search-result:hover {
-    background-color: var(--aw-bg-secondary);
+    background-color: var(--aw-ic-surface-2, #f4f6f9);
 }
 
 .aw-search-result-title {
+    font-size: 13.5px;
     font-weight: 600;
-    color: var(--aw-text-primary);
-    margin-bottom: var(--aw-spacing-xs);
+    letter-spacing: -0.005em;
+    color: var(--aw-ic-ink, #0c1220);
+    margin-bottom: 2px;
 }
 
 .aw-search-result-address {
-    font-size: 0.875rem;
-    color: var(--aw-text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--aw-ic-muted, #5c6472);
 }
 
 .aw-search-loading,
 .aw-search-no-results,
 .aw-search-error {
-    padding: var(--aw-spacing-md);
+    padding: 14px;
     text-align: center;
-    color: var(--aw-text-secondary);
-    font-size: 0.875rem;
+    color: var(--aw-ic-muted, #5c6472);
+    font-size: 13px;
 }
 
 .aw-search-error {
@@ -1559,126 +1779,189 @@ body.modal-open {
 }
 
 
-/* Custom location control for Leaflet */
-.leaflet-control-custom {
+/* Custom location control for Leaflet (JS sets inline styles — override) */
+.modal-instant-courier-wrapper .leaflet-control-custom {
     cursor: pointer;
-    transition: all var(--aw-transition-fast);
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    box-shadow: 0 12px 28px -12px rgba(8, 14, 28, 0.4), 0 0 0 1px rgba(12, 18, 32, 0.06) !important;
+    transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.leaflet-control-custom:hover {
-    background-color: var(--aw-primary-color) !important;
+.modal-instant-courier-wrapper .leaflet-control-custom:hover {
+    background: #ffffff !important;
+    transform: translateY(-2px) scale(1.03);
 }
 
-.leaflet-control-custom:hover svg {
-    stroke: white;
-}
-
-/* Dark mode support for search results */
-@media (prefers-color-scheme: dark) {
-    .aw-search-results {
-        background: var(--aw-bg-primary);
-        border-color: var(--aw-border-color);
-    }
-    
-    .aw-search-result:hover {
-        background-color: var(--aw-bg-secondary);
-    }
+.modal-instant-courier-wrapper .leaflet-control-custom svg {
+    width: 20px;
+    height: 20px;
 }
 
 /* ===================================
-   Map Field Interface
+   Map Field Interface (checkout / edit-address pinpoint card)
+   Lives outside the modal wrapper, so the design tokens are
+   re-declared here on the card itself.
    =================================== */
 .aw-map-display {
+    --aw-ic-font: "Plus Jakarta Sans", "Geist", "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --aw-ic-ink: #0c1220;
+    --aw-ic-muted: #5c6472;
+    --aw-ic-faint: #98a1af;
+    --aw-ic-surface: #ffffff;
+    --aw-ic-surface-2: #f4f6f9;
+    --aw-ic-hairline: rgba(12, 18, 32, 0.08);
+    --aw-ic-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+    color-scheme: light;
     position: relative;
-    background: var(--aw-bg-secondary);
-    border: 2px solid var(--aw-border-color);
-    border-radius: var(--aw-radius-lg);
+    background: var(--aw-ic-surface);
+    border: none;
+    border-radius: 18px;
     overflow: hidden;
     cursor: pointer;
-    transition: all var(--aw-transition-normal);
+    font-family: var(--aw-ic-font);
+    box-shadow: 0 0 0 1px var(--aw-ic-hairline), 0 10px 26px -18px rgba(8, 14, 28, 0.3);
+    transition: box-shadow 0.45s var(--aw-ic-ease), transform 0.45s var(--aw-ic-ease);
 }
 
 .aw-map-display:hover {
-    border-color: var(--aw-primary-color);
-    box-shadow: var(--aw-shadow-md);
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 1.5px rgba(255, 127, 0, 0.45), 0 18px 38px -18px rgba(8, 14, 28, 0.35);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--aw-primary-color, #ff7f00) 45%, transparent), 0 18px 38px -18px rgba(8, 14, 28, 0.35);
 }
 
 /* Empty State */
 .aw-map-display.empty-state {
-    padding: var(--aw-spacing-xl);
+    padding: 28px 20px;
     text-align: center;
-    background: linear-gradient(135deg, #f7fafc 0%, #e2e8f0 100%);
+    background: linear-gradient(160deg, #fbfdff 0%, #f3f6fa 100%);
 }
 
 .aw-map-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--aw-spacing-md);
+    gap: 14px;
 }
 
 .aw-map-icon {
-    width: 60px;
-    height: 60px;
-    background: var(--aw-bg-primary);
-    border-radius: var(--aw-radius-full);
+    width: 56px;
+    height: 56px;
+    background: var(--aw-ic-surface);
+    border-radius: 999px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: var(--aw-shadow-sm);
+    color: var(--aw-primary-color);
+    box-shadow: inset 0 0 0 1px var(--aw-ic-hairline),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 10px 22px -12px rgba(8, 14, 28, 0.25);
 }
 
+.aw-map-icon svg {
+    display: block;
+}
+
+/* Legacy dashicon fallback (older cached markup) */
 .aw-map-icon i {
-    font-size: 28px;
+    font-size: 24px;
     color: var(--aw-primary-color);
 }
 
 .aw-map-text h4 {
-    margin: 0 0 var(--aw-spacing-xs);
-    color: var(--aw-text-primary);
-    font-size: 1.125rem;
-    font-weight: 600;
+    margin: 2px 0 4px;
+    color: var(--aw-ic-ink);
+    font-family: var(--aw-ic-font);
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
 }
 
 .aw-map-text p {
-    margin: 0;
-    color: var(--aw-text-secondary);
-    font-size: 0.875rem;
+    margin: 0 auto;
+    max-width: 340px;
+    color: var(--aw-ic-muted);
+    font-size: 13px;
+    line-height: 1.55;
 }
 
 .aw-map-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     background: var(--aw-primary-color);
-    color: white;
+    color: #ffffff;
     border: none;
-    padding: var(--aw-spacing-sm) var(--aw-spacing-lg);
-    border-radius: var(--aw-radius-md);
-    font-size: 0.875rem;
-    font-weight: 600;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-family: var(--aw-ic-font);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
     cursor: pointer;
-    transition: all var(--aw-transition-fast);
+    box-shadow: 0 10px 22px -10px rgba(8, 14, 28, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--aw-primary-color) 55%, rgba(8, 14, 28, 0.25)), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    transition: transform 0.45s var(--aw-ic-ease), box-shadow 0.45s var(--aw-ic-ease), background-color 0.25s var(--aw-ic-ease);
 }
 
 .aw-map-button:hover {
     background: var(--aw-primary-hover);
     transform: translateY(-1px);
-    box-shadow: var(--aw-shadow-md);
+    box-shadow: 0 14px 28px -10px rgba(8, 14, 28, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
+.aw-map-button:active {
+    transform: scale(0.97);
+}
+
+.aw-map-button svg {
+    display: block;
+    flex: 0 0 auto;
+}
+
+/* Primary CTA — island pill with nested trailing arrow disc */
 .aw-map-button.primary {
-    padding: var(--aw-spacing-md) var(--aw-spacing-xl);
-    font-size: 1rem;
+    margin-top: 2px;
+    padding: 6px 6px 6px 20px;
+    gap: 10px;
+    font-size: 13.5px;
+}
+
+.aw-map-button.primary::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.18);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='12' x2='19' y2='12'/%3E%3Cpolyline points='13 6 19 12 13 18'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 14px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    transition: transform 0.45s var(--aw-ic-ease);
+}
+
+.aw-map-display:hover .aw-map-button.primary::after {
+    transform: translateX(2px);
 }
 
 /* Mini Map with Coordinates */
 .aw-map-display.has-coordinates {
     padding: 0;
-    height: 200px;
+    height: 210px;
 }
 
 .aw-mini-map {
     position: relative;
     width: 100%;
     height: 100%;
+    background: var(--aw-ic-surface-2);
 }
 
 .aw-map-canvas {
@@ -1686,60 +1969,33 @@ body.modal-open {
     height: 100%;
 }
 
+/* Floating change-location action — bottom-right of the map card */
 .aw-map-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: linear-gradient(to bottom, 
-        rgba(255, 255, 255, 0) 0%, 
-        rgba(255, 255, 255, 0) 50%, 
-        rgba(255, 255, 255, 0.8) 100%);
+    top: auto;
+    left: auto;
+    right: 10px;
+    bottom: 10px;
+    z-index: 700; /* above Leaflet panes (tiles 200, markers 600) */
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    padding: var(--aw-spacing-md);
-    opacity: 0;
-    transition: opacity var(--aw-transition-fast);
-}
-
-.aw-mini-map:hover .aw-map-overlay {
+    padding: 0;
+    background: none;
     opacity: 1;
 }
 
-.aw-map-marker {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -100%);
-    z-index: 10;
-}
-
-.aw-map-marker img {
-    width: 30px;
-    height: 42px;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
-}
-
 .aw-map-overlay .aw-map-button {
-    margin-top: auto;
-    background: rgba(255, 255, 255, 0.95);
-    color: var(--aw-primary-color);
-    border: 2px solid var(--aw-primary-color);
-}
-
-.aw-map-overlay .aw-map-button:hover {
-    background: var(--aw-primary-color);
-    color: white;
+    flex: 0 0 auto;
+    padding: 8px 15px;
+    font-size: 12.5px;
 }
 
 /* Address Display */
 
 .aw-loading-text {
-    color: var(--aw-text-muted);
-    font-style: italic;
+    color: var(--aw-ic-faint, #98a1af);
+    font-style: normal;
 }
 
 .leaflet-marker-pane {
@@ -1750,67 +2006,50 @@ body.modal-open {
     display: block !important;
 }
 
+/* Mini-map SVG pin (L.divIcon) — kill Leaflet's default div-icon chrome */
+.aw-pin-div-icon {
+    background: none;
+    border: none;
+    filter: drop-shadow(0 6px 8px rgba(8, 14, 28, 0.3));
+}
+
+.aw-pin-div-icon svg {
+    display: block;
+}
+
+/* Touch devices — no lift physics */
+@media (hover: none) and (pointer: coarse) {
+    .aw-map-display:hover,
+    .aw-map-button:hover {
+        transform: none;
+    }
+}
+
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
     .aw-map-display.empty-state {
-        padding: var(--aw-spacing-lg);
+        padding: 22px 16px;
     }
-    
+
     .aw-map-icon {
         width: 50px;
         height: 50px;
     }
-    
-    .aw-map-icon i {
-        font-size: 24px;
-    }
-    
-    .aw-map-text h4 {
-        font-size: 1rem;
-    }
-    
-    .aw-map-button.primary {
-        padding: var(--aw-spacing-sm) var(--aw-spacing-lg);
-        font-size: 0.875rem;
-        width: 100%;
-        max-width: 250px;
-    }
-    
-    .aw-map-display.has-coordinates {
-        height: 150px;
-    }
-    
-    .aw-map-overlay {
-        opacity: 1;
-        background: linear-gradient(to bottom, 
-            rgba(255, 255, 255, 0) 0%, 
-            rgba(255, 255, 255, 0.95) 70%);
-    }
-}
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-    .aw-map-display {
-        background: var(--aw-bg-secondary);
-        border-color: var(--aw-border-color);
+    .aw-map-text h4 {
+        font-size: 14.5px;
     }
-    
-    .aw-map-display.empty-state {
-        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+
+    .aw-map-text p {
+        font-size: 12.5px;
     }
-    
-    .aw-map-icon {
-        background: var(--aw-bg-secondary);
+
+    .aw-map-display.has-coordinates {
+        height: 180px;
     }
-    
+
     .aw-map-overlay {
-        background: linear-gradient(to bottom, 
-            rgba(26, 32, 44, 0) 0%, 
-            rgba(26, 32, 44, 0) 50%, 
-            rgba(26, 32, 44, 0.8) 100%);
-    }
-    
-    .aw-map-overlay .aw-map-button {
-        background: rgba(45, 55, 72, 0.95);
+        right: 8px;
+        bottom: 8px;
     }
 }

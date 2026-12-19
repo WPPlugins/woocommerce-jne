@@ -40,6 +40,19 @@ jQuery(function ($) {
             }
         });
 
+        // The tab was rendered while the store was on PRO, but the store is on Free now
+        // (for example its PRO key expired and this very request switched it to Free).
+        var removeCekOngkirTab = function () {
+            var $title = $('#tab-title-cekongkir, li.cekongkir_tab');
+            var wasActive = $title.hasClass('active');
+            $title.remove();
+            $('#tab-cekongkir').remove();
+            $('#agenwebsite_shipping_check_ongkir_tab').remove();
+            if (wasActive) {
+                $('.wc-tabs li:first-child a, ul.tabs li:first-child a').first().trigger('click');
+            }
+        };
+
         $('#agenwebsite_billing_city').change(function () {
             $('.agenwebsite_shipping_check_ongkir_tab').addClass('agenwebsite_shipping_check_ongkir_tab_loader');
             $.ajax({
@@ -56,6 +69,13 @@ jQuery(function ($) {
                     $('#agenwebsite_shipping_check_ongkir_tab_result').html(response.html).show();
 
                     $('.agenwebsite_shipping_check_ongkir_tab').removeClass('agenwebsite_shipping_check_ongkir_tab_loader');
+                },
+                error: function (xhr) {
+                    $('.agenwebsite_shipping_check_ongkir_tab').removeClass('agenwebsite_shipping_check_ongkir_tab_loader');
+                    var body = xhr && xhr.responseJSON;
+                    if (body && body.data && body.data.locked) {
+                        removeCekOngkirTab();
+                    }
                 }
             })
         });

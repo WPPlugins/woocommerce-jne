@@ -12,6 +12,13 @@ if (!defined('ABSPATH')) {
 }
 
 $disabled_section = aw_shipping_is_tab_restricted('cod_fee');
+$everpro_active = function_exists('aw_shipping_is_everpro_integration_active')
+    ? aw_shipping_is_everpro_integration_active()
+    : function_exists('aw_everpro_integration_options');
+$everpro_installed = function_exists('aw_shipping_is_everpro_integration_installed')
+    ? aw_shipping_is_everpro_integration_installed()
+    : false;
+$cod_locked_by_everpro = !$disabled_section && !$everpro_active;
 
 $settings = get_option('aw_shipping_settings', array());
 $cod_fee = isset($settings['cod_fee']) ? $settings['cod_fee'] : array();
@@ -24,11 +31,31 @@ $label = isset($cod_fee['label']) ? $cod_fee['label'] : 'Biaya COD';
 $rounding = isset($cod_fee['rounding']) ? intval($cod_fee['rounding']) : 500;
 $courier_fees = isset($cod_fee['courier_fees']) ? $cod_fee['courier_fees'] : array();
 
-// Load couriers from data helper
+// Load couriers & services from data helper
 $couriers = aw_shipping_data('couriers');
 if (!is_array($couriers)) {
     $couriers = array();
 }
+$courier_titles = array();
+foreach ($couriers as $c) {
+    if (!empty($c['id'])) {
+        $courier_titles[$c['id']] = $c['title'] ?? strtoupper($c['id']);
+    }
+}
+
+$all_services = aw_shipping_data('services');
+if (!is_array($all_services)) {
+    $all_services = array();
+}
+$selected_couriers = isset($settings['courier']) && is_array($settings['courier']) ? $settings['courier'] : array();
+$saved_services = isset($settings['services']) && is_array($settings['services']) ? $settings['services'] : array();
+$saved_services_by_id = array();
+foreach ($saved_services as $srv_row) {
+    if (is_array($srv_row) && !empty($srv_row['courier_id'])) {
+        $saved_services_by_id[$srv_row['courier_id']] = $srv_row;
+    }
+}
+$saved_cod_choices = class_exists('AWShipping_COD_Services') ? AWShipping_COD_Services::saved_choices($settings) : array();
 ?>
 
 <?php
@@ -36,7 +63,7 @@ $wc_cod_settings = get_option('woocommerce_cod_settings', []);
 $wc_cod_enabled = ($wc_cod_settings['enabled'] ?? 'no') === 'yes';
 ?>
 
-<?php if (!$disabled_section && $enabled === 'yes' && !$wc_cod_enabled) : ?>
+<?php if (!$disabled_section && $everpro_active && $enabled === 'yes' && !$wc_cod_enabled) : ?>
     <div class="notice notice-info" style="margin: 10px 0;">
         <p><strong>Info:</strong> Menyimpan pengaturan ini akan otomatis mengaktifkan metode pembayaran "Cash on Delivery" di WooCommerce. COD hanya akan ditampilkan saat pelanggan memilih kurir domestik atau internasional dari AgenWebsite Shipping.</p>
     </div>
@@ -49,15 +76,16 @@ $wc_cod_enabled = ($wc_cod_settings['enabled'] ?? 'no') === 'yes';
                 <span class="dashicons dashicons-star-filled"></span>
             </div>
             <div class="aw-upgrade-text">
-                <h3>🚀 Fitur Biaya COD - Eksklusif PRO</h3>
+                <h3>🚀 Fitur Pengaturan COD - Eksklusif PRO</h3>
                 <?php if (aw_shipping_is_lite_license()) : ?>
-                <p>Anda menggunakan <strong>Paket Lite</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses fitur Biaya COD dan tambahkan biaya tambahan COD per kurir!</p>
+                <p>Anda menggunakan <strong>Paket Lite</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses Pengaturan COD: atur layanan yang boleh COD dan biaya tambahan COD per kurir!</p>
                 <?php else : ?>
-                <p>Anda menggunakan <strong>Versi Gratis</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses fitur Biaya COD dan tambahkan biaya tambahan COD per kurir!</p>
+                <p>Anda menggunakan <strong>Versi Gratis</strong>. Upgrade ke <strong>PRO</strong> untuk mengakses Pengaturan COD: atur layanan yang boleh COD dan biaya tambahan COD per kurir!</p>
                 <?php endif; ?>
                 <div class="aw-premium-features">
+                    <span class="feature-item">✅ Layanan yang Boleh COD</span>
                     <span class="feature-item">💰 Biaya COD Per Kurir</span>
-                    <span class="feature-item">📊 Biaya Tetap & Persentase</span>
+                    <span class="feature-item">📊 Biaya Tetap &amp; Persentase</span>
                     <span class="feature-item">🔄 Pembulatan Otomatis</span>
                 </div>
             </div>
@@ -66,13 +94,49 @@ $wc_cod_enabled = ($wc_cod_settings['enabled'] ?? 'no') === 'yes';
                     <span class="dashicons dashicons-arrow-up-alt"></span>
                     UPGRADE KE PRO
                 </a>
-                <p class="aw-upgrade-note">Free trial 14 hari</p>
+                <?php if (function_exists('aw_shipping_pro_trial_cta')) { aw_shipping_pro_trial_cta('cod-fee'); } ?>
             </div>
         </div>
     </div>
 <?php endif; ?>
 
-<div class="<?php echo $disabled_section ? 'overlay-disabled-section' : ''; ?>">
+<?php if (!$everpro_active) : ?>
+    <div class="aw-upgrade-banner aw-cod-everpro-banner" role="alert">
+        <div class="aw-upgrade-content">
+            <div class="aw-upgrade-icon">
+                <span class="dashicons dashicons-admin-plugins"></span>
+            </div>
+            <div class="aw-upgrade-text">
+                <h3>
+                    Wajib AgenWebsite Everpro Integration
+                    <span class="aw-cod-everpro-status"><?php echo $everpro_installed ? 'Terpasang, Belum Aktif' : 'Belum Terpasang'; ?></span>
+                </h3>
+                <p>
+                    <?php if ($everpro_installed) : ?>
+                        Pengaturan COD hanya aktif jika plugin <strong>AgenWebsite Everpro Integration</strong> diaktifkan.
+                    <?php else : ?>
+                        Pengaturan COD memerlukan plugin <strong>AgenWebsite Everpro Integration</strong> terpasang dan aktif di toko Anda.
+                    <?php endif; ?>
+                </p>
+            </div>
+            <div class="aw-upgrade-action">
+                <?php if ($everpro_installed) : ?>
+                    <a href="<?php echo esc_url(admin_url('plugins.php?s=AgenWebsite+Everpro+Integration')); ?>" class="aw-upgrade-btn">
+                        <span class="dashicons dashicons-admin-plugins"></span>
+                        AKTIFKAN PLUGIN
+                    </a>
+                <?php else : ?>
+                    <a href="https://www.agenwebsite.com/products/agenwebsite-everpro-integration/?utm_source=wp-admin&amp;utm_medium=plugin&amp;utm_campaign=aw-shipping&amp;utm_content=cod-everpro-required" target="_blank" rel="noopener noreferrer" class="aw-upgrade-btn">
+                        <span class="dashicons dashicons-external"></span>
+                        DAPATKAN EVERPRO INTEGRATION
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+<div class="<?php echo $disabled_section ? 'overlay-disabled-section' : ($cod_locked_by_everpro ? 'overlay-disabled-section overlay-disabled-everpro' : ''); ?>">
 <form action="" method="POST">
     <table class="form-table">
         <tbody>
@@ -82,9 +146,9 @@ $wc_cod_enabled = ($wc_cod_settings['enabled'] ?? 'no') === 'yes';
                     <div class="section-title-wrapper">
                         <h3 for="agenwebsite_shipping[cod_fee_title]">
                             <span class="dashicons dashicons-money-alt"></span>
-                            Pengaturan Biaya COD
+                            Pengaturan COD
                         </h3>
-                        <p class="section-description">Tambahkan biaya tambahan ketika pelanggan memilih pembayaran Cash on Delivery (COD)</p>
+                        <p class="section-description">Atur layanan kurir yang boleh COD dan biaya tambahan ketika pelanggan memilih pembayaran Cash on Delivery (COD)</p>
                     </div>
                 </th>
             </tr>
@@ -251,13 +315,109 @@ $wc_cod_enabled = ($wc_cod_settings['enabled'] ?? 'no') === 'yes';
                 </td>
             </tr>
 
+            <!-- Allowed COD Services Section Title -->
+            <tr class="wrap-cod_allowed_services_title">
+                <th class="for-title settings-section-title" scope="row" colspan="3">
+                    <div class="section-title-wrapper">
+                        <h3>
+                            <span class="dashicons dashicons-yes-alt"></span>
+                            Layanan yang Boleh COD
+                        </h3>
+                        <p class="section-description">Pilih layanan kurir yang ditampilkan di checkout saat pembeli memilih metode pembayaran COD.</p>
+                    </div>
+                </th>
+            </tr>
+
+            <!-- Allowed COD Services Table -->
+            <tr class="wrap-cod_allowed_services">
+                <td colspan="3" style="padding: 0 10px;">
+                    <table class="wp-list-table widefat fixed striped" style="margin-top: 10px;">
+                        <thead>
+                            <tr>
+                                <th style="width: 24%;">Kurir</th>
+                                <th style="width: 36%;">Layanan Pengiriman</th>
+                                <th style="width: 16%; text-align: center;">Boleh COD <?php echo aw_shipping_help_tip('Saat pembeli memilih pembayaran COD, hanya layanan yang dicentang di sini yang ditampilkan di checkout.'); ?></th>
+                                <th style="width: 24%;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $rendered_cod_services = 0;
+                            if (!empty($selected_couriers)) :
+                                foreach ($all_services as $service) :
+                                    if (!in_array($service['courier'], $selected_couriers, true)) {
+                                        continue;
+                                    }
+                                    $rendered_cod_services++;
+                                    $service_id = $service['courier_id'];
+                                    $service_id_key = strtolower(trim((string) $service_id));
+                                    $opt_srv = $saved_services_by_id[$service_id] ?? array();
+                                    $service_name = isset($opt_srv['name']) && $opt_srv['name'] !== '' ? $opt_srv['name'] : $service['name'];
+                                    $service_enabled = isset($opt_srv['enable']) ? ((string) $opt_srv['enable'] === '1') : !empty($service['enable']);
+                                    $courier_label = $courier_titles[$service['courier']] ?? strtoupper($service['courier']);
+                                    $service_cod = array_key_exists($service_id_key, $saved_cod_choices)
+                                        ? (bool) $saved_cod_choices[$service_id_key]
+                                        : (class_exists('AWShipping_COD_Services') ? AWShipping_COD_Services::default_allowed($service_id, $service['courier']) : true);
+                                    ?>
+                                    <tr>
+                                        <td>
+                                            <strong><?php echo esc_html($courier_label); ?></strong>
+                                        </td>
+                                        <td>
+                                            <?php echo esc_html($service_name); ?>
+                                            <code style="margin-left: 5px; font-size: 11px;"><?php echo esc_html($service_id); ?></code>
+                                            <?php if (!$service_enabled) : ?>
+                                                <span style="margin-left: 6px; font-size: 11px; color: #787c82; background: #f0f0f1; padding: 1px 6px; border-radius: 3px;">Nonaktif</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <input type="hidden" name="agenwebsite_shipping[cod_fee][allowed_services][<?php echo esc_attr($service_id); ?>]" value="0">
+                                            <input type="checkbox"
+                                                   class="cod-service-checkbox"
+                                                   name="agenwebsite_shipping[cod_fee][allowed_services][<?php echo esc_attr($service_id); ?>]"
+                                                   id="cod_service_<?php echo esc_attr($service_id); ?>"
+                                                   value="1"
+                                                   <?php checked($service_cod, true); ?>
+                                                   title="Boleh COD">
+                                        </td>
+                                        <td>
+                                            <?php if ($service_cod) : ?>
+                                                <span class="dashicons dashicons-yes-alt" style="color: #46b450;"></span>
+                                                <span style="color: #46b450;">Boleh COD</span>
+                                            <?php else : ?>
+                                                <span class="dashicons dashicons-minus" style="color: #999;"></span>
+                                                <span style="color: #999;">Tidak COD</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach;
+                            endif;
+
+                            if ($rendered_cod_services === 0) : ?>
+                                <tr>
+                                    <td colspan="4" style="padding: 16px; text-align: center;">
+                                        Belum ada kurir yang dipilih. Silakan pilih kurir terlebih dahulu di
+                                        <a href="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping&tab=general')); ?>">Pengaturan Umum</a>.
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                    <p class="field-description" style="margin-top: 10px;">
+                        <strong>Layanan yang boleh COD:</strong> saat pembeli memilih pembayaran COD, checkout hanya menampilkan layanan yang dicentang di atas. Untuk metode pembayaran lain semua layanan aktif tetap tampil.<br>
+                        Centang awal hanya mengaktifkan layanan yang terkonfirmasi bisa COD di Everpro (JNE REG/JTR, J&amp;T EZ, J&amp;T Cargo Fast Track, AnterAja Regular, Lion REGPACK, SiCepat Regular, SPX Standard/Hemat, ID Express, SAP). TIKI, Pos Indonesia, Paxel, Sentral Cargo, kurir instan, dan layanan ekspres lain otomatis tidak dicentang.
+                    </p>
+                </td>
+            </tr>
+
         </tbody>
     </table>
 
     <input type="hidden" name="page" value="agenwebsite_shipping">
     <input type="hidden" name="action" value="save">
+    <?php wp_nonce_field(AWShipping_Settings::SETTINGS_NONCE_ACTION, AWShipping_Settings::SETTINGS_NONCE_FIELD); ?>
     <input type="hidden" name="tab" value="cod_fee">
-    <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary aw-btn aw-btn-primary" style="margin: 10px;" value="Save Changes">
+    <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary aw-btn aw-btn-primary" style="margin: 10px;" value="Save Changes" <?php echo ($disabled_section || !$everpro_active) ? 'disabled="disabled"' : ''; ?>>
 </form>
 </div>
 
@@ -285,6 +445,17 @@ jQuery(document).ready(function($) {
             $statusCell.html('<span class="dashicons dashicons-yes-alt" style="color: #46b450;"></span> <span style="color: #46b450;">Aktif</span>');
         } else {
             $statusCell.html('<span class="dashicons dashicons-minus" style="color: #999;"></span> <span style="color: #999;">Tidak ada biaya</span>');
+        }
+    });
+
+    // Update status indicator when Boleh COD checkbox changes
+    $('.cod-service-checkbox').on('change', function() {
+        var $row = $(this).closest('tr');
+        var $statusCell = $row.find('td:last');
+        if ($(this).is(':checked')) {
+            $statusCell.html('<span class="dashicons dashicons-yes-alt" style="color: #46b450;"></span> <span style="color: #46b450;">Boleh COD</span>');
+        } else {
+            $statusCell.html('<span class="dashicons dashicons-minus" style="color: #999;"></span> <span style="color: #999;">Tidak COD</span>');
         }
     });
 });

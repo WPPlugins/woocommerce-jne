@@ -13,10 +13,25 @@ if (!defined('ABSPATH')) {
 
 // Check if everpro-integration plugin is active
 if (function_exists('aw_everpro_integration_options')): ?>
-    <div class="notice notice-info" style="margin: 20px 0;">
-        <p><strong>AgenWebsite Everpro Integration Aktif</strong></p>
-        <p>Fitur Generate Resi dikelola melalui plugin AgenWebsite Everpro Integration. Anda dapat membuat AWB melalui halaman Order dengan menu Everpro.</p>
+<div class="aw-fulfillment-container">
+    <div class="aw-fulfillment-header">
+        <div class="aw-fulfillment-title">
+            <h2><span class="dashicons dashicons-store"></span> Generate Resi</h2>
+            <p>Kelola wallet dan pengiriman Anda dari satu tempat</p>
+        </div>
     </div>
+
+    <div class="aw-everpro-notice-banner">
+        <span class="dashicons dashicons-info"></span>
+        <div class="aw-everpro-notice-content">
+            <strong>AgenWebsite Everpro Integration Aktif</strong>
+            <p>Fitur Generate Resi dikelola melalui plugin AgenWebsite Everpro Integration.</p>
+        </div>
+        <a href="<?php echo admin_url('admin.php?page=agenwebsite_everpro_integration'); ?>" class="button button-primary">
+            Kelola Everpro Integration
+        </a>
+    </div>
+</div>
 <?php return; endif;
 
 // Get license info
@@ -108,6 +123,27 @@ $shipper_configured = !empty($shipper_settings['name'])
     <?php endif; ?>
 
 
+    <!-- Power Merchant Monthly Resi Progress (balance response power_merchant_progress); filled by JS -->
+    <div class="aw-pm-progress-card" id="aw-pm-progress" style="display: none;">
+        <div class="aw-pm-progress-top">
+            <div class="aw-pm-progress-heading">
+                <span class="aw-pm-progress-icon" aria-hidden="true">
+                    <span class="dashicons dashicons-awards"></span>
+                </span>
+                <span class="aw-pm-progress-title">Misi Pengirim Besar</span>
+                <span class="aw-pm-progress-month" id="aw-pm-month"></span>
+            </div>
+            <div class="aw-pm-progress-meta">
+                <span class="aw-pm-progress-counter" id="aw-pm-counter">0 / 50 resi</span>
+                <span class="aw-pm-progress-reward" id="aw-pm-reward">Rp1.000/resi</span>
+            </div>
+        </div>
+        <div class="aw-pm-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="aw-pm-bar-track">
+            <div class="aw-pm-bar-fill" id="aw-pm-bar-fill" style="width: 0%;"></div>
+        </div>
+        <p class="aw-pm-progress-text" id="aw-pm-text"></p>
+    </div>
+
     <div class="aw-fulfillment-grid">
         <!-- Wallet Card -->
         <div class="aw-fulfillment-card aw-wallet-card">
@@ -121,6 +157,11 @@ $shipper_configured = !empty($shipper_settings['name'])
                 <div class="aw-balance-display">
                     <span class="aw-balance-label">Saldo Tersedia</span>
                     <span class="aw-balance-amount" id="aw-wallet-balance"><span class="spinner is-active" style="float: none; margin: 0;"></span></span>
+                </div>
+                <!-- First top-up bonus (balance response first_topup_bonus.eligible); filled by JS -->
+                <div class="aw-first-topup-bonus" id="aw-first-topup-bonus" style="display: none;">
+                    <span class="dashicons dashicons-awards" aria-hidden="true"></span>
+                    <span class="aw-first-topup-bonus-text"></span>
                 </div>
                 <div class="aw-wallet-actions">
                     <button type="button" class="button button-primary aw-topup-btn" id="aw-open-topup">
@@ -221,9 +262,17 @@ $shipper_configured = !empty($shipper_settings['name'])
                     <label for="aw-topup-amount">Nominal Top Up</label>
                     <div class="aw-input-with-prefix">
                         <span class="aw-input-prefix">Rp</span>
-                        <input type="number" id="aw-topup-amount" name="amount" min="10000" max="100000000" step="1000" value="100000">
+                        <input type="text" inputmode="numeric" id="aw-topup-amount" name="amount" data-min="10000" data-max="1000000" value="100.000" autocomplete="off">
                     </div>
-                    <p class="aw-form-hint">Minimal Rp 10.000, maksimal Rp 100.000.000</p>
+                    <p class="aw-form-hint">Minimal Rp 10.000, maksimal Rp 1.000.000</p>
+                    <!-- First top-up bonus, highlighted; status follows the typed amount (JS) -->
+                    <div class="aw-topup-bonus-box" id="aw-topup-bonus-hint" style="display: none;" aria-live="polite">
+                        <span class="dashicons dashicons-awards" aria-hidden="true"></span>
+                        <div class="aw-topup-bonus-content">
+                            <strong class="aw-topup-bonus-title"></strong>
+                            <span class="aw-topup-bonus-status"></span>
+                        </div>
+                    </div>
                 </div>
                 <div class="aw-quick-amounts">
                     <button type="button" class="aw-quick-amount" data-amount="50000">Rp 50.000</button>
@@ -247,6 +296,237 @@ $shipper_configured = !empty($shipper_settings['name'])
         </div>
     </div>
 </div>
+
+<!-- Top Up Payment Pending Modal (QRIS) - mirrors the shipment "Menunggu Pembayaran" modal -->
+<div id="aw-topup-payment-modal" class="aw-modal" style="display: none;">
+    <div class="aw-modal-overlay"></div>
+    <div class="aw-modal-container aw-modal-medium">
+        <div class="aw-modal-header aw-modal-header-payment">
+            <h3><span class="dashicons dashicons-clock"></span> Menunggu Pembayaran</h3>
+            <button type="button" class="aw-modal-close" id="aw-tp-close">
+                <span class="dashicons dashicons-no-alt"></span>
+            </button>
+        </div>
+        <div class="aw-modal-body">
+            <div class="aw-tp-icon">
+                <img src="<?php echo esc_url(aw_shipping_plugin_url() . '/assets/images/qris-logo.png'); ?>" alt="QRIS" />
+            </div>
+
+            <p class="aw-tp-message">
+                Top up sedang menunggu pembayaran. Silakan scan QRIS di bawah untuk menyelesaikan pembayaran.
+            </p>
+
+            <!-- QRIS QR Code -->
+            <div class="aw-tp-qr" id="aw-tp-qr-wrap" style="display: none;">
+                <div class="aw-tp-qr-box">
+                    <canvas id="aw-tp-qr-canvas"></canvas>
+                </div>
+                <p class="aw-tp-qr-caption">
+                    <span class="dashicons dashicons-smartphone"></span>
+                    Scan QRIS untuk membayar dengan aplikasi e-wallet atau m-banking
+                </p>
+            </div>
+
+            <!-- Cost Breakdown -->
+            <div class="aw-tp-breakdown">
+                <div class="aw-tp-breakdown-row">
+                    <span class="aw-tp-breakdown-label">Nominal Top Up</span>
+                    <span class="aw-tp-breakdown-value" id="aw-tp-amount">Rp 0</span>
+                </div>
+                <div class="aw-tp-breakdown-row">
+                    <span class="aw-tp-breakdown-label">Biaya Admin</span>
+                    <span class="aw-tp-breakdown-value" id="aw-tp-admin-fee">Rp 0</span>
+                </div>
+                <div class="aw-tp-breakdown-row aw-tp-total-row">
+                    <span class="aw-tp-breakdown-label">Total Pembayaran</span>
+                    <span class="aw-tp-breakdown-value" id="aw-tp-total">Rp 0</span>
+                </div>
+            </div>
+
+            <!-- Expiry Notice -->
+            <div class="aw-tp-expiry">
+                <span class="dashicons dashicons-warning"></span>
+                <span class="aw-tp-expiry-text">
+                    Pembayaran harus diselesaikan sebelum: <strong id="aw-tp-expires">-</strong>
+                </span>
+            </div>
+
+            <!-- Status Display (polling results) -->
+            <div id="aw-tp-status-display" class="aw-tp-status" style="display: none;">
+                <div class="aw-tp-status-checking" id="aw-tp-status-checking" style="display: none;">
+                    <span class="spinner is-active"></span>
+                    <span>Memeriksa status pembayaran...</span>
+                </div>
+                <div class="aw-tp-status-success" id="aw-tp-status-success" style="display: none;">
+                    <span class="dashicons dashicons-yes-alt"></span>
+                    <span>Pembayaran berhasil! Saldo telah ditambahkan.</span>
+                </div>
+                <div class="aw-tp-status-pending" id="aw-tp-status-pending" style="display: none;">
+                    <span class="dashicons dashicons-info"></span>
+                    <span>Pembayaran belum diterima. Silakan selesaikan pembayaran.</span>
+                </div>
+            </div>
+
+            <input type="hidden" id="aw-tp-transaction-id" value="">
+            <input type="hidden" id="aw-tp-payment-url" value="">
+        </div>
+        <div class="aw-modal-footer">
+            <button type="button" class="aw-btn aw-button aw-btn-secondary" id="aw-tp-close-btn">Tutup</button>
+            <button type="button" class="aw-btn aw-button aw-btn-secondary" id="aw-tp-check-status">
+                <span class="dashicons dashicons-update"></span> Cek Status
+            </button>
+            <button type="button" class="aw-button aw-button-primary aw-btn aw-btn-primary" id="aw-tp-open-payment" style="display: none;">
+                <span class="dashicons dashicons-external"></span> Buka Halaman Pembayaran
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Top Up Payment Pending Modal - blue theme matching shipment "Menunggu Pembayaran" */
+/* NOTE: base .aw-modal-header rules in fulfillment-settings.css use !important,
+   so these overrides must use !important to win (blue header + white text). */
+#aw-topup-payment-modal .aw-modal-header-payment {
+    background: linear-gradient(135deg, #2271b1, #135e96) !important;
+    border-bottom: 1px solid #135e96 !important;
+    color: #fff !important;
+}
+#aw-topup-payment-modal .aw-modal-header-payment h3,
+#aw-topup-payment-modal .aw-modal-header-payment h3 .dashicons {
+    color: #fff !important;
+}
+#aw-topup-payment-modal .aw-modal-header-payment .aw-modal-close {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+}
+#aw-topup-payment-modal .aw-modal-header-payment .aw-modal-close:hover {
+    background: rgba(255, 255, 255, 0.3) !important;
+    border-color: rgba(255, 255, 255, 0.7) !important;
+    color: #fff !important;
+}
+.aw-tp-icon {
+    text-align: center;
+    margin-bottom: 15px;
+}
+.aw-tp-icon img {
+    height: 48px;
+    width: auto;
+    max-width: 160px;
+}
+.aw-tp-message {
+    text-align: center;
+    color: #666;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+/* QR */
+.aw-tp-qr {
+    text-align: center;
+    margin-bottom: 20px;
+}
+.aw-tp-qr-box {
+    display: inline-block;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.aw-tp-qr-box canvas {
+    display: block;
+    width: 220px;
+    height: 220px;
+}
+.aw-tp-qr-caption {
+    margin: 12px auto 0;
+    font-size: 13px;
+    color: #555;
+    line-height: 1.4;
+}
+.aw-tp-qr-caption .dashicons {
+    color: #2271b1;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    vertical-align: text-bottom;
+    margin-right: 2px;
+}
+/* Breakdown */
+.aw-tp-breakdown {
+    background: #f9f9f9;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+.aw-tp-breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+.aw-tp-breakdown-row:last-child {
+    border-bottom: none;
+}
+.aw-tp-breakdown-label {
+    color: #666;
+}
+.aw-tp-breakdown-value {
+    font-weight: 600;
+}
+.aw-tp-total-row {
+    font-size: 16px;
+    padding-top: 12px;
+    border-top: 2px solid #ddd;
+    border-bottom: none;
+}
+.aw-tp-total-row .aw-tp-breakdown-value {
+    color: #2271b1;
+}
+/* Expiry */
+.aw-tp-expiry {
+    background: #fff8e5;
+    border: 1px solid #f0c36d;
+    border-radius: 6px;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.aw-tp-expiry .dashicons {
+    color: #dba617;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+.aw-tp-expiry-text {
+    font-size: 13px;
+    color: #856404;
+}
+/* Status */
+.aw-tp-status-checking,
+.aw-tp-status-success,
+.aw-tp-status-pending {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    border-radius: 6px;
+    padding: 12px 15px;
+}
+.aw-tp-status-checking { background: #f0f7fc; border: 1px solid #c3d5e4; color: #2271b1; }
+.aw-tp-status-checking .spinner { float: none; margin: 0; }
+.aw-tp-status-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+.aw-tp-status-success .dashicons { color: #28a745; }
+.aw-tp-status-pending { background: #fff8e5; border: 1px solid #f0c36d; color: #856404; }
+.aw-tp-status-pending .dashicons { color: #dba617; }
+#aw-topup-payment-modal .aw-modal-footer {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+</style>
 
 <!-- Transaction History Modal -->
 <div id="aw-history-modal" class="aw-modal" style="display: none;">
@@ -322,15 +602,96 @@ jQuery(document).ready(function($) {
             success: function(response) {
                 if (response.success) {
                     $('#aw-wallet-balance').text(response.data.formatted_balance);
+                    renderFirstTopupBonus(response.data.first_topup_bonus);
+                    renderPowerMerchantProgress(response.data.power_merchant_progress);
                 } else {
                     $('#aw-wallet-balance').text('Rp 0');
+                    renderFirstTopupBonus(null);
+                    renderPowerMerchantProgress(null);
                 }
             },
             error: function() {
                 $('#aw-wallet-balance').text('Rp 0');
+                renderFirstTopupBonus(null);
+                renderPowerMerchantProgress(null);
             }
         });
     }
+
+    // First top-up bonus banner (AWShipping_Wallet::parse_first_topup_bonus). The server
+    // sends null unless api-core says eligible: true; text is set with .text(), never HTML.
+    var awFirstTopupBonus = null;
+
+    function renderFirstTopupBonus(bonus) {
+        var $banner = $('#aw-first-topup-bonus');
+        if (bonus && bonus.eligible === true && bonus.text) {
+            awFirstTopupBonus = bonus;
+            $banner.find('.aw-first-topup-bonus-text').text(bonus.text);
+            $banner.show();
+        } else {
+            awFirstTopupBonus = null;
+            $banner.hide();
+        }
+        awRefreshTopupBonus();
+    }
+
+    // Power-merchant monthly resi progress bar (AWShipping_Wallet::parse_power_merchant_progress).
+    // Hidden unless api-core enables Q1_POWER_MERCHANT_ENABLED; all copy is set via .text().
+    function renderPowerMerchantProgress(pm) {
+        var $card = $('#aw-pm-progress');
+        if (!pm || pm.enabled !== true || !pm.status_text) {
+            $card.hide().removeClass('is-qualified');
+            return;
+        }
+        var pct = Math.max(0, Math.min(100, parseInt(pm.percent, 10) || 0));
+        $card.toggleClass('is-qualified', pm.qualified === true);
+        $('#aw-pm-month').text(pm.month_label || '').toggle(Boolean(pm.month_label));
+        $('#aw-pm-counter').text((pm.qualified ? '\u2713 ' : '') + (pm.counter_text || ''));
+        $('#aw-pm-reward').text(pm.reward_text || '');
+        $('#aw-pm-bar-track').attr('aria-valuenow', pct);
+        $('#aw-pm-bar-fill').css('width', pct + '%');
+        $('#aw-pm-text').text(pm.status_text);
+        $card.show();
+    }
+
+    // Top-up modal: highlighted bonus box. Amber with what is still missing below the
+    // minimum, green with a check once the typed amount earns the bonus. Quick-amount
+    // buttons that earn it get a "+Bonus" tag.
+    function awRefreshTopupBonus() {
+        var $box = $('#aw-topup-bonus-hint');
+        var $quick = $('.aw-quick-amount');
+        var bonus = awFirstTopupBonus;
+        if (!bonus) {
+            $box.hide().removeClass('is-qualified');
+            $quick.removeClass('has-bonus');
+            return;
+        }
+        var rp = function (n) {
+            return 'Rp' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        };
+        var amount = parseInt(String($('#aw-topup-amount').val()).replace(/[^0-9]/g, ''), 10) || 0;
+        var min = Math.max(parseInt(bonus.min_amount, 10) || 0, 1);
+        var gift = parseInt(bonus.bonus_amount, 10) || 0;
+
+        $box.find('.aw-topup-bonus-title').text(bonus.text);
+        if (amount >= min) {
+            $box.addClass('is-qualified');
+            $box.find('.aw-topup-bonus-status').text('\u2713 Nominal ini dapat bonus ' + rp(gift) + '. Total saldo masuk ' + rp(amount + gift) + '.');
+        } else {
+            $box.removeClass('is-qualified');
+            $box.find('.aw-topup-bonus-status').text('Tambah ' + rp(min - amount) + ' lagi untuk dapat bonus ' + rp(gift) + '.');
+        }
+        $quick.each(function () {
+            $(this).toggleClass('has-bonus', (parseInt($(this).data('amount'), 10) || 0) >= min);
+        });
+        $box.show();
+    }
+
+    // Delegated, so they run after the amount formatter and the quick-amount setter.
+    $(document).on('input', '#aw-topup-amount', awRefreshTopupBonus);
+    $(document).on('click', '.aw-quick-amount, #aw-open-topup', function () {
+        setTimeout(awRefreshTopupBonus, 0);
+    });
 
     // Format number with thousand separators
     function formatNumber(num) {
@@ -356,6 +717,8 @@ jQuery(document).ready(function($) {
             success: function(response) {
                 if (response.success) {
                     $('#aw-wallet-balance').text(response.data.formatted_balance);
+                    renderFirstTopupBonus(response.data.first_topup_bonus);
+                    renderPowerMerchantProgress(response.data.power_merchant_progress);
                 }
             },
             complete: function() {
@@ -374,19 +737,48 @@ jQuery(document).ready(function($) {
         $('#aw-topup-modal').hide();
     });
 
+    // --- Nominal Top Up: thousand separator (.) + max cap ---
+    var AW_TOPUP_MIN = parseInt($('#aw-topup-amount').data('min')) || 10000;
+    var AW_TOPUP_MAX = parseInt($('#aw-topup-amount').data('max')) || 1000000;
+
+    function awParseAmount(value) {
+        return parseInt(String(value).replace(/[^0-9]/g, ''), 10) || 0;
+    }
+
+    function awFormatThousand(num) {
+        if (!num) { return ''; }
+        return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function awSetTopupAmount(num) {
+        if (num > AW_TOPUP_MAX) { num = AW_TOPUP_MAX; }
+        $('#aw-topup-amount').val(awFormatThousand(num));
+    }
+
+    // Live-format the input with dots and cap at the maximum as the user types
+    $('#aw-topup-amount').on('input', function() {
+        var num = awParseAmount($(this).val());
+        if (num > AW_TOPUP_MAX) { num = AW_TOPUP_MAX; }
+        $(this).val(awFormatThousand(num));
+    });
+
     // Quick amount buttons
     $('.aw-quick-amount').on('click', function() {
-        var amount = $(this).data('amount');
-        $('#aw-topup-amount').val(amount);
+        awSetTopupAmount(parseInt($(this).data('amount'), 10));
     });
 
     // Submit top up
     $('#aw-topup-submit').on('click', function() {
         var $btn = $(this);
-        var amount = parseInt($('#aw-topup-amount').val());
+        var amount = awParseAmount($('#aw-topup-amount').val());
 
-        if (amount < 10000) {
+        if (amount < AW_TOPUP_MIN) {
             alert('Minimal top up adalah Rp 10.000');
+            return;
+        }
+
+        if (amount > AW_TOPUP_MAX) {
+            alert('Maksimal top up adalah Rp 1.000.000');
             return;
         }
 
@@ -401,12 +793,12 @@ jQuery(document).ready(function($) {
                 amount: amount
             },
             success: function(response) {
-                if (response.success && response.data.payment_url) {
-                    // Redirect to payment page
-                    window.location.href = response.data.payment_url;
+                if (response.success && (response.data.qr_string || response.data.payment_url)) {
+                    // Close the amount modal and show the QRIS payment modal directly
+                    $('#aw-topup-modal').hide();
+                    openTopupPaymentModal(response.data);
                 } else {
                     alert(response.data.message || 'Gagal membuat topup');
-                    $btn.prop('disabled', false).html('Lanjut ke Pembayaran');
                 }
             },
             error: function() {
@@ -416,6 +808,170 @@ jQuery(document).ready(function($) {
                 $btn.prop('disabled', false).html('Lanjut ke Pembayaran');
             }
         });
+    });
+
+    // ===== Top Up QRIS payment modal (mirrors shipment "Menunggu Pembayaran") =====
+    var awTopupPollInterval = null;
+    var awTopupPaid = false;
+
+    function awRupiah(num) {
+        return 'Rp ' + awFormatThousand(parseInt(num, 10) || 0);
+    }
+
+    function renderTopupQr(qrString) {
+        var $wrap = $('#aw-tp-qr-wrap');
+        var $openBtn = $('#aw-tp-open-payment');
+        var canvas = document.getElementById('aw-tp-qr-canvas');
+
+        if (qrString && typeof QRious !== 'undefined' && canvas) {
+            try {
+                new QRious({
+                    element: canvas,
+                    value: String(qrString),
+                    size: 220,
+                    level: 'M',
+                    background: '#ffffff',
+                    foreground: '#000000'
+                });
+                $wrap.show();
+                $openBtn.hide();
+                return;
+            } catch (e) {
+                if (window.console && console.error) {
+                    console.error('AgenWebsite: topup QR render failed', e);
+                }
+            }
+        }
+
+        // Fallback: no QR string (or QRious unavailable) -> show open-payment-page button
+        $wrap.hide();
+        $openBtn.show();
+    }
+
+    function openTopupPaymentModal(data) {
+        // Reset to the "waiting" state (in case the modal was reused)
+        awTopupPaid = false;
+        $('#aw-topup-payment-modal .aw-modal-header-payment h3')
+            .html('<span class="dashicons dashicons-clock"></span> Menunggu Pembayaran');
+        $('.aw-tp-message, .aw-tp-expiry').show();
+        $('#aw-tp-check-status').show();
+        $('#aw-tp-close-btn').text('Tutup');
+
+        $('#aw-tp-amount').text(awRupiah(data.amount || data.topup_amount || 0));
+        $('#aw-tp-admin-fee').text(awRupiah(data.admin_fee || 0));
+        $('#aw-tp-total').text(awRupiah(data.total_amount || 0));
+
+        // Expiry (Asia/Jakarta)
+        if (data.expires_at) {
+            var d = new Date(data.expires_at);
+            if (!isNaN(d.getTime())) {
+                $('#aw-tp-expires').text(d.toLocaleString('id-ID', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                    hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'
+                }) + ' WIB');
+            } else {
+                $('#aw-tp-expires').text('-');
+            }
+        } else {
+            $('#aw-tp-expires').text('-');
+        }
+
+        $('#aw-tp-transaction-id').val(data.transaction_id || '');
+        $('#aw-tp-payment-url').val(data.payment_url || '');
+
+        // Reset status display
+        $('#aw-tp-status-display').hide();
+        $('#aw-tp-status-checking, #aw-tp-status-success, #aw-tp-status-pending').hide();
+
+        // Render QR directly (or fallback button)
+        renderTopupQr(data.qr_string || '');
+
+        $('#aw-topup-payment-modal').show();
+        startTopupPolling();
+    }
+
+    function closeTopupPaymentModal() {
+        if (awTopupPollInterval) { clearInterval(awTopupPollInterval); awTopupPollInterval = null; }
+        // After a successful topup, closing refreshes the page so the balance updates
+        if (awTopupPaid) {
+            window.location.reload();
+            return;
+        }
+        $('#aw-topup-payment-modal').hide();
+    }
+
+    function startTopupPolling() {
+        if (awTopupPollInterval) { clearInterval(awTopupPollInterval); }
+        awTopupPollInterval = setInterval(function() { checkTopupStatus(true); }, 5000);
+    }
+
+    function checkTopupStatus(silent) {
+        var txId = $('#aw-tp-transaction-id').val();
+        if (!txId) { return; }
+
+        // On a manual click, show the info "checking" state + put the button in a loading state
+        var $checkBtn = null, checkBtnHtml = null;
+        if (!silent) {
+            $('#aw-tp-status-display').show();
+            $('#aw-tp-status-success, #aw-tp-status-pending').hide();
+            $('#aw-tp-status-checking').show();
+
+            $checkBtn = $('#aw-tp-check-status');
+            checkBtnHtml = $checkBtn.html();
+            $checkBtn.prop('disabled', true)
+                .html('<span class="spinner is-active" style="float:none;width:16px;height:16px;margin:0 4px 0 0;vertical-align:middle;"></span> Memeriksa...');
+        }
+
+        $.ajax({
+            url: awShipping.ajax_url,
+            type: 'POST',
+            data: {
+                action: 'aw_shipping_check_topup_status',
+                _wpnonce: awShipping._wpnonce,
+                transaction_id: txId
+            },
+            success: function(response) {
+                $('#aw-tp-status-checking').hide();
+                if (!response.success) { return; }
+
+                var status = String(response.data.status || '').toLowerCase();
+                if (status === 'paid' || status === 'completed' || status === 'success') {
+                    // Paid - stop polling and switch the modal into a success screen.
+                    // Do NOT auto-refresh; the page reloads only when the user clicks Close.
+                    if (awTopupPollInterval) { clearInterval(awTopupPollInterval); awTopupPollInterval = null; }
+                    awTopupPaid = true;
+
+                    // Turn the header + body into a success state
+                    $('#aw-topup-payment-modal .aw-modal-header-payment h3')
+                        .html('<span class="dashicons dashicons-yes-alt"></span> Pembayaran Berhasil');
+                    $('.aw-tp-message, #aw-tp-qr-wrap, .aw-tp-expiry').hide();
+
+                    $('#aw-tp-status-display').show();
+                    $('#aw-tp-status-checking, #aw-tp-status-pending').hide();
+                    $('#aw-tp-status-success').show();
+
+                    // Footer: only a Close button remains, and it refreshes the page
+                    $('#aw-tp-check-status, #aw-tp-open-payment').hide();
+                    $('#aw-tp-close-btn').text('Tutup & Muat Ulang');
+                } else if (!silent) {
+                    $('#aw-tp-status-display').show();
+                    $('#aw-tp-status-pending').show();
+                }
+            },
+            complete: function() {
+                $('#aw-tp-status-checking').hide();
+                // Restore the manual check button label
+                if ($checkBtn) { $checkBtn.prop('disabled', false).html(checkBtnHtml); }
+            }
+        });
+    }
+
+    // Top Up payment modal events
+    $('#aw-tp-close, #aw-tp-close-btn, #aw-topup-payment-modal .aw-modal-overlay').on('click', closeTopupPaymentModal);
+    $('#aw-tp-check-status').on('click', function() { checkTopupStatus(false); });
+    $('#aw-tp-open-payment').on('click', function() {
+        var url = $('#aw-tp-payment-url').val();
+        if (url) { window.open(url, '_blank'); }
     });
 
     // View history

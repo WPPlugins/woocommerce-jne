@@ -44,6 +44,7 @@ if (!class_exists('AWShipping_Ajax')):
                 'recreate_table' => false,
                 'refresh_cache' => false,
                 'refresh_all_cache' => false,
+                'reset_all_data' => false,
                 'search_products' => false,
             );
             foreach ($ajax_event_loop as $ajax_event => $nopriv) {
@@ -57,6 +58,10 @@ if (!class_exists('AWShipping_Ajax')):
         public static function license_status()
         {
             check_ajax_referer(self::$nonce_admin, 'nonce');
+            // Settings-page widget only: the shared nonce is also printed for customers.
+            if (!current_user_can(aw_shipping_settings_cap())) {
+                wp_send_json(array('status' => 'error', 'message' => 'Unauthorized'), 403);
+            }
             $output = array(
                 'status' => 'error',
                 'message' => 'Invalid request'
@@ -140,6 +145,13 @@ if (!class_exists('AWShipping_Ajax')):
         {
             check_ajax_referer(self::$nonce_admin, 'nonce');
 
+            // Cek Ongkir is a paid feature (locked on free) and can be switched off in
+            // settings. Refuse direct calls too, not only the hidden product tab.
+            // `locked` tells the product-page script to remove a tab that was rendered earlier.
+            if (!aw_shipping_check_ongkir_active()) {
+                wp_send_json_error(array('message' => 'Fitur Cek Ongkir tidak tersedia.', 'locked' => true), 403);
+            }
+
             $options = aw_shipping_options();
             $tujuan['weight'] = $_REQUEST['weight'];
             $tujuan['weight_unit'] = get_option('woocommerce_weight_unit');
@@ -152,7 +164,14 @@ if (!class_exists('AWShipping_Ajax')):
             $tujuan['district'] = isset($data_split[3]) ? $data_split[3] : '';
             $tujuan['kodepos'] = isset($data_split[4]) ? $data_split[4] : '';
 
-            $cost = aw_shipping_get_costs($tujuan['provinsi'], $tujuan['kota'], $tujuan['kecamatan'], $tujuan['kodepos'], $tujuan['weight'], $options['courier']);
+            // $tujuan['district'] holds the kelurahan (subdistrict), not the kecamatan
+            $cost = aw_shipping_get_costs($tujuan['provinsi'], $tujuan['kota'], $tujuan['kecamatan'], $tujuan['kodepos'], $tujuan['weight'], $options['courier'], '', 'origin', 0, 0, 0, $tujuan['district']);
+
+            // The rate call can switch an expired PRO key to the store's Free key
+            // (AWShipping_License_Fallback); Cek Ongkir is then locked from this answer on.
+            if (!aw_shipping_check_ongkir_active()) {
+                wp_send_json_error(array('message' => 'Fitur Cek Ongkir tidak tersedia.', 'locked' => true), 403);
+            }
 
             // Add courier logos to each service
             foreach ($cost as $key => &$service) {
@@ -191,50 +210,56 @@ if (!class_exists('AWShipping_Ajax')):
                 'message' => 'Invalid request'
             );
 
+            // Live tracking for buyers is a paid feature (Tracking tab, locked on free).
+            // Store staff keep it on every license: the order list and the order-edit
+            // meta box use this action for Generate Resi shipments.
+            if (aw_shipping_is_tab_restricted('tracking') && !current_user_can(aw_shipping_fulfillment_cap())) {
+                wp_send_json_error(array('message' => 'Fitur tracking tidak tersedia.'), 403);
+            }
+
             $options = aw_shipping_options();
             $license = $options['license'] ?? '';
 
             if ($license) {
-                $api = new AWShipping_Api();
-
-                $order_id = sanitize_text_field($_POST['order_id']);
-                
-                // Get order object for HPOS compatibility
-                $order = wc_get_order($order_id);
-                if (!$order) {
-                    wp_die();
+                // Ownership check (IDOR fix): a guessed order ID alone must not reveal
+                // someone else's resi, courier history or address. Unknown and foreign
+                // orders get the same answer so IDs cannot be enumerated.
+                if (self::tracking_is_rate_limited()) {
+                    $output['message'] = 'Terlalu banyak percobaan. Silakan coba lagi dalam beberapa menit.';
+                    wp_send_json($output, 429);
                 }
-                
-                // Use HPOS-compatible methods to get metadata
-                $awb = $order->get_meta('_woocommerce_agenwebsite_tracking_number');
-                $courier = $order->get_meta('_woocommerce_agenwebsite_tracking_courier');
 
-                $phone = preg_replace('/\s+/', '', $order->get_billing_phone());
-                $verification = substr($phone, -5);
+                $order_id = isset($_POST['order_id']) ? absint(wp_unslash($_POST['order_id'])) : 0;
 
-                $body = [
-                    'awb' => $awb,
-                    'courier' => $courier,
-                    'verification' => $verification
-                ];
+                // Get order object for HPOS compatibility
+                $order = $order_id ? wc_get_order($order_id) : false;
+                if (!$order || !self::can_view_order_tracking($order)) {
+                    self::tracking_record_failure();
+                    $output['message'] = 'Pesanan tidak ditemukan atau Anda tidak memiliki akses ke pesanan ini.';
+                    wp_send_json($output, 403);
+                }
 
-                $response = $api->remote_post('tracking', [], $body);
+                // Fetch + persist the tracking snapshot. This updates the order-list column
+                // meta (status/message/date) and runs delivered completion through the shared
+                // callback method, so clicking "Track" keeps the column in sync with the API.
+                $refresh = aw_shipping_refresh_order_tracking($order, true, 'manual');
 
-                if ($response['status'] !== 'success' || empty($response['result'])) {
+                if (empty($refresh['success'])) {
                     $output['status'] = 'error';
-                    $output['message'] = $response['message'] ?? 'Gagal mengambil data tracking. Silakan coba beberapa saat lagi.';
+                    $output['message'] = !empty($refresh['message'])
+                        ? $refresh['message']
+                        : 'Gagal mengambil data tracking. Silakan coba beberapa saat lagi.';
                     wp_send_json($output);
                     wp_die();
                 }
 
                 $data = [
-                    'message' => $response['message'],
+                    'message' => $refresh['message'],
                     'success' => true,
-                    'result' => $response['result']
                 ];
 
-                $header = $response['result']['header'] ?? [];
-                $tracking =  $response['result']['history'] ?? [];
+                $header = $refresh['header'];
+                $tracking = $refresh['history'];
 
                 ob_start();
                 require_once aw_shipping_plugin_path() . '/templates/tracking/agenwebsite-tracking-result.php';
@@ -245,6 +270,79 @@ if (!class_exists('AWShipping_Ajax')):
 
             wp_send_json($output);
             wp_die();
+        }
+
+        /**
+         * May the current visitor see this order's tracking?
+         *
+         * - Store staff: aw_shipping_fulfillment_cap() (manage_woocommerce by default).
+         * - Logged-in customer: the order's customer ID is theirs.
+         * - Guest: the order key, or the billing email, must match - the same proof
+         *   WooCommerce asks for on its order-received page and order-tracking form.
+         *
+         * @param WC_Order $order
+         * @return bool
+         */
+        public static function can_view_order_tracking($order)
+        {
+            if (!is_a($order, 'WC_Abstract_Order') || !method_exists($order, 'get_order_key')) {
+                return false;
+            }
+
+            if (current_user_can(aw_shipping_fulfillment_cap()) || current_user_can('manage_woocommerce')) {
+                return true;
+            }
+
+            $user_id = get_current_user_id();
+            if ($user_id && (int) $order->get_customer_id() === $user_id) {
+                return true;
+            }
+
+            $order_key = isset($_POST['order_key']) ? wc_clean(wp_unslash($_POST['order_key'])) : '';
+            if (is_string($order_key) && $order_key !== '' && hash_equals((string) $order->get_order_key(), $order_key)) {
+                return true;
+            }
+
+            $email = isset($_POST['billing_email']) ? sanitize_email(wp_unslash($_POST['billing_email'])) : '';
+            $billing_email = (string) $order->get_billing_email();
+            if ($email !== '' && $billing_email !== '' && hash_equals(strtolower($billing_email), strtolower($email))) {
+                return true;
+            }
+
+            return false;
+        }
+
+        /**
+         * Light brute-force brake for the public tracking endpoint: after 20 failed
+         * ownership checks from one IP within 10 minutes, refuse further lookups until
+         * the window ends. Successful lookups never count; staff are never limited.
+         */
+        const TRACKING_FAIL_LIMIT  = 20;
+        const TRACKING_FAIL_WINDOW = 600;
+
+        private static function tracking_rate_key()
+        {
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+            return 'aw_trk_fail_' . md5($ip);
+        }
+
+        public static function tracking_is_rate_limited()
+        {
+            if (current_user_can(aw_shipping_fulfillment_cap())) {
+                return false;
+            }
+            $fails = (int) get_transient(self::tracking_rate_key());
+            return $fails >= self::TRACKING_FAIL_LIMIT;
+        }
+
+        public static function tracking_record_failure()
+        {
+            if (current_user_can(aw_shipping_fulfillment_cap())) {
+                return;
+            }
+            $key   = self::tracking_rate_key();
+            $fails = (int) get_transient($key);
+            set_transient($key, $fails + 1, self::TRACKING_FAIL_WINDOW);
         }
 
         /**
@@ -496,10 +594,12 @@ if (!class_exists('AWShipping_Ajax')):
                 $sanitized_costs = array();
                 if (isset($data['shipping_cost'])) {
                     foreach ($data['shipping_cost'] as $service) {
-                        if (!empty($service['name']) && isset($service['cost'])) {
+                        if (!empty($service['name'])) {
+                            // An empty cost defaults to 0 (pickup in store, free delivery, etc.)
+                            $cost = $service['cost'] ?? '';
                             $sanitized_costs[] = array(
                                 'name' => sanitize_text_field($service['name']),
-                                'cost' => floatval($service['cost'])
+                                'cost' => is_numeric($cost) ? floatval($cost) : 0
                             );
                         }
                     }
@@ -525,7 +625,13 @@ if (!class_exists('AWShipping_Ajax')):
                 $result = $custom_tariff->add_tariff($data);
                 $output['message'] = $result ? 'Tarif berhasil ditambahkan' : 'Gagal menambahkan tarif';
             }
-            
+
+            // Show the database error (e.g. missing table) instead of a bare "Gagal ..."
+            global $wpdb;
+            if ($result === false && $wpdb->last_error) {
+                $output['message'] .= ': ' . $wpdb->last_error;
+            }
+
             $output['success'] = $result !== false;
             
             wp_send_json($output);
@@ -671,12 +777,15 @@ if (!class_exists('AWShipping_Ajax')):
                 );
             } else {
                 // Handle full update/create
+                $is_free_shipping = intval($_POST['is_free_shipping'] ?? 0);
                 $data = array(
                     'name' => sanitize_text_field($_POST['name'] ?? ''),
                     'province' => sanitize_text_field($_POST['province'] ?? ''),
                     'city' => sanitize_text_field($_POST['city'] ?? ''),
                     'district' => $_POST['district'] ?? array(),
                     'max_discount' => floatval($_POST['max_discount'] ?? 0),
+                    'min_order' => floatval($_POST['min_order'] ?? 0),
+                    'is_free_shipping' => $is_free_shipping,
                     'status' => intval($_POST['status'] ?? 1)
                 );
 
@@ -687,16 +796,25 @@ if (!class_exists('AWShipping_Ajax')):
                 } else {
                     $data['products'] = array();
                 }
-                
+
+                // Handle couriers field (array of courier codes; empty = all couriers)
+                if (isset($_POST['couriers'])) {
+                    $couriers = $_POST['couriers'] ?? array();
+                    $data['couriers'] = array_values(array_filter(array_map('sanitize_text_field', (array)$couriers)));
+                } else {
+                    $data['couriers'] = array();
+                }
+
                 // Validate required fields for full update
-                if (empty($data['name']) || empty($data['max_discount'])) {
+                if (empty($data['name'])) {
                     $output['message'] = 'Mohon lengkapi semua field yang diperlukan';
                     wp_send_json($output);
                     wp_die();
                 }
-                
-                if ($data['max_discount'] <= 0) {
-                    $output['message'] = 'Maksimal diskon harus lebih dari 0';
+
+                // max_discount is only required when NOT using Free Ongkir
+                if (!$is_free_shipping && $data['max_discount'] <= 0) {
+                    $output['message'] = 'Maksimal diskon harus lebih dari 0 atau aktifkan Gratis Ongkir';
                     wp_send_json($output);
                     wp_die();
                 }
@@ -713,7 +831,13 @@ if (!class_exists('AWShipping_Ajax')):
                 $result = $shipping_subsidy->add_subsidy($data);
                 $output['message'] = $result ? 'Subsidi berhasil ditambahkan' : 'Gagal menambahkan subsidi';
             }
-            
+
+            // Show the database error (e.g. missing table) instead of a bare "Gagal ..."
+            global $wpdb;
+            if ($result === false && $wpdb->last_error) {
+                $output['message'] .= ': ' . $wpdb->last_error;
+            }
+
             $output['success'] = $result !== false;
             
             wp_send_json($output);
@@ -843,13 +967,19 @@ if (!class_exists('AWShipping_Ajax')):
                 wp_die();
             }
 
-            // Call existing functions from agenwebsite-shipping.php
+            // Call existing functions from agenwebsite-shipping.php (they return whether the table exists afterwards)
             if ($table === 'custom_tariffs') {
-                aw_shipping_create_custom_tariffs_table();
+                $created = aw_shipping_create_custom_tariffs_table();
                 $message = 'Tabel Custom Tariffs berhasil di-reinitialize';
             } else {
-                aw_shipping_create_shipping_subsidies_table();
+                $created = aw_shipping_create_shipping_subsidies_table();
                 $message = 'Tabel Shipping Subsidies berhasil di-reinitialize';
+            }
+
+            if (!$created) {
+                global $wpdb;
+                wp_send_json_error(['message' => 'Tabel gagal dibuat' . ($wpdb->last_error ? ': ' . $wpdb->last_error : '')]);
+                wp_die();
             }
 
             wp_send_json_success(['message' => $message]);
@@ -977,7 +1107,45 @@ if (!class_exists('AWShipping_Ajax')):
         }
 
         /**
-         * Search WooCommerce products for Custom Tariff and Shipping Subsidy
+         * Reset all plugin data, settings and license to a clean, first-install state.
+         *
+         * Wipes plugin options (settings + license), caches, API logs and cron, and
+         * empties the custom tables. WooCommerce order/customer meta is intentionally
+         * preserved. Guarded by the diagnostic nonce + manage_options, identical to the
+         * other destructive diagnostic handlers.
+         *
+         * @since 2.3.7
+         */
+        public static function reset_all_data()
+        {
+            check_ajax_referer('aw_diagnostic_nonce', 'nonce');
+
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(['message' => 'Anda tidak memiliki izin untuk melakukan aksi ini']);
+                wp_die();
+            }
+
+            if (!function_exists('aw_shipping_reset_plugin_data')) {
+                wp_send_json_error(['message' => 'Fungsi reset tidak tersedia']);
+                wp_die();
+            }
+
+            aw_shipping_reset_plugin_data();
+
+            wp_send_json_success(['message' => 'Semua data & pengaturan plugin berhasil direset. Halaman akan dimuat ulang.']);
+            wp_die();
+        }
+
+        /**
+         * Search WooCommerce products for Custom Tariff and Shipping Subsidy.
+         *
+         * Uses WooCommerce's own product search, so the picker finds the same
+         * products as the Products screen: title, description, short
+         * description and SKU. A numeric term also matches the product ID.
+         *
+         * Only parent products are returned. Tariff/subsidy matching at checkout
+         * compares parent IDs, so a variation match (e.g. by variation SKU) is
+         * mapped back to its parent product.
          *
          * @since 2.4.0
          */
@@ -985,97 +1153,87 @@ if (!class_exists('AWShipping_Ajax')):
         {
             check_ajax_referer(self::$nonce_admin, 'nonce');
 
-            $output = array(
-                'success' => false,
-                'data' => array()
-            );
+            if (!current_user_can(aw_shipping_settings_cap())) {
+                wp_send_json(array('success' => false, 'data' => array()));
+            }
 
-            $term = sanitize_text_field($_POST['term'] ?? '');
+            // Select2 sends GET by default; accept both methods.
+            $term  = trim(sanitize_text_field(wp_unslash($_REQUEST['term'] ?? '')));
+            $limit = (int) apply_filters('aw_shipping_search_products_limit', 30);
+
+            if ($term === '' || !function_exists('wc_get_product')) {
+                wp_send_json(array('success' => true, 'data' => array()));
+            }
+
+            $ids = array();
+
+            // Exact product ID match first.
+            if (ctype_digit($term)) {
+                $ids[] = (int) $term;
+            }
+
+            // WooCommerce product search: title, content, excerpt and SKU
+            // (parent and variation SKUs), respecting WC's search filters.
+            if (class_exists('WC_Data_Store')) {
+                try {
+                    $data_store = WC_Data_Store::load('product');
+                    $found      = $data_store->search_products($term, '', true, false, $limit * 2);
+                    $ids        = array_merge($ids, array_map('intval', (array) $found));
+                } catch (Exception $e) {
+                    // Fall through with whatever we already have.
+                }
+            }
 
             $results = array();
+            $seen    = array();
 
-            // Check if search term is numeric (could be product ID)
-            if (is_numeric($term)) {
-                $product = wc_get_product(intval($term));
-                if ($product && $product->get_status() === 'publish') {
-                    $sku = $product->get_sku();
-                    $results[] = array(
-                        'id' => $product->get_id(),
-                        'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product->get_id(),
-                        'name' => $product->get_name(),
-                        'sku' => $sku
-                    );
+            foreach (array_unique($ids) as $id) {
+                if (count($results) >= $limit) {
+                    break;
                 }
-            } else {
-                // Search products by title using LIKE query for partial matching
-                global $wpdb;
+                if ($id <= 0) {
+                    continue;
+                }
 
-                $like_term = '%' . $wpdb->esc_like($term) . '%';
+                $product = wc_get_product($id);
+                if (!$product) {
+                    continue;
+                }
 
-                $product_ids = $wpdb->get_col(
-                    $wpdb->prepare(
-                        "SELECT ID FROM {$wpdb->posts}
-                        WHERE post_type = 'product'
-                        AND post_status = 'publish'
-                        AND post_title LIKE %s
-                        ORDER BY post_title ASC
-                        LIMIT 20",
-                        $like_term
-                    )
-                );
-
-
-                foreach ($product_ids as $product_id) {
-                    $product = wc_get_product($product_id);
-                    if ($product) {
-                        $sku = $product->get_sku();
-
-                        $results[] = array(
-                            'id' => $product_id,
-                            'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product_id,
-                            'name' => $product->get_name(),
-                            'sku' => $sku
-                        );
+                // Map variations back to their parent product.
+                if ($product->is_type('variation')) {
+                    $product = wc_get_product($product->get_parent_id());
+                    if (!$product) {
+                        continue;
                     }
                 }
+
+                $product_id = $product->get_id();
+                if (isset($seen[$product_id]) || in_array($product->get_status(), array('trash', 'auto-draft'), true)) {
+                    continue;
+                }
+                $seen[$product_id] = true;
+
+                $sku    = $product->get_sku();
+                $status = $product->get_status();
+                $label  = $product->get_name();
+                if ($sku) {
+                    $label .= ' (SKU: ' . $sku . ')';
+                }
+                $label .= ' #' . $product_id;
+                if ($status !== 'publish') {
+                    $label .= ' [' . $status . ']';
+                }
+
+                $results[] = array(
+                    'id'   => $product_id,
+                    'text' => html_entity_decode($label, ENT_QUOTES, 'UTF-8'),
+                    'name' => $product->get_name(),
+                    'sku'  => $sku,
+                );
             }
 
-            // Also search by SKU if not already found by name
-            if (!is_numeric($term)) {
-                $sku_args = array(
-                    'status' => 'publish',
-                    'limit' => 10,
-                    'sku' => $term
-                );
-                $sku_products = wc_get_products($sku_args);
-
-                foreach ($sku_products as $product) {
-                    $product_id = $product->get_id();
-                    // Avoid duplicates
-                    $exists = false;
-                    foreach ($results as $result) {
-                        if ($result['id'] == $product_id) {
-                            $exists = true;
-                            break;
-                        }
-                    }
-                    if (!$exists) {
-                        $sku = $product->get_sku();
-                        $results[] = array(
-                            'id' => $product_id,
-                            'text' => $product->get_name() . ($sku ? ' (SKU: ' . $sku . ')' : '') . ' #' . $product_id,
-                            'name' => $product->get_name(),
-                            'sku' => $sku
-                        );
-                    }
-                }
-            }
-
-            $output['success'] = true;
-            $output['data'] = $results;
-
-            wp_send_json($output);
-            wp_die();
+            wp_send_json(array('success' => true, 'data' => $results));
         }
     }
 

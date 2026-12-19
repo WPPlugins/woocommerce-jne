@@ -93,6 +93,144 @@
     border: 1px solid #f5c6cb;
 }
 
+/* Open kendala (selisih ongkir) notice above the resi actions */
+.aw-kendala-notice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.aw-badge-kendala {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.aw-kendala-notice .aw-kendala-pay {
+    background: #c2410c;
+    border-color: #9a3412;
+    color: #fff;
+    font-weight: 600;
+}
+
+.aw-kendala-notice .aw-kendala-pay:hover,
+.aw-kendala-notice .aw-kendala-pay:focus {
+    background: #9a3412;
+    border-color: #7c2d12;
+    color: #fff;
+}
+
+/* Expired badge + its dismiss (x) control */
+.aw-expired-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.aw-dismiss-expired {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #721c24;
+    opacity: 0.6;
+    cursor: pointer;
+    border-radius: 50%;
+    transition: var(--aw-transition);
+}
+
+.aw-dismiss-expired:hover:not(:disabled) {
+    opacity: 1;
+    background: #f8d7da;
+}
+
+.aw-dismiss-expired:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.aw-dismiss-expired .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+}
+
+/* Live courier tracking status (populated by Track click + hourly cron) */
+.aw-track-line {
+    margin-top: 3px;
+}
+
+.aw-track-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 15px;
+    background: #f8dda7;
+    color: #475569;
+    margin: 0 0 5px;
+}
+
+.aw-track-badge-delivered {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.aw-track-badge-transit {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.aw-track-badge-waiting {
+    background: #fef9c3;
+    color: #854d0e;
+}
+
+.aw-track-badge-failed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.aw-track-badge-return {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+.aw-track-message {
+    margin-top: 2px;
+    max-width: 220px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #000;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aw-track-time {
+    font-size: 10px;
+    color: #000;
+    white-space: nowrap;
+    display: block;
+    line-height: 15px;
+}
+
 /* Action Buttons */
 .aw-actions {
     display: flex;
@@ -829,6 +967,219 @@
     }
 }
 
+/* ========================================
+   Penerima Editor (Generate Resi modal)
+   ======================================== */
+
+.aw-receiver-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.aw-receiver-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--aw-primary);
+    background: #fff;
+    border: 1px solid var(--aw-primary);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.aw-receiver-btn:hover {
+    background: var(--aw-primary-light);
+}
+
+.aw-receiver-btn .dashicons {
+    font-size: 13px;
+    width: 13px;
+    height: 13px;
+}
+
+.aw-receiver-btn-primary {
+    color: #fff;
+    background: var(--aw-primary);
+}
+
+.aw-receiver-btn-primary:hover {
+    background: var(--aw-primary-hover);
+}
+
+.aw-receiver-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.aw-receiver-btn .aw-spinner-small {
+    width: 10px;
+    height: 10px;
+    margin-right: 4px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.4);
+    border-top-color: #fff;
+}
+
+.aw-info-box.aw-receiver-box-editing {
+    border-color: var(--aw-primary);
+    box-shadow: 0 0 0 3px var(--aw-primary-light);
+}
+
+/* ID-scoped to win over WP admin's global input/textarea styles */
+#aw-rate-modal .aw-field-input {
+    width: 100%;
+    min-height: 24px;
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #1e1e1e;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 3px;
+    box-shadow: none;
+    box-sizing: border-box;
+}
+
+#aw-rate-modal textarea.aw-field-input {
+    min-height: 50px;
+    resize: vertical;
+}
+
+#aw-rate-modal .aw-field-input:focus {
+    border-color: var(--aw-primary);
+    box-shadow: 0 0 0 1px var(--aw-primary);
+    outline: none;
+}
+
+#aw-rate-modal .aw-field-input.aw-field-invalid {
+    border-color: var(--aw-danger);
+    box-shadow: 0 0 0 1px var(--aw-danger);
+}
+
+.aw-field-required {
+    color: var(--aw-danger);
+}
+
+.aw-receiver-error {
+    padding: 6px 8px;
+    font-size: 12px;
+    color: #b91c1c;
+    background: var(--aw-danger-light);
+    border-radius: 3px;
+}
+
+/* Kecamatan not from the checkout area picker: unknown (blocks Buat AWB) or
+   filled from the postcode (check it) */
+.aw-receiver-area-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    border-radius: 3px;
+}
+
+.aw-receiver-area-note .dashicons {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.aw-receiver-area-note.is-missing {
+    color: #b91c1c;
+    background: var(--aw-danger-light);
+}
+
+.aw-receiver-area-note.is-auto {
+    color: #92400e;
+    background: #fffbeb;
+}
+
+.aw-receiver-area-hint {
+    font-size: 11px;
+    color: #92400e;
+}
+
+/* While editing: everything priced from the old address is locked. The
+   right column and bottom row blur; header controls (Pickup/Drop, COD,
+   companion pickers) and Buat AWB only dim. */
+.aw-modal-col-right {
+    position: relative;
+}
+
+#aw-rate-modal .aw-modal-col-right > *,
+#aw-rate-modal .aw-modal-bottom-row,
+#aw-rate-modal .aw-modal-header > :not(.aw-modal-header-left):not(.aw-modal-close),
+#aw-rate-modal #aw-create-awb-btn {
+    transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+#aw-rate-modal.aw-receiver-editing .aw-modal-col-right > :not(.aw-receiver-edit-notice),
+#aw-rate-modal.aw-receiver-editing .aw-modal-bottom-row {
+    opacity: 0.35;
+    filter: blur(2px);
+    pointer-events: none;
+    user-select: none;
+}
+
+#aw-rate-modal.aw-receiver-editing .aw-modal-header > :not(.aw-modal-header-left):not(.aw-modal-close),
+#aw-rate-modal.aw-receiver-editing #aw-create-awb-btn {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.aw-receiver-edit-notice {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #6b4e00;
+    background: #fff8e5;
+    border: 1px solid #f0c33c;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+#aw-rate-modal.aw-receiver-editing .aw-receiver-edit-notice {
+    display: flex;
+}
+
+.aw-receiver-edit-notice .dashicons {
+    flex-shrink: 0;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #b58400;
+}
+
+.aw-receiver-edit-notice-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.aw-receiver-edit-notice-text strong {
+    color: #4a3600;
+}
+
 /* Legacy Address Grid (keeping for backwards compatibility) */
 .aw-address-grid {
     display: grid;
@@ -943,6 +1294,18 @@
     font-weight: 600;
 }
 
+/* Why an item weighs 0 / uses Berat Default (AWShipping_Fulfillment_Package) */
+.aw-items-data-table .aw-item-weight-note {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 400;
+    color: #6b7280;
+}
+
+.aw-items-data-table tr.aw-item-not-shipped td {
+    color: #6b7280;
+}
+
 /* Shipping Summary Below Items */
 .aw-shipping-summary {
     margin-top: 15px;
@@ -956,6 +1319,10 @@
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.aw-shipping-summary-row + .aw-shipping-summary-row {
+    margin-top: 8px;
 }
 
 .aw-shipping-label {
@@ -1398,7 +1765,8 @@
     border-radius: 5px;
     border: 1px solid #fecaca;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
@@ -1553,6 +1921,103 @@
 
 .aw-modal-col-right[data-shipment-type="DROP"] .aw-rates-list {
     max-height: 481px;
+}
+
+/* Shipping insurance toggle - compact, sits inline at the right of the rates heading
+   (mirrors the .aw-coupon-trigger heading-corner placement via margin-left: auto) */
+.aw-fulfillment-insurance {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.aw-fulfillment-insurance .aw-insurance-checkbox {
+    position: absolute;
+    opacity: 0;
+    height: 0;
+    width: 0;
+}
+
+/* Toggle-switch track (pill shape) - the "checkmark" element is reused as the
+   switch track so the existing checkbox/label markup and JS need no changes. */
+.aw-fulfillment-insurance .aw-insurance-checkmark {
+    display: inline-block;
+    position: relative;
+    width: 30px;
+    height: 17px;
+    background: var(--aw-gray-300);
+    border: none;
+    border-radius: 999px;
+    margin-right: 6px;
+    transition: var(--aw-transition);
+    flex-shrink: 0;
+}
+
+/* Toggle-switch knob */
+.aw-fulfillment-insurance .aw-insurance-checkmark:after {
+    content: '';
+    display: block;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    background: #fff;
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: var(--aw-transition);
+}
+
+.aw-fulfillment-insurance .aw-insurance-checkbox:checked ~ .aw-insurance-checkmark {
+    background: var(--aw-success);
+}
+
+.aw-fulfillment-insurance .aw-insurance-checkbox:checked ~ .aw-insurance-checkmark:after {
+    left: calc(100% - 15px);
+}
+
+.aw-fulfillment-insurance:hover .aw-insurance-checkmark {
+    background: var(--aw-gray-400);
+}
+
+.aw-fulfillment-insurance .aw-insurance-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aw-gray-600);
+}
+
+/* Insurance price subtext on rate cards (secondary, muted) */
+.aw-rate-insurance {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--aw-warning);
+    background: var(--aw-warning-light);
+    border-radius: 999px;
+}
+
+.aw-rate-cashback {
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.aw-cashback-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #059669;
+    background: #d1fae5;
 }
 
 /* Rate Item Card */
@@ -2311,6 +2776,13 @@
     animation: errorFadeIn 0.3s ease;
 }
 
+/* No cost summary (integrators without a payment section, e.g. Everpro):
+   the notice sits between the modal body and the footer */
+.aw-error-notice.aw-error-notice-standalone {
+    flex-shrink: 0;
+    margin: 0 16px 12px;
+}
+
 @keyframes errorFadeIn {
     from {
         opacity: 0;
@@ -2328,6 +2800,13 @@
     gap: 12px;
 }
 
+.aw-error-notice .aw-error-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
 .aw-error-notice .dashicons {
     flex-shrink: 0;
     font-size: 20px;
@@ -2342,6 +2821,56 @@
     font-size: 14px;
     line-height: 1.5;
     font-weight: 500;
+}
+
+/* ========================================
+   Contact Support Handoff
+   ======================================== */
+.aw-support-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 7px 14px;
+    background: #FFF;
+    border: 1px solid #015C80;
+    border-radius: 6px;
+    color: #015C80;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.aw-support-btn:hover,
+.aw-support-btn:focus {
+    background: #015C80;
+    color: #FFF;
+    box-shadow: none;
+}
+
+.aw-support-btn .dashicons {
+    display: inline-block;
+    flex-shrink: 0;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    color: inherit;
+}
+
+.aw-rates-empty .aw-support-btn {
+    margin-top: 4px;
+}
+
+.aw-error-notice .aw-support-btn {
+    margin-top: 0;
+}
+
+.aw-error-message .aw-support-btn {
+    margin-top: 0;
+    margin-left: auto;
 }
 
 /* ========================================
@@ -3017,4 +3546,322 @@
         width: 100%;
         justify-content: center;
     }
+}
+
+/* ========================================
+   Pre-AWB Confirmation Popup
+   (packing evidence reminder + insurance nudge)
+   ======================================== */
+
+/* Stacks above the rate modal regardless of include order. Any popup that
+   opens on top of #aw-rate-modal (companion plugins included) carries this
+   class; the Escape handler closes the top-most one through its own
+   [data-dismiss="<id>"] button. */
+.aw-modal-stacked {
+    z-index: 100010;
+}
+
+.aw-modal-header-awbc {
+    background: var(--aw-primary);
+    color: #fff;
+}
+
+.aw-modal-header-awbc h3 {
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+}
+
+.aw-modal-header-awbc .aw-modal-close {
+    color: #fff;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: var(--aw-radius-sm);
+    transition: var(--aw-transition);
+}
+
+.aw-modal-header-awbc .aw-modal-close:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.aw-modal-header-awbc .aw-modal-close .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.aw-awbc-intro {
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--aw-gray-600);
+}
+
+/* Checklist */
+.aw-awbc-checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.aw-awbc-checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 14px;
+    background: var(--aw-gray-50);
+    border: 1px solid var(--aw-gray-200);
+    border-radius: var(--aw-radius);
+}
+
+.aw-awbc-checklist-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: var(--aw-primary);
+    margin-top: 1px;
+}
+
+.aw-awbc-checklist-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.aw-awbc-checklist-text strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--aw-gray-900);
+}
+
+.aw-awbc-checklist-text span {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--aw-gray-600);
+}
+
+.aw-awbc-checklist-text .aw-awbc-weight {
+    font-weight: 600;
+    color: var(--aw-gray-900);
+}
+
+/* Insurance recommendation callout */
+.aw-awbc-insurance {
+    margin-top: 16px;
+    padding: 14px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-radius: var(--aw-radius);
+}
+
+.aw-awbc-insurance-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #92400e;
+}
+
+.aw-awbc-insurance-head .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #f59e0b;
+    flex-shrink: 0;
+}
+
+.aw-awbc-insurance-figures {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.aw-awbc-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #fde68a;
+    border-radius: var(--aw-radius-sm);
+}
+
+.aw-awbc-figure-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #a16207;
+}
+
+.aw-awbc-figure-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #78350f;
+}
+
+.aw-awbc-figure-sep {
+    flex-shrink: 0;
+    color: #d97706;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.aw-awbc-insurance-desc {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #78350f;
+}
+
+.aw-awbc-insurance-btn {
+    width: 100%;
+    justify-content: center;
+    background: #f59e0b;
+    border-color: #f59e0b;
+}
+
+.aw-awbc-insurance-btn:hover {
+    background: #d97706;
+    border-color: #d97706;
+}
+
+/* Footer: checkbox on the left, actions on the right */
+.aw-awbc-footer {
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.aw-awbc-dontshow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    color: var(--aw-gray-600);
+    cursor: pointer;
+    user-select: none;
+}
+
+.aw-awbc-dontshow input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.aw-awbc-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 600px) {
+    .aw-awbc-insurance-figures {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .aw-awbc-figure-sep {
+        transform: rotate(90deg);
+        align-self: center;
+    }
+
+    .aw-awbc-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .aw-awbc-footer-actions {
+        justify-content: flex-end;
+    }
+}
+
+/* ========================================
+   Cancel a shipment: "Menunggu Resi", or a resi not yet picked up
+   (integrators with cancel_waiting_awb, e.g. Everpro)
+   ======================================== */
+.aw-actions .aw-cancel-shipment {
+    color: #b32d2e;
+    border-color: #d63638;
+}
+
+.aw-actions .aw-cancel-shipment:hover,
+.aw-actions .aw-cancel-shipment:focus {
+    color: #8a2425;
+    border-color: #8a2425;
+    background: var(--aw-danger-light);
+}
+
+#aw-cancel-shipment-modal .aw-cancel-intro {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--aw-gray-700);
+}
+
+#aw-cancel-shipment-modal .aw-cancel-awb-note {
+    margin: 0 0 14px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--aw-warning);
+    border-radius: var(--aw-radius-sm);
+    background: var(--aw-warning-light);
+    color: #92400e;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#aw-cancel-shipment-modal .aw-cancel-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aw-gray-700);
+}
+
+#aw-cancel-shipment-modal .aw-cancel-field {
+    width: 100%;
+    max-width: none;
+    margin: 0 0 8px;
+    font-size: 13px;
+}
+
+#aw-cancel-shipment-modal .aw-cancel-error {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: var(--aw-radius-sm);
+    background: var(--aw-danger-light);
+    color: #b91c1c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#aw-cancel-shipment-modal .aw-cancel-confirm {
+    background: #d63638;
+    color: #fff;
+}
+
+#aw-cancel-shipment-modal .aw-cancel-confirm:hover:not(:disabled) {
+    background: #b32d2e;
+}
+
+#aw-cancel-shipment-modal .aw-cancel-confirm:disabled {
+    background: var(--aw-gray-300);
+    color: var(--aw-gray-500);
+    cursor: not-allowed;
 }

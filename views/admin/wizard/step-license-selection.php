@@ -21,6 +21,11 @@ $is_current_lite  = ($existing_license_type === 'lite');
 $is_current_pro   = in_array($existing_license_type, ['paid', 'premium', 'pro'], true);
 $is_current_trial = ($existing_license_type === 'trial');
 $current_label    = esc_html__('Paket Anda Saat Ini', 'agenwebsite-shipping');
+
+// PRO trial: one click once a Free key is active. A store without a key starts with the
+// Free key (the trial needs it to authenticate), then gets the button in the plugin.
+$can_one_click_trial = function_exists('aw_shipping_pro_trial_eligible') && aw_shipping_pro_trial_eligible();
+$needs_free_first    = ($existing_license_code === '');
 ?>
 
 <div class="aw-wizard-step aw-wizard-license-selection">
@@ -95,7 +100,7 @@ $current_label    = esc_html__('Paket Anda Saat Ini', 'agenwebsite-shipping');
             <div class="aw-wizard-license-header">
                 <h3><?php esc_html_e('Lite', 'agenwebsite-shipping'); ?></h3>
                 <p class="aw-wizard-license-price">
-                    <span class="amount"><?php esc_html_e('Rp 149.000', 'agenwebsite-shipping'); ?></span>
+                    <span class="amount"><?php esc_html_e('Rp 100.000', 'agenwebsite-shipping'); ?></span>
                     <span class="period"><?php esc_html_e('/tahun', 'agenwebsite-shipping'); ?></span>
                 </p>
                 <p class="aw-wizard-license-tagline"><?php esc_html_e('Untuk toko yang butuh fitur lebih', 'agenwebsite-shipping'); ?></p>
@@ -196,13 +201,20 @@ $current_label    = esc_html__('Paket Anda Saat Ini', 'agenwebsite-shipping');
                 <button type="button" class="aw-button aw-button-primary aw-select-license" data-license-type="paid">
                     <?php echo $is_current_pro ? $current_label : esc_html__('Pilih Paket PRO', 'agenwebsite-shipping'); ?>
                 </button>
+                <?php if ($can_one_click_trial) : ?>
                 <div class="aw-wizard-trial-link">
                     <span><?php esc_html_e('atau', 'agenwebsite-shipping'); ?></span>
-                    <button type="button" class="aw-button aw-button-trial aw-select-license" data-license-type="trial">
-                        <?php echo $is_current_trial ? $current_label : esc_html__('Coba PRO Gratis 14 Hari', 'agenwebsite-shipping'); ?>
-                    </button>
-                    <span class="aw-trial-note"><?php esc_html_e('Tanpa kartu kredit', 'agenwebsite-shipping'); ?></span>
+                    <?php aw_shipping_pro_trial_cta('wizard', 'wizard'); ?>
                 </div>
+                <?php elseif ($needs_free_first) : ?>
+                <div class="aw-wizard-trial-link">
+                    <span><?php esc_html_e('atau', 'agenwebsite-shipping'); ?></span>
+                    <button type="button" class="aw-button aw-button-trial aw-select-license" data-license-type="free">
+                        <?php esc_html_e('Coba PRO 14 Hari Gratis', 'agenwebsite-shipping'); ?>
+                    </button>
+                    <span class="aw-trial-note"><?php esc_html_e('Aktifkan lisensi Free dulu, lalu trial PRO cukup 1 klik dari plugin. Tanpa kartu, tanpa tagihan otomatis.', 'agenwebsite-shipping'); ?></span>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
 

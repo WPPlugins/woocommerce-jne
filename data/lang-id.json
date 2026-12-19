@@ -11,12 +11,55 @@
         "lang_total_weight": "Total berat"
     },
 
+    "fields": {
+        "lang_field_first_name": "Nama Depan",
+        "lang_field_last_name": "Nama Belakang",
+        "lang_field_company": "Nama Perusahaan",
+        "lang_field_country": "Negara / Wilayah",
+        "lang_field_address_1": "Alamat",
+        "lang_field_address_2": "Alamat (Baris 2)",
+        "lang_field_postcode": "Kode Pos",
+        "lang_field_phone": "Nomor HP / WhatsApp",
+        "lang_field_email": "Alamat Email",
+        "lang_field_order_comments": "Catatan Pesanan"
+    },
+
     "popup": {
         "lang_popup_title": "Pilih Lokasi",
         "lang_popup_search": "Ketik nama kota atau kecamatan...",
         "lang_popup_loading": "Mencari lokasi...",
         "lang_popup_no_results": "Tidak ada hasil yang ditemukan. Coba dengan kata kunci lain.",
         "lang_popup_error": "Terjadi kesalahan saat mencari lokasi. Silakan coba lagi."
+    },
+
+    "pinpoint": {
+        "lang_pinpoint_field_label": "Lokasi Pengiriman Instan",
+        "lang_pinpoint_empty_title": "Tentukan Lokasi Pengiriman",
+        "lang_pinpoint_empty_desc": "Tandai titik pengiriman Anda di peta agar kurir instan menjemput di lokasi yang tepat",
+        "lang_pinpoint_select_button": "Pilih Lokasi di Peta",
+        "lang_pinpoint_change_button": "Ubah Lokasi",
+        "lang_pinpoint_modal_eyebrow": "Kurir Instan",
+        "lang_pinpoint_modal_title": "Pinpoint Pengiriman",
+        "lang_pinpoint_modal_subtitle": "Geser peta atau cari alamat untuk menandai titik pengiriman Anda.",
+        "lang_pinpoint_search_placeholder": "Cari alamat, gedung, atau jalan…",
+        "lang_pinpoint_use_my_location": "Gunakan Lokasi Saya",
+        "lang_pinpoint_footer_hint": "Geser peta untuk menyesuaikan titik",
+        "lang_pinpoint_confirm_button": "Pilih Titik",
+        "lang_pinpoint_map_loading": "Memuat peta...",
+        "lang_pinpoint_map_error": "Gagal memuat peta. Periksa koneksi internet Anda.",
+        "lang_pinpoint_search_min_chars": "Minimal 3 karakter",
+        "lang_pinpoint_searching": "Mencari lokasi...",
+        "lang_pinpoint_no_results": "Lokasi tidak ditemukan",
+        "lang_pinpoint_search_error": "Gagal mencari lokasi. Silakan coba lagi.",
+        "lang_pinpoint_finding_address": "Mencari alamat...",
+        "lang_pinpoint_address_not_found": "Alamat untuk titik ini tidak ditemukan",
+        "lang_pinpoint_geo_unsupported": "Browser Anda tidak mendukung fitur lokasi",
+        "lang_pinpoint_geo_failed": "Tidak dapat mengambil lokasi Anda",
+        "lang_pinpoint_geo_denied": "Akses lokasi ditolak. Izinkan akses lokasi di browser Anda.",
+        "lang_pinpoint_updating": "Memperbarui lokasi...",
+        "lang_pinpoint_updated": "Lokasi berhasil diperbarui!",
+        "lang_pinpoint_error_prefix": "Gagal:",
+        "lang_pinpoint_success_prefix": "Berhasil:"
     },
 
     "shipping": {
@@ -30,7 +73,9 @@
         "lang_price_standard": "Standar (Rp10.000 - Rp20.000)",
         "lang_price_priority": "Prioritas (> Rp20.000)",
         "lang_service_count": "layanan",
-        "lang_option_count": "opsi"
+        "lang_option_count": "opsi",
+        "lang_group_custom": "Kurir Toko",
+        "lang_group_other": "Lainnya"
     },
 
     "insurance": {

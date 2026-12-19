@@ -70,8 +70,10 @@ if (!empty($preferred_service_code)) {
                data-signed-key="<?php echo esc_attr($rate['signed_key'] ?? ''); ?>"
                data-rate-code="<?php echo esc_attr($rate_code); ?>"
                data-logistic="<?php echo esc_attr($logistic_name); ?>"
-               data-price="<?php echo esc_attr($price); ?>"
-               data-discount="<?php echo esc_attr($rate['discount'] ?? 0); ?>"
+                data-price="<?php echo esc_attr($price); ?>"
+                data-cod-price="<?php echo esc_attr($rate['cod_price'] ?? $price); ?>"
+                data-cashback="<?php echo esc_attr($rate['cashback'] ?? 0); ?>"
+                data-discount="<?php echo esc_attr($rate['discount'] ?? 0); ?>"
                data-rate-json="<?php echo esc_attr(json_encode($rate)); ?>"
                <?php echo $should_check ? 'checked' : ''; ?>>
 
@@ -132,7 +134,7 @@ if (!empty($preferred_service_code)) {
                 <?php elseif ($rate_discount_preview > 0): ?>
                 <div class="aw-rate-pro-teaser" style="display: flex; align-items: center; gap: 4px; font-size: 11px; margin-top: 2px;">
                     <span class="aw-pro-badge" style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 3px;">PRO</span>
-                    <span class="aw-pro-teaser-text" style="color: #16a34a; font-weight: 500;"><?php echo wp_kses_post(wc_price($price - $rate_discount_preview)); ?> (Hemat <?php echo wp_kses_post(wc_price($rate_discount_preview)); ?>)</span>
+                    <span class="aw-pro-teaser-text" style="color: #16a34a; font-weight: 500;"><?php echo wp_kses_post(wc_price(aw_shipping_to_number($price) - $rate_discount_preview)); ?> (Hemat <?php echo wp_kses_post(wc_price($rate_discount_preview)); ?>)</span>
                 </div>
                 <?php endif; ?>
             </div>

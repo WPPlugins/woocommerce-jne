@@ -21,6 +21,10 @@ if (!class_exists('AWShipping_Settings')) :
         private $opt_setting_key = 'aw_shipping_settings';
         private $opt_license_key = 'aw_shipping_license';
 
+        /** Nonce action + field for every settings form posted to submenu_page_callback(). */
+        const SETTINGS_NONCE_ACTION = 'aw_shipping_save_settings';
+        const SETTINGS_NONCE_FIELD  = '_aw_shipping_settings_nonce';
+
         /**
          * Constructor
          *
@@ -67,15 +71,25 @@ if (!class_exists('AWShipping_Settings')) :
                 wp_enqueue_style('font-awesome', 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css', array(), '6.5.1', 'all');
 
                 wp_enqueue_style('select2');
-                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), AW_SHIPPING_VERSION, 'all');
-                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), AW_SHIPPING_VERSION, true);
+                wp_enqueue_style('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array('woocommerce_admin_styles', 'wp-color-picker'), aw_shipping_asset_version('assets/css/admin.css'), 'all');
+                wp_enqueue_script('aw-shipping-admin', aw_shipping_plugin_url() . '/assets/js/admin.js', array('jquery', 'jquery-ui-sortable', 'wc-enhanced-select', 'wp-color-picker'), aw_shipping_asset_version('assets/js/admin.js'), true);
 
                 // Enqueue custom Kiriman (Fulfillment) styles
                 // Default to 'general' when no tab specified (matches default tab in submenu_page_callback)
                 $current_tab = isset($_GET['tab']) && !empty($_GET['tab']) ? sanitize_text_field($_GET['tab']) : 'general';
-                $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper', 'fulfillment_callback'];
+                $fulfillment_tabs = ['fulfillment', 'fulfillment_general', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper', 'fulfillment_callback', 'fulfillment_packing_slip', 'claims'];
                 if (in_array($current_tab, $fulfillment_tabs)) {
-                    wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), AW_SHIPPING_VERSION, 'all');
+                    wp_enqueue_style('aw-shipping-kiriman', aw_shipping_plugin_url() . '/assets/css/fulfillment-settings.css', array(), aw_shipping_asset_version('assets/css/fulfillment-settings.css'), 'all');
+
+                    // QRious for rendering the topup QRIS payment QR directly in the modal
+                    wp_enqueue_script('aw-qrious', aw_shipping_plugin_url() . '/assets/js/vendor/qrious.min.js', array(), '4.0.2', true);
+                }
+
+                // Customize Checkout: the colour preview renders against the real
+                // frontend stylesheet, so what the merchant sees is what ships.
+                if ($current_tab === 'customize_checkout') {
+                    wp_enqueue_style('aw-shipping', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping.css', array(), aw_shipping_asset_version('assets/css/agenwebsite-shipping.css'), 'all');
+                    wp_add_inline_style('aw-shipping', aw_shipping_checkout_palette_css('.aw-shipping-preview .woocommerce-shipping-methods'));
                 }
 
                 // Get license type
@@ -159,16 +173,83 @@ if (!class_exists('AWShipping_Settings')) :
             $success_message = '';
             $error_update = '';
             $error_message = '';
+            $instant_pin_blocked = false;
 
-            // Process save data
-            if (isset($_POST['action'])) {
-                if ($_POST['action'] == 'save') {
-                    $post_options = $_POST['agenwebsite_shipping'] ?? array();
+            // Process save data. Both save actions need the settings nonce (CSRF) and a
+            // store-manager capability; the delete forms of the Custom Tarif / Subsidi tabs
+            // post action=delete and verify their own nonces in their views.
+            $post_action = isset($_POST['action']) ? sanitize_key(wp_unslash($_POST['action'])) : '';
+            if (in_array($post_action, array('save', 'save_awb_config'), true)) {
+                if (!current_user_can('manage_woocommerce') || !current_user_can(aw_shipping_settings_cap())) {
+                    wp_die(
+                        esc_html__('Anda tidak memiliki izin untuk mengubah pengaturan ini.', 'agenwebsite-shipping'),
+                        '',
+                        array('response' => 403)
+                    );
+                }
+                check_admin_referer(self::SETTINGS_NONCE_ACTION, self::SETTINGS_NONCE_FIELD);
+            }
+
+            if ($post_action !== '') {
+                if ($post_action === 'save') {
+                    $post_options = isset($_POST['agenwebsite_shipping']) && is_array($_POST['agenwebsite_shipping'])
+                        ? $_POST['agenwebsite_shipping']
+                        : array();
+                    // $_POST is slashed: store the Ubah Bahasa texts unslashed so an
+                    // apostrophe doesn't come back as \' and gain a backslash per save.
+                    foreach ($post_options as $key => $value) {
+                        if (is_string($value) && strpos($key, 'lang_') === 0) {
+                            $post_options[$key] = wp_unslash($value);
+                        }
+                    }
                     if (!empty($post_options['services'])) {
+                        $existing_service_cod = array();
+                        $existing_opts_for_cod = aw_shipping_options();
+                        if (!empty($existing_opts_for_cod['services']) && is_array($existing_opts_for_cod['services'])) {
+                            foreach ($existing_opts_for_cod['services'] as $existing_srv) {
+                                if (is_array($existing_srv) && !empty($existing_srv['courier_id']) && array_key_exists('cod', $existing_srv)) {
+                                    $existing_service_cod[strtolower(trim((string) $existing_srv['courier_id']))] = ((string) $existing_srv['cod'] === '1') ? '1' : '0';
+                                }
+                            }
+                        }
                         foreach ($post_options['services'] as $key => $service) {
                             if (!isset($service['enable'])) {
                                 $post_options['services'][$key]['enable'] = '0';
                             }
+                            if (isset($service['cod'])) {
+                                $post_options['services'][$key]['cod'] = ((string) $service['cod'] === '1') ? '1' : '0';
+                            } elseif (!empty($service['courier_id'])) {
+                                $cid = strtolower(trim((string) $service['courier_id']));
+                                if (array_key_exists($cid, $existing_service_cod)) {
+                                    $post_options['services'][$key]['cod'] = $existing_service_cod[$cid];
+                                }
+                            }
+                        }
+                    }
+                    if (isset($post_options['cod_fee']) && is_array($post_options['cod_fee'])) {
+                        $existing_opts_for_cod = aw_shipping_options();
+                        if (!aw_shipping_is_everpro_integration_active()) {
+                            if (isset($existing_opts_for_cod['cod_fee'])) {
+                                $post_options['cod_fee'] = $existing_opts_for_cod['cod_fee'];
+                            } else {
+                                unset($post_options['cod_fee']);
+                            }
+                        } else {
+                        $existing_allowed = (isset($existing_opts_for_cod['cod_fee']['allowed_services']) && is_array($existing_opts_for_cod['cod_fee']['allowed_services']))
+                            ? $existing_opts_for_cod['cod_fee']['allowed_services']
+                            : array();
+                        if (isset($post_options['cod_fee']['allowed_services']) && is_array($post_options['cod_fee']['allowed_services'])) {
+                            $normalized_allowed = $existing_allowed;
+                            foreach ($post_options['cod_fee']['allowed_services'] as $srv_id => $srv_cod) {
+                                $clean_id = sanitize_key($srv_id);
+                                if ($clean_id !== '') {
+                                    $normalized_allowed[$clean_id] = ((string) $srv_cod === '1') ? '1' : '0';
+                                }
+                            }
+                            $post_options['cod_fee']['allowed_services'] = $normalized_allowed;
+                        } elseif (!empty($existing_allowed)) {
+                            $post_options['cod_fee']['allowed_services'] = $existing_allowed;
+                        }
                         }
                     }
                     if (!empty($post_options['services_international'])) {
@@ -187,14 +268,18 @@ if (!class_exists('AWShipping_Settings')) :
                     }
 
 
-                    if (isset($_POST['deaktivasi']) && $_POST['deaktivasi'] == 'yes') {
-                        $post_options['license'] = '';
+                    if (isset($_POST['deaktivasi']) && sanitize_key(wp_unslash($_POST['deaktivasi'])) === 'yes') {
+                        // Preserve existing settings; only clear the license key.
+                        $current_options = aw_shipping_options();
+                        $current_options['license'] = '';
 
                         update_option($this->opt_license_key, '');
-                        update_option($this->opt_setting_key, $post_options);
+                        update_option($this->opt_setting_key, $current_options);
 
-                        $success_update = true;
-                        $success_message = 'Pengaturan berhasil disimpan.';
+                        // No license remains — send the user to the setup wizard.
+                        // Redirect here (before any output) so it actually fires.
+                        wp_safe_redirect(admin_url('index.php?page=aw-setup'));
+                        exit;
                     }
 
                     $license = $post_options['license'] ?? '';
@@ -209,7 +294,7 @@ if (!class_exists('AWShipping_Settings')) :
                         }
                     }
                     $validation = aw_shipping_validate_get_license();
-                    if (is_array($validation) && aw_shipping_has_courier_limit() && count($post_options['courier']) > 1) {
+                    if (is_array($validation) && aw_shipping_has_courier_limit() && !empty($post_options['courier']) && count($post_options['courier']) > 1) {
                         $error_update = true;
                         $error_message = aw_shipping_is_lite_license()
                             ? 'Paket Lite hanya bisa memilih 1 kurir. Silakan upgrade ke versi PRO untuk memilih lebih dari 1 kurir.'
@@ -228,6 +313,22 @@ if (!class_exists('AWShipping_Settings')) :
                         // Validate and sanitize the options before saving
                         $post_options = $this->validate_and_sanitize_options($post_options);
 
+                        // Kurir Instan needs the real store pin: the default map position
+                        // (Monas) would quote every instant pickup from Jakarta Pusat.
+                        if (($post_options['instant_enable'] ?? '') === 'yes') {
+                            $stored_options = aw_shipping_options();
+                            $pin_lat = array_key_exists('position_latitude', $post_options) ? $post_options['position_latitude'] : ($stored_options['position_latitude'] ?? '');
+                            $pin_lng = array_key_exists('position_longitude', $post_options) ? $post_options['position_longitude'] : ($stored_options['position_longitude'] ?? '');
+                            if (aw_shipping_is_default_origin_pin($pin_lat, $pin_lng)) {
+                                $post_options['instant_enable'] = 'no';
+                                $instant_pin_blocked = true;
+                            }
+                        }
+
+                        // Whether THIS submit actually carried the legacy-checkout toggle
+                        // (captured before the merge below re-introduces the stored key).
+                        $submitted_force_legacy = array_key_exists('force_legacy_checkout', $post_options);
+
                         // Enforce free version restrictions for checkout customization settings
                         if (aw_shipping_is_free_license()) {
                             // Force flat display mode for free users (lite can change display mode)
@@ -243,9 +344,16 @@ if (!class_exists('AWShipping_Settings')) :
                         $post_options = array_merge($current_options, $post_options);
                         update_option($this->opt_setting_key, $post_options);
 
-                        // Auto-enable WooCommerce COD gateway when COD fee is enabled
+                        // Reconcile Checkout/Cart pages to the requested classic/blocks state
+                        // only when the "Paksa Checkout Klasik" toggle was part of this submit
+                        // (Customize Checkout > Sederhanakan Field Checkout). Idempotent.
+                        if ($submitted_force_legacy) {
+                            aw_shipping_swap_checkout_pages(($post_options['force_legacy_checkout'] ?? 'no') === 'yes');
+                        }
+
+                        // Auto-enable WooCommerce COD gateway when COD fee is enabled and Everpro Integration is active
                         $cod_fee_settings = $post_options['cod_fee'] ?? [];
-                        if (isset($cod_fee_settings['enabled']) && $cod_fee_settings['enabled'] === 'yes') {
+                        if (aw_shipping_is_everpro_integration_active() && isset($cod_fee_settings['enabled']) && $cod_fee_settings['enabled'] === 'yes') {
                             $cod_gateway = get_option('woocommerce_cod_settings', []);
                             if (($cod_gateway['enabled'] ?? 'no') !== 'yes') {
                                 $cod_gateway['enabled'] = 'yes';
@@ -262,12 +370,12 @@ if (!class_exists('AWShipping_Settings')) :
                         $success_update = true;
                         $success_message = 'Pengaturan berhasil disimpan.';
                     }
-                } elseif ($_POST['action'] == 'save_awb_config') {
+                } elseif ($post_action === 'save_awb_config') {
                     // Handle AWB config save for fulfillment tab
                     $settings = get_option($this->opt_setting_key, array());
 
                     // Get AWB data from POST
-                    $awb = isset($_POST['awb']) ? $_POST['awb'] : array();
+                    $awb = isset($_POST['awb']) && is_array($_POST['awb']) ? wp_unslash($_POST['awb']) : array();
 
                     // Sanitize AWB settings (shipper info only)
                     $awb_settings = array(
@@ -316,6 +424,18 @@ if (!class_exists('AWShipping_Settings')) :
                     </div>
                 <?php endif; ?>
 
+                <?php if ($instant_pin_blocked) : ?>
+                    <div class="notice notice-error">
+                        <p><strong><?php esc_html_e('Kurir Instan belum diaktifkan.', 'agenwebsite-shipping'); ?></strong>
+                            <?php esc_html_e('Titik lokasi toko masih di posisi bawaan plugin (Monas, Jakarta Pusat), jadi ongkir kurir instan akan dihitung dari lokasi yang salah. Tandai lokasi toko Anda di Peta Interaktif (tab Kurir Instan, bagian Konfigurasi Peta), lalu centang Aktifkan Kurir Instan dan simpan lagi. Pengaturan lain sudah tersimpan.', 'agenwebsite-shipping'); ?></p>
+                    </div>
+                <?php elseif (($data['instant_enable'] ?? 'no') === 'yes' && aw_shipping_is_default_origin_pin($data['position_latitude'] ?? '', $data['position_longitude'] ?? '')) : ?>
+                    <div class="notice notice-warning">
+                        <p><strong><?php esc_html_e('Kurir Instan tidak tampil di checkout.', 'agenwebsite-shipping'); ?></strong>
+                            <?php esc_html_e('Titik lokasi toko masih di posisi bawaan plugin (Monas, Jakarta Pusat). Tandai lokasi toko Anda di Peta Interaktif (tab Kurir Instan, bagian Konfigurasi Peta) lalu simpan, agar ongkir kurir instan dihitung dari lokasi toko yang benar.', 'agenwebsite-shipping'); ?></p>
+                    </div>
+                <?php endif; ?>
+
                 <?php
                 // Check if WooCommerce checkout is using blocks
                 $is_using_blocks_checkout = false;
@@ -329,9 +449,11 @@ if (!class_exists('AWShipping_Settings')) :
                     }
                 }
 
-                // Only show blocks notice if checkout is using blocks and force_legacy not already enabled
+                // Only show blocks notice if checkout is using blocks and force_legacy not already enabled.
+                // Stored as 'yes'/'no'; tolerate legacy boolean storage from older installs.
                 $aw_settings_blocks = get_option('aw_shipping_settings', array());
-                $force_legacy_enabled = !empty($aw_settings_blocks['force_legacy_checkout']);
+                $flc_stored = $aw_settings_blocks['force_legacy_checkout'] ?? 'no';
+                $force_legacy_enabled = ($flc_stored === 'yes' || $flc_stored === true);
 
                 if ($is_using_blocks_checkout && !$force_legacy_enabled) :
                     // Check for WooCommerce Blocks Integration plugin
@@ -421,39 +543,24 @@ if (!class_exists('AWShipping_Settings')) :
             
 
                     <?php if (!empty($license_code)) : ?>
-                        <div id="agenwebsite-status" style="display:block;">
-                            <table class="woocommerce_agenwebsite_status_table widefat is-large-screen"
-                                    id="wc_agenwebsite_status" cellspacing="0">
-                                <thead>
-                                <tr>
-                                    <th colspan="3">
-                                        <div class="aw-status-header">
-                                            <span class="aw-status-title">Status Produk AgenWebsite</span>
-                                            <button type="button" class="aw-status-toggle" id="aw-status-toggle" title="Hide/Show Status">
-                                                <span class="dashicons dashicons-arrow-up-alt2" id="aw-status-toggle-icon"></span>
-                                            </button>
-                                        </div>
-                                    </th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr>
-                                    <td colspan="3" class="load_status">
-                                        <span>Menghubungkan ke AgenWebsite ...</span>
-                                    </td>
-                                </tr>
-                                </tbody>
-                                <tfoot>
-                                <tr class="aw-modification-compact">
-                                    <td colspan="3">
-                                        <div class="modification-inline">
-                                            <span class="mod-text">Butuh modifikasi ecommerce, pembuatan fitur baru, atau custom shipping? Tim developer kami siap membantu wujudkan kebutuhan toko online Anda!</span>
-                                            <a href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=settings-consult" target="_blank" class="mod-link">Konsultasi Sekarang →</a>
-                                        </div>
-                                    </td>
-                                </tr>
-                                </tfoot>
-                            </table>
+                        <div id="agenwebsite-status" class="aw-status-box" style="display:block;">
+                            <div class="aw-status-header">
+                                <span class="aw-status-title">Status Produk AgenWebsite</span>
+                                <button type="button" class="aw-status-toggle" id="aw-status-toggle" title="Hide/Show Status">
+                                    <span class="dashicons dashicons-arrow-up-alt2" id="aw-status-toggle-icon"></span>
+                                </button>
+                            </div>
+                            <div class="aw-status-body" id="wc_agenwebsite_status">
+                                <div class="load_status">
+                                    <span>Menghubungkan ke AgenWebsite ...</span>
+                                </div>
+                            </div>
+                            <div class="aw-status-foot aw-modification-compact">
+                                <div class="modification-inline">
+                                    <span class="mod-text">Butuh modifikasi ecommerce, pembuatan fitur baru, atau custom shipping? Tim developer kami siap membantu wujudkan kebutuhan toko online Anda!</span>
+                                    <a href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=settings-consult" target="_blank" class="mod-link">Konsultasi Sekarang →</a>
+                                </div>
+                            </div>
                         </div>
 
                         <script type="text/javascript">
@@ -473,20 +580,46 @@ if (!class_exists('AWShipping_Settings')) :
                     $main_section = 'settings'; // Default
                     if ($tab == 'diagnostic') {
                         $main_section = 'diagnostic';
-                    } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper' || $tab == 'fulfillment_callback') {
+                    } elseif ($tab == 'fulfillment' || $tab == 'fulfillment_general' || $tab == 'fulfillment_deduction' || $tab == 'fulfillment_logs' || $tab == 'fulfillment_shipper' || $tab == 'fulfillment_callback' || $tab == 'fulfillment_packing_slip' || $tab == 'claims') {
                         $main_section = 'fulfillment';
                     } elseif ($tab == 'cross_sell') {
                         $main_section = 'cross_sell';
+                    } elseif ($tab == 'license') {
+                        $main_section = 'license';
                     }
                     // Settings includes all shipping options
-                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking', 'cod_fee', 'language', 'custom_tarif', 'subsidi_ongkir'];
+                    $settings_tabs = ['general', 'customize_checkout', 'international', 'instant', 'insurance', 'check_ongkir', 'tracking', 'cod_fee', 'language', 'custom_tarif', 'subsidi_ongkir', 'import'];
                     if (in_array($tab, $settings_tabs)) {
                         $main_section = 'settings';
                     }
                     // Fulfillment sub-tabs
-                    $fulfillment_tabs = ['fulfillment', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper', 'fulfillment_callback'];
+                    $fulfillment_tabs = ['fulfillment', 'fulfillment_general', 'fulfillment_deduction', 'fulfillment_logs', 'fulfillment_shipper', 'fulfillment_callback', 'fulfillment_packing_slip', 'claims'];
                     if (in_array($tab, $fulfillment_tabs)) {
                         $main_section = 'fulfillment';
+                    }
+                    ?>
+
+                    <?php
+                    // Bundle-offer countdown. Renders only inside this plugin's own settings
+                    // page (which is all this callback ever runs on) and only for licensed
+                    // stores — the branch above redirects to the wizard otherwise. Guarded so
+                    // the WordPress.org trunk cannot fatal if the class file is excluded.
+                    if (class_exists('AWShipping_BundleOffer')) {
+                        AWShipping_BundleOffer::instance()->render_banner();
+                    }
+                    // "Perpanjang": paid license expiring within 30 days or just lapsed to
+                    // Free/Lite (no HTTP during render). The trial promo yields to it.
+                    if (class_exists('AWShipping_Renewal')) {
+                        AWShipping_Renewal::instance()->render_notice();
+                    }
+                    // PRO trial: offer, countdown or "PRO aktif" (no HTTP during render).
+                    if (class_exists('AWShipping_Pro_Trial')) {
+                        AWShipping_Pro_Trial::instance()->render_banner();
+                    }
+                    // "Resi pertama" checklist: settings home + Generate Resi dashboard only
+                    // (the class checks the tab, capability and dismissal; no HTTP).
+                    if (class_exists('AWShipping_Activation')) {
+                        AWShipping_Activation::instance()->render_panel();
                     }
                     ?>
 
@@ -512,7 +645,12 @@ if (!class_exists('AWShipping_Settings')) :
                             <span class="dashicons dashicons-admin-tools"></span>
                             Diagnostic
                         </a>
-                        <a class="aw-top-nav-item" 
+                        <a class="aw-top-nav-item <?php echo($main_section == 'license' ? 'active' : ''); ?>"
+                           href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=license'); ?>">
+                            <span class="dashicons dashicons-admin-network"></span>
+                            Lisensi
+                        </a>
+                        <a class="aw-top-nav-item"
                            href="https://support.agenwebsite.com/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping" 
                            target="_blank">
                             <span class="dashicons dashicons-sos"></span>
@@ -594,8 +732,8 @@ if (!class_exists('AWShipping_Settings')) :
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=cod_fee'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-money-bill-wave"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">BIAYA COD<?php if (aw_shipping_is_tab_restricted('cod_fee')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
-                                                <span class="aw-menu-desc">Biaya tambahan COD</span>
+                                                <span class="aw-menu-title">PENGATURAN COD<?php if (aw_shipping_is_tab_restricted('cod_fee')) : ?> <span class="aw-pro-badge">PRO</span><?php endif; ?></span>
+                                                <span class="aw-menu-desc">Layanan &amp; biaya COD</span>
                                             </div>
                                         </a>
                                     </li>
@@ -626,6 +764,21 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
+                                    <?php
+                                    // Woongkir importer: listed only when another plugin's settings are
+                                    // on file (one read-only wp_options query), or when it is open.
+                                    if ($tab === 'import' || (class_exists('AWShipping_Importer') && AWShipping_Importer::instance()->has_sources())) :
+                                        ?>
+                                    <li class="<?php echo($tab == 'import' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=import'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-file-import"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">PINDAH PLUGIN</span>
+                                                <span class="aw-menu-desc">Impor pengaturan Woongkir</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <?php endif; ?>
                                 </ul>
                             </div>
                             
@@ -640,9 +793,6 @@ if (!class_exists('AWShipping_Settings')) :
                                     $options = $this->get_general_options('customize_checkout');
                                     $is_premium = true;
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-customize-checkout.php';
-                                elseif ($tab === 'license') :
-                                    $options = $this->get_general_options('license');
-                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php';
                                 elseif ($tab === 'instant') :
                                     $options = $this->get_general_options('instant');
                                     $is_premium = true;
@@ -673,6 +823,8 @@ if (!class_exists('AWShipping_Settings')) :
                                 elseif ($tab === 'subsidi_ongkir') :
                                     $is_premium = true;
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-subsidi-ongkir.php';
+                                elseif ($tab === 'import') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-import.php';
                                 endif;
                                 ?>
                             </div>
@@ -691,12 +843,30 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
+                                    <li class="<?php echo(($tab == 'fulfillment_general' || $tab == 'fulfillment_callback') ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_general'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-sliders-h"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">PENGATURAN</span>
+                                                <span class="aw-menu-desc">Kolom pesanan, tampilan &amp; callback</span>
+                                            </div>
+                                        </a>
+                                    </li>
                                     <li class="<?php echo($tab == 'fulfillment_shipper' ? 'active' : ''); ?>">
                                         <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_shipper'); ?>">
                                             <span class="aw-menu-icon"><i class="fas fa-store"></i></span>
                                             <div class="aw-menu-content">
                                                 <span class="aw-menu-title">INFORMASI PENGIRIM</span>
                                                 <span class="aw-menu-desc">Data pengirim</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li class="<?php echo($tab == 'fulfillment_packing_slip' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_packing_slip'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-print"></i></span>
+                                            <div class="aw-menu-content">
+                                                <span class="aw-menu-title">TEMPLATE RESI</span>
+                                                <span class="aw-menu-desc">Desain & privasi packing slip</span>
                                             </div>
                                         </a>
                                     </li>
@@ -718,12 +888,12 @@ if (!class_exists('AWShipping_Settings')) :
                                             </div>
                                         </a>
                                     </li>
-                                    <li class="<?php echo($tab == 'fulfillment_callback' ? 'active' : ''); ?>">
-                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=fulfillment_callback'); ?>">
-                                            <span class="aw-menu-icon"><i class="fas fa-exchange-alt"></i></span>
+                                    <li class="<?php echo($tab == 'claims' ? 'active' : ''); ?>">
+                                        <a href="<?php echo admin_url('admin.php?page=agenwebsite_shipping&tab=claims'); ?>">
+                                            <span class="aw-menu-icon"><i class="fas fa-shield-alt"></i></span>
                                             <div class="aw-menu-content">
-                                                <span class="aw-menu-title">CALLBACK</span>
-                                                <span class="aw-menu-desc">Pengaturan callback & status</span>
+                                                <span class="aw-menu-title">KLAIM & KENDALA</span>
+                                                <span class="aw-menu-desc">Klaim & kendala pengiriman</span>
                                             </div>
                                         </a>
                                     </li>
@@ -737,13 +907,17 @@ if (!class_exists('AWShipping_Settings')) :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment.php';
                                 elseif ($tab === 'fulfillment_shipper') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-shipper.php';
+                                elseif ($tab === 'fulfillment_packing_slip') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-packing-slip.php';
                                 elseif ($tab === 'fulfillment_deduction') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-deduction.php';
                                 elseif ($tab === 'fulfillment_logs') :
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-fulfillment-logs.php';
-                                elseif ($tab === 'fulfillment_callback') :
-                                    $options = $this->get_general_options('callback');
+                                elseif ($tab === 'fulfillment_general' || $tab === 'fulfillment_callback') :
+                                    $options = $this->get_general_options('fulfillment_general');
                                     require_once aw_shipping_plugin_path() . '/views/settings/settings-general.php';
+                                elseif ($tab === 'claims') :
+                                    require_once aw_shipping_plugin_path() . '/views/settings/settings-claims.php';
                                 endif;
                                 ?>
                             </div>
@@ -753,6 +927,8 @@ if (!class_exists('AWShipping_Settings')) :
                             $cross_sell = new AWShipping_CrossSell();
                             $cross_sell->render();
                             ?>
+                        <?php elseif ($main_section === 'license') : ?>
+                            <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-license.php'; ?>
                         <?php elseif ($tab === 'diagnostic') : ?>
                             <?php require_once aw_shipping_plugin_path() . '/views/settings/settings-diagnostic.php'; ?>
                         <?php endif; ?>
@@ -766,7 +942,7 @@ if (!class_exists('AWShipping_Settings')) :
                 <div class="aw-modal-container">
                     <div class="aw-modal-header">
                         <div class="aw-modal-icon">⚠️</div>
-                        <h3>Konfirmasi Deaktivasi Lisensi</h3>
+                        <h3>Konfirmasi Ubah Lisensi</h3>
                         <button type="button" class="aw-modal-close" id="aw-modal-close">
                             <span class="dashicons dashicons-no-alt"></span>
                         </button>
@@ -881,7 +1057,6 @@ if (!class_exists('AWShipping_Settings')) :
         {
             $options = [];
             if ($type == 'general') {
-                $validation = aw_shipping_validate_get_license();
                 $origin = json_decode(file_get_contents(aw_shipping_plugin_path() . '/data/origins.json'), true);
                 $origins = [];
                 foreach ($origin as $key => $value) {
@@ -918,14 +1093,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'default' => '10110',
                         'description' => 'Masukkan kode pos asal pengiriman untuk kurir domestik.',
                     ],
-                    'currency_converter_enable' => [
-                        'id' => 'currency_converter_enable',
-                        'title' => 'Aktifkan Konverter Mata Uang',
-                        'type' => 'checkbox',
-                        'label' => 'Aktifkan konverter mata uang untuk harga ongkir.',
-                        'default' => 'no',
-                        'description' => 'Aktifkan fitur ini untuk mengonversi harga ongkir ke mata uang yang Anda pilih.',
-                    ],
                     'default_weight' => [
                         'id' => 'default_weight',
                         'title' => 'Berat Default (kg)',
@@ -948,9 +1115,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'type' => 'courier_service',
                     ],
                 ];
-                if(in_array($validation['type'], ['free', 'lite'])) {
-                    unset($options['currency_converter_enable']);
-                }
             } elseif ($type == 'instant') {
                 $options = [
                     // Basic Settings Section
@@ -999,6 +1163,14 @@ if (!class_exists('AWShipping_Settings')) :
                         ],
                         'description' => 'Pilih penyedia tile peta untuk tampilan visual'
                     ],
+                    'instant_gps_popup_enable' => [
+                        'id' => 'instant_gps_popup_enable',
+                        'title' => 'Popup Lokasi GPS',
+                        'type' => 'checkbox',
+                        'label' => 'Aktifkan tombol "Gunakan Lokasi Saya" (GPS) di popup checkout',
+                        'default' => 'yes',
+                        'description' => 'Pembeli dapat menandai lokasi otomatis lewat GPS perangkat saat memilih Lokasi Pengiriman Instan. Popup akan mencoba GPS otomatis saat dibuka, dengan tombol cadangan jika izin ditolak.',
+                    ],
                     'position_latitude' => [
                         'id' => 'position_latitude',
                         'title' => 'Latitude Toko',
@@ -1022,19 +1194,34 @@ if (!class_exists('AWShipping_Settings')) :
                         'description' => 'Klik pada peta atau gunakan kotak pencarian untuk mengatur lokasi toko Anda. Ini akan otomatis memperbarui koordinat di atas. <br><small>📍 Didukung oleh OpenStreetMap - tidak perlu API key!</small>'
                     ],
 
+                    // Appearance Section
+                    'instant_appearance_title' => [
+                        'id' => 'instant_appearance_title',
+                        'title' => 'Tampilan',
+                        'type' => 'title',
+                        'description' => 'Sesuaikan tampilan popup pinpoint dan kolom lokasi di checkout'
+                    ],
+                    'instant_primary_color' => [
+                        'id' => 'instant_primary_color',
+                        'title' => 'Warna Utama',
+                        'type' => 'color',
+                        'default' => '#ff7f00',
+                        'description' => 'Warna utama popup pinpoint — tombol, penanda lokasi (pin), dan semua aksen mengikuti warna ini.',
+                    ],
+
                     // Operational Schedule Section
-                    'instant_excluded_days_title' => [
-                        'id' => 'instant_excluded_days_title',
+                    'instant_operational_days_title' => [
+                        'id' => 'instant_operational_days_title',
                         'title' => 'Jadwal Operasional',
                         'type' => 'title',
-                        'description' => 'Konfigurasi hari-hari dimana layanan kurir instan tidak tersedia'
+                        'description' => 'Konfigurasi hari-hari dimana layanan kurir instan tersedia'
                     ],
-                    'instant_excluded_days' => [
-                        'id' => 'instant_excluded_days',
-                        'title' => 'Hari Libur Kurir Instan',
+                    'instant_operational_days' => [
+                        'id' => 'instant_operational_days',
+                        'title' => 'Hari Operasional Kurir Instan',
                         'type' => 'multiselect_days',
-                        'default' => [],
-                        'description' => 'Pilih hari-hari dimana layanan kurir instan tidak tersedia. Pada hari-hari yang dipilih, opsi pengiriman instan tidak akan ditampilkan di checkout.',
+                        'default' => [0, 1, 2, 3, 4, 5, 6],
+                        'description' => 'Pilih hari-hari dimana layanan kurir instan tersedia. Secara default semua hari aktif. Pada hari yang tidak dipilih, opsi pengiriman instan tidak akan ditampilkan di checkout.',
                     ],
 
                 ];
@@ -1066,9 +1253,24 @@ if (!class_exists('AWShipping_Settings')) :
                         'title' => 'Layanan Kurir',
                         'type' => 'courier_international_service',
                     ],
+                    'currency_converter_enable' => [
+                        'id' => 'currency_converter_enable',
+                        'title' => 'Aktifkan Konverter Mata Uang',
+                        'type' => 'checkbox',
+                        'label' => 'Aktifkan konverter mata uang untuk harga ongkir.',
+                        'default' => 'no',
+                        'description' => 'Aktifkan fitur ini untuk mengonversi harga ongkir ke mata uang yang Anda pilih.',
+                    ],
                 ];
             } elseif ($type == 'insurance') {
                 $options = [
+                    // Basic Settings Section
+                    'insurance_basic_title' => [
+                        'id' => 'insurance_basic_title',
+                        'title' => 'Pengaturan Dasar',
+                        'type' => 'title',
+                        'description' => 'Konfigurasi fitur asuransi pengiriman'
+                    ],
                     'insurance_enable' => [
                         'id' => 'insurance_enable',
                         'title' => 'Aktifkan Asuransi',
@@ -1126,6 +1328,13 @@ if (!class_exists('AWShipping_Settings')) :
                 ];
             } elseif ($type == 'check_ongkir') {
                 $options = [
+                    // Basic Settings Section
+                    'check_ongkir_basic_title' => [
+                        'id' => 'check_ongkir_basic_title',
+                        'title' => 'Pengaturan Dasar',
+                        'type' => 'title',
+                        'description' => 'Konfigurasi kalkulator cek ongkir di halaman produk'
+                    ],
                     'check_ongkir_enable' => [
                         'id' => 'check_ongkir_enable',
                         'title' => 'Aktifkan Cek Ongkir',
@@ -1236,22 +1445,6 @@ if (!class_exists('AWShipping_Settings')) :
                         'description' => 'Ketika diaktifkan, pemilihan kota akan menggunakan popup dengan pencarian yang lebih user-friendly, terutama untuk mobile.',
                         'pro_only' => true,
                     ],
-                    'display_mode' => [
-                        'id' => 'display_mode',
-                        'title' => 'Mode Tampilan Ongkir',
-                        'type' => 'select',
-                        'default' => $is_pro ? 'by_speed' : 'flat',
-                        'options' => [
-                            'by_speed' => 'Urutkan berdasarkan Kecepatan Pengiriman' . (!$is_pro ? ' (PRO)' : ''),
-                            'grouped' => 'Kelompokkan berdasarkan Kurir' . (!$is_pro ? ' (PRO)' : ''),
-                            'by_price' => 'Urutkan berdasarkan Harga' . (!$is_pro ? ' (PRO)' : ''),
-                            'flat' => 'Daftar Sederhana (Default)',
-                        ],
-                        'description' => !$is_pro
-                            ? 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout. <strong>Mode tampilan lanjutan (Kecepatan, Kurir, Harga) hanya tersedia untuk lisensi PRO.</strong> Lisensi FREE hanya dapat menggunakan mode Daftar Sederhana.'
-                            : 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout.',
-                        'pro_only' => true,
-                    ],
                     'enable_total_weight' => [
                         'id' => 'enable_total_weight',
                         'title' => 'Aktifkan Total Berat',
@@ -1271,6 +1464,78 @@ if (!class_exists('AWShipping_Settings')) :
                         ],
                         'description' => 'Pilih posisi kotak pencarian dalam popup pemilihan kota.',
                         'pro_only' => true,
+                    ],
+                    'checkout_colors_title' => [
+                        'id' => 'checkout_colors_title',
+                        'title' => 'Tampilan Metode Pengiriman',
+                        'type' => 'title',
+                        'description' => 'Atur cara daftar ongkir dikelompokkan dan diwarnai di halaman checkout. Empat warna di bawah cukup untuk seluruh komponen: warna lain (hover, latar terpilih, teks sekunder) dihitung otomatis agar kontrasnya tetap terbaca. Semua perubahan langsung terlihat di pratinjau.'
+                    ],
+                    'display_mode' => [
+                        'id' => 'display_mode',
+                        'title' => 'Mode Tampilan Ongkir',
+                        'type' => 'select',
+                        'default' => $is_pro ? 'by_speed' : 'flat',
+                        'options' => [
+                            'by_speed' => 'Urutkan berdasarkan Kecepatan Pengiriman' . (!$is_pro ? ' (PRO)' : ''),
+                            'grouped' => 'Kelompokkan berdasarkan Kurir' . (!$is_pro ? ' (PRO)' : ''),
+                            'by_price' => 'Urutkan berdasarkan Harga' . (!$is_pro ? ' (PRO)' : ''),
+                            'flat' => 'Daftar Sederhana (Default)',
+                        ],
+                        'description' => !$is_pro
+                            ? 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout. <strong>Mode tampilan lanjutan (Kecepatan, Kurir, Harga) hanya tersedia untuk lisensi PRO.</strong> Lisensi FREE hanya dapat menggunakan mode Daftar Sederhana.'
+                            : 'Pilih bagaimana opsi pengiriman ditampilkan di halaman checkout.',
+                        'pro_only' => true,
+                    ],
+                    'checkout_accent_color' => [
+                        'id' => 'checkout_accent_color',
+                        'title' => 'Warna Aksen',
+                        'type' => 'color',
+                        'default' => '#015c80',
+                        'description' => 'Dipakai untuk opsi terpilih, radio button, label "Termurah", dan indikator fokus keyboard.',
+                        'pro_only' => true,
+                    ],
+                    'checkout_text_color' => [
+                        'id' => 'checkout_text_color',
+                        'title' => 'Warna Teks',
+                        'type' => 'color',
+                        'default' => '#1f2a37',
+                        'description' => 'Warna nama layanan dan harga. Teks sekunder (estimasi, jumlah layanan) diturunkan dari warna ini.',
+                        'pro_only' => true,
+                    ],
+                    'checkout_surface_color' => [
+                        'id' => 'checkout_surface_color',
+                        'title' => 'Warna Latar Kartu',
+                        'type' => 'color',
+                        'default' => '#ffffff',
+                        'description' => 'Latar belakang kartu kurir dan baris layanan.',
+                        'pro_only' => true,
+                    ],
+                    'checkout_border_color' => [
+                        'id' => 'checkout_border_color',
+                        'title' => 'Warna Garis Tepi',
+                        'type' => 'color',
+                        'default' => '#e4e9ef',
+                        'description' => 'Garis tepi kartu dan pemisah antar bagian.',
+                        'pro_only' => true,
+                    ],
+                    'checkout_corner_style' => [
+                        'id' => 'checkout_corner_style',
+                        'title' => 'Bentuk Sudut',
+                        'type' => 'select',
+                        'default' => 'rounded',
+                        'options' => [
+                            'rounded' => 'Membulat (14px)',
+                            'soft' => 'Sedikit membulat (8px)',
+                            'square' => 'Kotak (0px)',
+                        ],
+                        'description' => 'Satu nilai dipakai untuk semua kartu dan baris agar bentuknya konsisten.',
+                        'pro_only' => true,
+                    ],
+                    'checkout_colors_preview' => [
+                        'id' => 'checkout_colors_preview',
+                        'title' => 'Pratinjau',
+                        'type' => 'checkout_preview',
                     ],
                 ];
             } elseif ($type == 'language') {
@@ -1452,6 +1717,27 @@ if (!class_exists('AWShipping_Settings')) :
                         'default' => 'opsi',
                         'description' => 'Suffix untuk menampilkan jumlah opsi (contoh: "5 opsi").',
                     ],
+                    'lang_group_custom' => [
+                        'id' => 'lang_group_custom',
+                        'title' => 'Label Grup Custom Tarif',
+                        'type' => 'text',
+                        'default' => 'Kurir Toko',
+                        'description' => 'Judul grup layanan Custom Tarif pada tampilan "Kelompokkan berdasarkan Kurir".',
+                    ],
+                    'lang_group_other' => [
+                        'id' => 'lang_group_other',
+                        'title' => 'Label Grup Lainnya',
+                        'type' => 'text',
+                        'default' => 'Lainnya',
+                        'description' => 'Judul grup untuk layanan yang kurirnya tidak dikenali.',
+                    ],
+                    'lang_cheapest' => [
+                        'id' => 'lang_cheapest',
+                        'title' => 'Label Ongkir Termurah',
+                        'type' => 'text',
+                        'default' => 'Termurah',
+                        'description' => 'Label kecil pada layanan dengan ongkir termurah di setiap grup.',
+                    ],
 
                     // Insurance Section
                     'lang_insurance_title_section' => [
@@ -1632,7 +1918,7 @@ if (!class_exists('AWShipping_Settings')) :
                         'description' => 'Header untuk bagian detail pesanan (plain text email).',
                     ],
                 ];
-            } elseif ($type == 'callback') {
+            } elseif ($type == 'fulfillment_general' || $type == 'callback') {
                 $order_statuses = function_exists('wc_get_order_statuses') ? wc_get_order_statuses() : [];
                 $status_options = [];
                 foreach ($order_statuses as $status_key => $status_label) {
@@ -1641,6 +1927,43 @@ if (!class_exists('AWShipping_Settings')) :
                 }
 
                 $options = [
+                    // --- Order list display (moved from Diagnostic + fulfillment dashboard) ---
+                    'fulfillment_display_title' => [
+                        'id' => 'fulfillment_display_title',
+                        'title' => 'Kolom & Tampilan Pesanan',
+                        'type' => 'title',
+                        'description' => 'Atur tampilan fitur Generate Resi pada daftar pesanan WooCommerce.',
+                    ],
+                    'enable_order_list_fulfillment' => [
+                        'id' => 'enable_order_list_fulfillment',
+                        'title' => 'Tombol Fulfillment di List Order',
+                        'type' => 'checkbox',
+                        'label' => 'Tampilkan kolom "Pengiriman" dan tombol "Create AWB" pada halaman daftar pesanan WooCommerce.',
+                        'default' => 'yes',
+                        'description' => 'Nonaktifkan jika Anda tidak ingin menampilkan kolom dan tombol fulfillment di daftar pesanan.',
+                    ],
+                    'fulfillment_show_tracking_snapshot' => [
+                        'id' => 'fulfillment_show_tracking_snapshot',
+                        'title' => 'Info Pelacakan di Kolom Pengiriman',
+                        'type' => 'checkbox',
+                        'label' => 'Tampilkan status pengiriman (badge), waktu update, dan pesan kurir terakhir di bawah nomor resi.',
+                        'default' => 'yes',
+                        'description' => 'Nonaktifkan untuk merapikan tampilan kolom Pengiriman pada daftar pesanan.',
+                    ],
+                    'fulfillment_eligible_title' => [
+                        'id' => 'fulfillment_eligible_title',
+                        'title' => 'Syarat Generate Resi',
+                        'type' => 'title',
+                        'description' => 'Tentukan status pesanan WooCommerce yang boleh dibuatkan resi.',
+                    ],
+                    'fulfillment_eligible_statuses' => [
+                        'id' => 'fulfillment_eligible_statuses',
+                        'title' => 'Status Pesanan yang Diizinkan',
+                        'type' => 'checkbox_list',
+                        'options' => aw_shipping_generate_resi_status_options(),
+                        'default' => ['processing', 'on-hold'],
+                        'description' => 'Tombol Generate Resi hanya muncul untuk pesanan dengan status yang dicentang, termasuk di Pengiriman Massal. Jika tidak ada yang dicentang, tombol disembunyikan di semua pesanan. Berlaku juga untuk integrasi Everpro.',
+                    ],
                     'callback_awb_title' => [
                         'id' => 'callback_awb_title',
                         'title' => 'Callback Resi (AWB)',
@@ -1654,6 +1977,26 @@ if (!class_exists('AWShipping_Settings')) :
                         'options' => $status_options,
                         'default' => 'shipped',
                         'description' => 'Status pesanan yang akan diset setelah resi (AWB) berhasil diterima melalui callback.',
+                    ],
+                    'tracking_refresh_title' => [
+                        'id' => 'tracking_refresh_title',
+                        'title' => 'Auto-Refresh Tracking (Per Jam)',
+                        'type' => 'title',
+                        'description' => 'Perbarui status resi dari kurir secara otomatis setiap jam untuk pesanan yang sudah dikirim.',
+                    ],
+                    'enable_tracking_auto_refresh' => [
+                        'id' => 'enable_tracking_auto_refresh',
+                        'title' => 'Aktifkan Auto-Refresh',
+                        'type' => 'checkbox',
+                        'label' => 'Ambil status & update terakhir dari kurir setiap jam, tampilkan di kolom Resi',
+                        'default' => 'yes',
+                        'description' => 'Jika diaktifkan, plugin memeriksa status pengiriman setiap jam dan menyimpan status, pesan terakhir, serta waktu update untuk ditampilkan di daftar pesanan. Status DELIVERED/COMPLETED akan otomatis menyelesaikan pesanan sesuai pengaturan di bawah.',
+                    ],
+                    'tracking_refresh_status' => [
+                        'id' => 'tracking_refresh_status',
+                        'title' => 'Status Eksekusi',
+                        'type' => 'custom',
+                        'path' => aw_shipping_plugin_path() . '/views/settings/partials/tracking-cron-status.php',
                     ],
                     'callback_delivered_title' => [
                         'id' => 'callback_delivered_title',
@@ -1706,6 +2049,10 @@ if (!class_exists('AWShipping_Settings')) :
          */
         private function validate_and_sanitize_options($options)
         {
+            if (isset($options['zipcode'])) {
+                $options['zipcode'] = aw_shipping_sanitize_zipcode($options['zipcode']);
+            }
+
             // Sanitize text fields
             if (isset($options['position_latitude'])) {
                 $options['position_latitude'] = sanitize_text_field($options['position_latitude']);
@@ -1715,9 +2062,35 @@ if (!class_exists('AWShipping_Settings')) :
                 $options['position_longitude'] = sanitize_text_field($options['position_longitude']);
             }
 
+            // Validate color fields — accept "#rrggbb", "rrggbb", "#rgb", "rgb";
+            // normalize to lowercase "#rrggbb" (darken_color() expects 6 digits)
+            if (isset($options['instant_primary_color'])) {
+                $color = ltrim(trim(sanitize_text_field($options['instant_primary_color'])), '#');
+                if (preg_match('/^[0-9a-fA-F]{3}$/', $color)) {
+                    $color = $color[0] . $color[0] . $color[1] . $color[1] . $color[2] . $color[2];
+                }
+                $options['instant_primary_color'] = preg_match('/^[0-9a-fA-F]{6}$/', $color)
+                    ? '#' . strtolower($color)
+                    : '#ff7f00';
+            }
+
+            // Checkout palette (Customize Checkout > Warna Metode Pengiriman).
+            // Same normalization as above, falling back to the shipped default so
+            // a cleared field can never render an unstyled checkout.
+            $checkout_color_defaults = aw_shipping_checkout_color_defaults();
+            foreach (['checkout_accent_color', 'checkout_text_color', 'checkout_surface_color', 'checkout_border_color'] as $field) {
+                if (isset($options[$field])) {
+                    $options[$field] = aw_shipping_sanitize_hex(
+                        sanitize_text_field($options[$field]),
+                        $checkout_color_defaults[$field]
+                    );
+                }
+            }
+
             // Validate select options
             $select_validations = [
-                'maps_tile_provider' => ['openstreetmap', 'cartodb', 'stamen']
+                'maps_tile_provider' => ['openstreetmap', 'cartodb', 'stamen'],
+                'checkout_corner_style' => ['rounded', 'soft', 'square'],
             ];
 
             foreach ($select_validations as $field => $valid_values) {
@@ -1728,12 +2101,52 @@ if (!class_exists('AWShipping_Settings')) :
 
             // Validate checkboxes
             $checkbox_fields = [
-                'instant_enable'
+                'instant_enable',
+                'instant_gps_popup_enable',
+                'fulfillment_show_tracking_snapshot',
+                'enable_order_list_fulfillment',
+                // Simple-checkout toggles (Customize Checkout tab)
+                'force_legacy_checkout',
+                'hide_billing_last_name',
+                'hide_billing_company',
+                'hide_billing_address_2',
+                'hide_billing_email',
+                'hide_order_comments',
             ];
             foreach ($checkbox_fields as $field) {
                 if (isset($options[$field])) {
                     $options[$field] = in_array($options[$field], ['yes', 'no']) ? $options[$field] : 'no';
                 }
+            }
+
+            // Generate Resi eligible statuses: only real, shippable statuses survive.
+            // The hidden "" input posts a string when nothing is ticked, which is
+            // stored as an explicit empty list (button hidden everywhere).
+            if (isset($options['fulfillment_eligible_statuses'])) {
+                $allowed = array_keys(aw_shipping_generate_resi_status_options());
+                $options['fulfillment_eligible_statuses'] = is_array($options['fulfillment_eligible_statuses'])
+                    ? array_values(array_intersect(array_map('sanitize_key', $options['fulfillment_eligible_statuses']), $allowed))
+                    : [];
+            }
+
+            // Sanitize packing-slip (Template Resi) settings
+            if (isset($options['packing_slip']) && is_array($options['packing_slip'])) {
+                $ps = $options['packing_slip'];
+
+                $template = isset($ps['template']) ? sanitize_key($ps['template']) : 'standard';
+                if (!in_array($template, ['standard', 'compact', 'invoice'], true)) {
+                    $template = 'standard';
+                }
+
+                $options['packing_slip'] = [
+                    'template'   => $template,
+                    'show_logo'  => (isset($ps['show_logo']) && $ps['show_logo'] === 'yes') ? 'yes' : 'no',
+                    'store_logo' => isset($ps['store_logo']) ? esc_url_raw(trim($ps['store_logo'])) : '',
+                    'store_text' => isset($ps['store_text']) ? sanitize_text_field($ps['store_text']) : '',
+                    'mask_name'  => (isset($ps['mask_name']) && $ps['mask_name'] === 'yes') ? 'yes' : 'no',
+                    'mask_phone' => (isset($ps['mask_phone']) && $ps['mask_phone'] === 'yes') ? 'yes' : 'no',
+                    'code_type'  => (isset($ps['code_type']) && $ps['code_type'] === 'qrcode') ? 'qrcode' : 'barcode',
+                ];
             }
 
             return $options;
@@ -1760,8 +2173,8 @@ if (!class_exists('AWShipping_Settings')) :
             $enabled = isset($_POST['enabled']) && $_POST['enabled'] == '1';
 
             // List of allowed features to toggle
+            // Note: 'enable_order_list_fulfillment' moved to the Generate Resi > Pengaturan form.
             $allowed_features = array(
-                'enable_order_list_fulfillment',
                 'force_legacy_checkout',
             );
 
@@ -1772,15 +2185,15 @@ if (!class_exists('AWShipping_Settings')) :
             // Get current settings
             $settings = get_option($this->opt_setting_key, array());
 
-            // Update the feature setting
-            $settings[$feature] = $enabled;
+            // Update the feature setting (stored as 'yes'/'no' to match the settings form).
+            $settings[$feature] = $enabled ? 'yes' : 'no';
 
             // Save settings
             update_option($this->opt_setting_key, $settings);
 
             $pages_info = '';
             if ($feature === 'force_legacy_checkout') {
-                $pages_modified = $this->swap_checkout_pages($enabled);
+                $pages_modified = aw_shipping_swap_checkout_pages($enabled);
                 if (!empty($pages_modified)) {
                     $pages_info = ' Halaman ' . implode(' & ', $pages_modified) . ' telah diperbarui.';
                 }
@@ -1795,69 +2208,18 @@ if (!class_exists('AWShipping_Settings')) :
         }
 
         /**
-         * Swap checkout/cart pages between Blocks and Legacy shortcode
+         * Swap checkout/cart pages between Blocks and Legacy shortcode.
+         *
+         * Thin wrapper kept for backward compatibility — the implementation now lives
+         * in the reusable aw_shipping_swap_checkout_pages() helper so activation and the
+         * settings save flow can share it.
          *
          * @param bool $force_legacy True = switch to legacy shortcodes, False = switch back to blocks
          * @return array List of page names that were modified
          */
         private function swap_checkout_pages($force_legacy)
         {
-            if (!function_exists('wc_get_page_id')) {
-                return array();
-            }
-
-            $pages_modified = array();
-
-            $page_map = array(
-                'checkout' => array(
-                    'block'     => 'wp:woocommerce/checkout',
-                    'shortcode' => '[woocommerce_checkout]',
-                    'block_html' => "<!-- wp:woocommerce/checkout -->\n<div class=\"wp-block-woocommerce-checkout is-loading\"></div>\n<!-- /wp:woocommerce/checkout -->",
-                    'label'     => 'Checkout',
-                ),
-                'cart' => array(
-                    'block'     => 'wp:woocommerce/cart',
-                    'shortcode' => '[woocommerce_cart]',
-                    'block_html' => "<!-- wp:woocommerce/cart -->\n<div class=\"wp-block-woocommerce-cart is-loading\"></div>\n<!-- /wp:woocommerce/cart -->",
-                    'label'     => 'Cart',
-                ),
-            );
-
-            foreach ($page_map as $page_type => $config) {
-                $page_id = wc_get_page_id($page_type);
-                if ($page_id <= 0) {
-                    continue;
-                }
-
-                $content = get_post_field('post_content', $page_id);
-                $has_block = strpos($content, $config['block']) !== false;
-                $legacy_content = "<!-- wp:shortcode -->\n" . $config['shortcode'] . "\n<!-- /wp:shortcode -->";
-
-                if ($force_legacy && $has_block) {
-                    $new_content = preg_replace(
-                        '/<!-- wp:woocommerce\/' . preg_quote($page_type, '/') . '[\s\S]*?<!-- \/wp:woocommerce\/' . preg_quote($page_type, '/') . ' -->/',
-                        $legacy_content,
-                        $content
-                    );
-                    wp_update_post(array('ID' => $page_id, 'post_content' => $new_content));
-                    $pages_modified[] = $config['label'];
-                } elseif (!$force_legacy && !$has_block && strpos($content, $config['shortcode']) !== false) {
-                    $new_content = preg_replace(
-                        '/<!-- wp:shortcode -->\s*' . preg_quote($config['shortcode'], '/') . '\s*<!-- \/wp:shortcode -->/',
-                        $config['block_html'],
-                        $content,
-                        1,
-                        $count
-                    );
-                    if ($count === 0) {
-                        $new_content = str_replace($config['shortcode'], $config['block_html'], $content);
-                    }
-                    wp_update_post(array('ID' => $page_id, 'post_content' => $new_content));
-                    $pages_modified[] = $config['label'];
-                }
-            }
-
-            return $pages_modified;
+            return aw_shipping_swap_checkout_pages($force_legacy);
         }
     }
 

@@ -19,6 +19,8 @@ $lang_presets = [
     'en' => aw_shipping_plugin_url() . '/data/lang-en.json',
 ];
 
+$pinpoint_defaults = aw_shipping_pinpoint_text_defaults();
+
 // Define language options using same structure as settings-general.php
 $options = [
     // Language Preset Selector
@@ -81,6 +83,74 @@ $options = [
         'default' => 'Total berat'
     ],
 
+    // Checkout Field Labels
+    'lang_fields_title' => [
+        'id' => 'lang_fields_title',
+        'title' => __('Label Field Checkout', 'agenwebsite-shipping'),
+        'type' => 'title',
+        'description' => __('Nama/label field standar pada halaman checkout. Kosongkan untuk memakai teks default Bahasa Indonesia.', 'agenwebsite-shipping')
+    ],
+    'lang_field_first_name' => [
+        'id' => 'lang_field_first_name',
+        'title' => __('Label Nama Depan', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Nama Depan'
+    ],
+    'lang_field_last_name' => [
+        'id' => 'lang_field_last_name',
+        'title' => __('Label Nama Belakang', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Nama Belakang'
+    ],
+    'lang_field_company' => [
+        'id' => 'lang_field_company',
+        'title' => __('Label Perusahaan', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Nama Perusahaan'
+    ],
+    'lang_field_country' => [
+        'id' => 'lang_field_country',
+        'title' => __('Label Negara', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Negara / Wilayah'
+    ],
+    'lang_field_address_1' => [
+        'id' => 'lang_field_address_1',
+        'title' => __('Label Alamat', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Alamat'
+    ],
+    'lang_field_address_2' => [
+        'id' => 'lang_field_address_2',
+        'title' => __('Label Alamat (Baris 2)', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Alamat (Baris 2)'
+    ],
+    'lang_field_postcode' => [
+        'id' => 'lang_field_postcode',
+        'title' => __('Label Kode Pos', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Kode Pos'
+    ],
+    'lang_field_phone' => [
+        'id' => 'lang_field_phone',
+        'title' => __('Label Nomor HP', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Nomor HP / WhatsApp'
+    ],
+    'lang_field_email' => [
+        'id' => 'lang_field_email',
+        'title' => __('Label Email', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Alamat Email'
+    ],
+    'lang_field_order_comments' => [
+        'id' => 'lang_field_order_comments',
+        'title' => __('Label Catatan Pesanan', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Catatan Pesanan'
+    ],
+
     // City Popup
     'lang_popup_title_section' => [
         'id' => 'lang_popup_title_section',
@@ -117,6 +187,184 @@ $options = [
         'title' => __('Pesan Error', 'agenwebsite-shipping'),
         'type' => 'text',
         'default' => 'Terjadi kesalahan saat mencari lokasi. Silakan coba lagi.'
+    ],
+
+    // Pinpoint Lokasi (Kurir Instan)
+    'lang_pinpoint_title' => [
+        'id' => 'lang_pinpoint_title',
+        'title' => __('Pinpoint Lokasi (Kurir Instan)', 'agenwebsite-shipping'),
+        'type' => 'title',
+        'description' => __('Teks kartu "Tentukan Lokasi Pengiriman", popup peta, dan pesannya. Kosongkan untuk memakai teks default.', 'agenwebsite-shipping')
+    ],
+    'lang_pinpoint_field_label' => [
+        'id' => 'lang_pinpoint_field_label',
+        'title' => __('Label Field', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_field_label']
+    ],
+    'lang_pinpoint_empty_title' => [
+        'id' => 'lang_pinpoint_empty_title',
+        'title' => __('Judul Kartu', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_empty_title'],
+        'description' => __('Judul kartu saat titik lokasi belum dipilih.', 'agenwebsite-shipping')
+    ],
+    'lang_pinpoint_empty_desc' => [
+        'id' => 'lang_pinpoint_empty_desc',
+        'title' => __('Deskripsi Kartu', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_empty_desc']
+    ],
+    'lang_pinpoint_select_button' => [
+        'id' => 'lang_pinpoint_select_button',
+        'title' => __('Tombol Pilih Lokasi', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_select_button']
+    ],
+    'lang_pinpoint_change_button' => [
+        'id' => 'lang_pinpoint_change_button',
+        'title' => __('Tombol Ubah Lokasi', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_change_button'],
+        'description' => __('Tombol di atas peta kecil setelah titik dipilih.', 'agenwebsite-shipping')
+    ],
+    'lang_pinpoint_modal_eyebrow' => [
+        'id' => 'lang_pinpoint_modal_eyebrow',
+        'title' => __('Label Atas Popup', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_modal_eyebrow']
+    ],
+    'lang_pinpoint_modal_title' => [
+        'id' => 'lang_pinpoint_modal_title',
+        'title' => __('Judul Popup Peta', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_modal_title']
+    ],
+    'lang_pinpoint_modal_subtitle' => [
+        'id' => 'lang_pinpoint_modal_subtitle',
+        'title' => __('Subjudul Popup Peta', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_modal_subtitle']
+    ],
+    'lang_pinpoint_search_placeholder' => [
+        'id' => 'lang_pinpoint_search_placeholder',
+        'title' => __('Placeholder Pencarian Alamat', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_search_placeholder']
+    ],
+    'lang_pinpoint_use_my_location' => [
+        'id' => 'lang_pinpoint_use_my_location',
+        'title' => __('Tombol Lokasi Saya', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_use_my_location']
+    ],
+    'lang_pinpoint_footer_hint' => [
+        'id' => 'lang_pinpoint_footer_hint',
+        'title' => __('Petunjuk Geser Peta', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_footer_hint']
+    ],
+    'lang_pinpoint_confirm_button' => [
+        'id' => 'lang_pinpoint_confirm_button',
+        'title' => __('Tombol Konfirmasi Titik', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_confirm_button']
+    ],
+    'lang_pinpoint_map_loading' => [
+        'id' => 'lang_pinpoint_map_loading',
+        'title' => __('Pesan Memuat Peta', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_map_loading']
+    ],
+    'lang_pinpoint_map_error' => [
+        'id' => 'lang_pinpoint_map_error',
+        'title' => __('Pesan Peta Gagal Dimuat', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_map_error']
+    ],
+    'lang_pinpoint_search_min_chars' => [
+        'id' => 'lang_pinpoint_search_min_chars',
+        'title' => __('Pesan Minimal Karakter', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_search_min_chars']
+    ],
+    'lang_pinpoint_searching' => [
+        'id' => 'lang_pinpoint_searching',
+        'title' => __('Pesan Sedang Mencari', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_searching']
+    ],
+    'lang_pinpoint_no_results' => [
+        'id' => 'lang_pinpoint_no_results',
+        'title' => __('Pesan Lokasi Tidak Ditemukan', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_no_results']
+    ],
+    'lang_pinpoint_search_error' => [
+        'id' => 'lang_pinpoint_search_error',
+        'title' => __('Pesan Pencarian Gagal', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_search_error']
+    ],
+    'lang_pinpoint_finding_address' => [
+        'id' => 'lang_pinpoint_finding_address',
+        'title' => __('Pesan Mencari Alamat', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_finding_address']
+    ],
+    'lang_pinpoint_address_not_found' => [
+        'id' => 'lang_pinpoint_address_not_found',
+        'title' => __('Pesan Alamat Tidak Ditemukan', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_address_not_found']
+    ],
+    'lang_pinpoint_geo_unsupported' => [
+        'id' => 'lang_pinpoint_geo_unsupported',
+        'title' => __('Pesan GPS Tidak Didukung', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_geo_unsupported']
+    ],
+    'lang_pinpoint_geo_failed' => [
+        'id' => 'lang_pinpoint_geo_failed',
+        'title' => __('Pesan GPS Gagal', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_geo_failed']
+    ],
+    'lang_pinpoint_geo_denied' => [
+        'id' => 'lang_pinpoint_geo_denied',
+        'title' => __('Pesan Izin Lokasi Ditolak', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_geo_denied']
+    ],
+    'lang_pinpoint_updating' => [
+        'id' => 'lang_pinpoint_updating',
+        'title' => __('Pesan Memperbarui Lokasi', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_updating']
+    ],
+    'lang_pinpoint_updated' => [
+        'id' => 'lang_pinpoint_updated',
+        'title' => __('Pesan Lokasi Berhasil Disimpan', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_updated']
+    ],
+    'lang_pinpoint_address_changed' => [
+        'id' => 'lang_pinpoint_address_changed',
+        'title' => __('Pesan Alamat Berubah (titik dihapus)', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_address_changed']
+    ],
+    'lang_pinpoint_error_prefix' => [
+        'id' => 'lang_pinpoint_error_prefix',
+        'title' => __('Awalan Pesan Error', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_error_prefix']
+    ],
+    'lang_pinpoint_success_prefix' => [
+        'id' => 'lang_pinpoint_success_prefix',
+        'title' => __('Awalan Pesan Berhasil', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => $pinpoint_defaults['lang_pinpoint_success_prefix']
     ],
 
     // Shipping Display
@@ -193,6 +441,20 @@ $options = [
         'type' => 'text',
         'default' => 'opsi',
         'description' => __('Contoh: "5 opsi"', 'agenwebsite-shipping')
+    ],
+    'lang_group_custom' => [
+        'id' => 'lang_group_custom',
+        'title' => __('Label Grup Custom Tarif', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Kurir Toko',
+        'description' => __('Judul grup layanan Custom Tarif pada tampilan "Kelompokkan berdasarkan Kurir".', 'agenwebsite-shipping')
+    ],
+    'lang_group_other' => [
+        'id' => 'lang_group_other',
+        'title' => __('Label Grup Lainnya', 'agenwebsite-shipping'),
+        'type' => 'text',
+        'default' => 'Lainnya',
+        'description' => __('Judul grup untuk layanan yang kurirnya tidak dikenali.', 'agenwebsite-shipping')
     ],
 
     // Insurance
@@ -432,6 +694,7 @@ $tab = 'language';
 
     <input type="hidden" name="page" value="agenwebsite_shipping">
     <input type="hidden" name="action" value="save">
+    <?php wp_nonce_field(AWShipping_Settings::SETTINGS_NONCE_ACTION, AWShipping_Settings::SETTINGS_NONCE_FIELD); ?>
     <input type="hidden" name="tab" value="<?php echo $tab; ?>"/>
     <input type="submit" name="submit" id="submit" class="aw-button aw-button-primary aw-btn aw-btn-primary" style="margin: 10px;" value="Save Changes">
 </form>

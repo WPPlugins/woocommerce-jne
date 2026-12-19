@@ -11,24 +11,8 @@ if (!defined('ABSPATH')) {
 
 global $wpdb;
 
-// Get current settings for feature toggles
-$settings = get_option('aw_shipping_settings', array());
-$enable_order_list_fulfillment = isset($settings['enable_order_list_fulfillment']) ? $settings['enable_order_list_fulfillment'] : true;
-$force_legacy_checkout = isset($settings['force_legacy_checkout']) ? $settings['force_legacy_checkout'] : false;
-
-// Detect checkout/cart page type
-$checkout_page_id = function_exists('wc_get_page_id') ? wc_get_page_id('checkout') : 0;
-$cart_page_id = function_exists('wc_get_page_id') ? wc_get_page_id('cart') : 0;
-$checkout_is_blocks = false;
-$cart_is_blocks = false;
-if ($checkout_page_id > 0) {
-    $checkout_content = get_post_field('post_content', $checkout_page_id);
-    $checkout_is_blocks = strpos($checkout_content, 'wp:woocommerce/checkout') !== false;
-}
-if ($cart_page_id > 0) {
-    $cart_content = get_post_field('post_content', $cart_page_id);
-    $cart_is_blocks = strpos($cart_content, 'wp:woocommerce/cart') !== false;
-}
+// Note: the "Paksa Checkout Klasik (Legacy)" toggle moved to the Customize Checkout tab
+// (Sederhanakan Field Checkout section).
 
 // Table names
 $custom_tariffs_table = $wpdb->prefix . 'awshipping_custom_tariffs';
@@ -84,97 +68,6 @@ $service_caches = [
             Diagnostic Tools
         </h2>
         <p class="description">Periksa status database plugin dan lakukan perbaikan jika diperlukan.</p>
-    </div>
-
-    <!-- Feature Toggles Section -->
-    <div class="aw-diagnostic-section">
-        <h3>
-            <span class="dashicons dashicons-admin-settings"></span>
-            Fitur Toggle
-        </h3>
-        <p class="description" style="margin-bottom: 15px;">
-            Aktifkan atau nonaktifkan fitur tertentu pada plugin.
-        </p>
-
-        <table class="wp-list-table widefat fixed striped">
-            <thead>
-                <tr>
-                    <th width="40%">Fitur</th>
-                    <th width="40%">Deskripsi</th>
-                    <th width="20%">Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <strong>Tombol Fulfillment di List Order</strong>
-                    </td>
-                    <td>
-                        <p class="description" style="margin: 0;">
-                            Menampilkan kolom "Fulfillment" dan tombol "Create AWB" pada halaman daftar pesanan WooCommerce.
-                        </p>
-                    </td>
-                    <td>
-                        <label class="aw-toggle-switch">
-                            <input type="checkbox"
-                                   id="aw-toggle-order-list-fulfillment"
-                                   class="aw-feature-toggle"
-                                   data-feature="enable_order_list_fulfillment"
-                                   <?php checked($enable_order_list_fulfillment, true); ?>>
-                            <span class="aw-toggle-slider"></span>
-                        </label>
-                        <span class="aw-toggle-status" id="aw-toggle-status-order-list-fulfillment">
-                            <?php echo $enable_order_list_fulfillment ? 'Aktif' : 'Nonaktif'; ?>
-                        </span>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <strong>Paksa Checkout Klasik (Legacy)</strong>
-                    </td>
-                    <td>
-                        <p class="description" style="margin: 0 0 8px;">
-                            Otomatis mengubah halaman Checkout dan Cart dari WooCommerce Blocks ke versi klasik (shortcode).
-                        </p>
-                        <div style="font-size: 12px; line-height: 1.8;">
-                            Checkout:
-                            <?php if ($checkout_page_id > 0) : ?>
-                                <?php if ($checkout_is_blocks) : ?>
-                                    <span style="color: #2271b1; font-weight: 600;">Blocks</span>
-                                <?php else : ?>
-                                    <span style="color: #00a32a; font-weight: 600;">Legacy Shortcode</span>
-                                <?php endif; ?>
-                            <?php else : ?>
-                                <span style="color: #d63638;">Tidak ditemukan</span>
-                            <?php endif; ?>
-                            &nbsp;&bull;&nbsp;
-                            Cart:
-                            <?php if ($cart_page_id > 0) : ?>
-                                <?php if ($cart_is_blocks) : ?>
-                                    <span style="color: #2271b1; font-weight: 600;">Blocks</span>
-                                <?php else : ?>
-                                    <span style="color: #00a32a; font-weight: 600;">Legacy Shortcode</span>
-                                <?php endif; ?>
-                            <?php else : ?>
-                                <span style="color: #d63638;">Tidak ditemukan</span>
-                            <?php endif; ?>
-                        </div>
-                    </td>
-                    <td>
-                        <label class="aw-toggle-switch">
-                            <input type="checkbox"
-                                   class="aw-feature-toggle"
-                                   data-feature="force_legacy_checkout"
-                                   <?php checked($force_legacy_checkout, true); ?>>
-                            <span class="aw-toggle-slider"></span>
-                        </label>
-                        <span class="aw-toggle-status">
-                            <?php echo $force_legacy_checkout ? 'Aktif' : 'Nonaktif'; ?>
-                        </span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
     </div>
 
     <!-- Database Tables Status -->
@@ -321,7 +214,6 @@ $service_caches = [
                                 data-type="couriers"
                                 data-category="<?php echo esc_attr($key); ?>"
                                 data-nonce="<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>">
-                            <span class="dashicons dashicons-update" style="vertical-align: middle;"></span>
                             Refresh
                         </button>
                     </td>
@@ -384,7 +276,6 @@ $service_caches = [
                                 data-type="services"
                                 data-category="<?php echo esc_attr($key); ?>"
                                 data-nonce="<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>">
-                            <span class="dashicons dashicons-update" style="vertical-align: middle;"></span>
                             Refresh
                         </button>
                     </td>
@@ -399,7 +290,6 @@ $service_caches = [
             <button type="button"
                     class="button button-primary aw-refresh-all-cache"
                     data-nonce="<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>">
-                <span class="dashicons dashicons-update" style="vertical-align: middle;"></span>
                 Refresh Semua Data Kurir & Layanan
             </button>
             <p class="description" style="margin-top: 10px;">
@@ -414,6 +304,86 @@ $service_caches = [
         <div>
             <strong>Catatan:</strong>
             <p>Reinitialize tabel akan membuat tabel jika belum ada, atau memastikan struktur tabel sesuai dengan versi terbaru plugin. Data yang sudah ada tidak akan dihapus.</p>
+        </div>
+    </div>
+
+    <!-- Reset Plugin Data (Danger Zone) -->
+    <div class="aw-diagnostic-section" style="border-left: 4px solid #d63638;">
+        <h3>
+            <span class="dashicons dashicons-warning" style="color: #d63638;"></span>
+            Reset Data Plugin
+        </h3>
+        <p class="description" style="margin-bottom: 15px;">
+            Menghapus <strong>seluruh pengaturan, konfigurasi, dan lisensi</strong> AgenWebsite Shipping,
+            lalu mengembalikan plugin ke kondisi awal (seperti baru diinstal). Tindakan ini
+            <strong>tidak dapat dibatalkan</strong>.
+        </p>
+
+        <div class="aw-info-box" style="background: #fcf0f1; border-color: #d63638;">
+            <span class="dashicons dashicons-warning" style="color: #d63638;"></span>
+            <div>
+                <strong>Yang akan dihapus:</strong>
+                <ul style="margin: 6px 0 0 18px; list-style: disc;">
+                    <li>Semua pengaturan &amp; konfigurasi plugin</li>
+                    <li>Data lisensi</li>
+                    <li>Status setup wizard (wizard akan muncul kembali)</li>
+                    <li>Cache kurir &amp; layanan serta log API</li>
+                    <li>Isi tabel Custom Tariff &amp; Subsidi Ongkir (tabel dikosongkan)</li>
+                    <li>Jadwal cron internal plugin</li>
+                </ul>
+                <p style="margin: 8px 0 0;">
+                    <strong>Tidak terpengaruh:</strong> data pesanan WooCommerce &mdash; nomor resi, AWB,
+                    dan riwayat pengiriman tetap aman.
+                </p>
+            </div>
+        </div>
+
+        <button type="button"
+                class="aw-button aw-button-danger aw-reset-all-data"
+                style="margin-top: 15px;"
+                data-nonce="<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>">
+            <span class="dashicons dashicons-trash"></span>
+            Reset Semua Data Plugin
+        </button>
+    </div>
+</div>
+
+<!-- Reset Confirmation Modal -->
+<div id="aw-reset-data-modal" class="aw-license-modal" style="display: none;">
+    <div class="aw-modal-overlay"></div>
+    <div class="aw-modal-container">
+        <div class="aw-modal-header">
+            <div class="aw-modal-icon">⚠️</div>
+            <h3>Konfirmasi Reset Data Plugin</h3>
+            <button type="button" class="aw-modal-close" id="aw-reset-modal-close">
+                <span class="dashicons dashicons-no-alt"></span>
+            </button>
+        </div>
+
+        <div class="aw-modal-body">
+            <div class="aw-warning-content">
+                <p class="aw-warning-title">Tindakan ini tidak dapat dibatalkan.</p>
+                <p class="aw-warning-description">
+                    Seluruh pengaturan, konfigurasi, lisensi, cache, log, dan isi tabel Custom Tariff /
+                    Subsidi Ongkir akan dihapus permanen. Data pesanan WooCommerce tidak akan terpengaruh.
+                </p>
+                <p class="aw-warning-description" style="margin-top: 12px;">
+                    Untuk melanjutkan, ketik <strong>RESET</strong> pada kolom di bawah ini:
+                </p>
+                <input type="text" id="aw-reset-confirm-input" class="regular-text" autocomplete="off"
+                       placeholder="Ketik RESET" style="width: 100%; margin-top: 6px;" />
+            </div>
+        </div>
+
+        <div class="aw-modal-footer">
+            <button type="button" class="aw-button aw-button-secondary" id="aw-reset-cancel">
+                <span class="dashicons dashicons-arrow-left-alt"></span>
+                Batalkan
+            </button>
+            <button type="button" class="aw-button aw-button-danger" id="aw-reset-confirm" disabled>
+                <span class="dashicons dashicons-trash"></span>
+                Ya, Reset Sekarang
+            </button>
         </div>
     </div>
 </div>
@@ -611,44 +581,74 @@ jQuery(function($) {
         });
     });
 
-    // Feature toggle handler
-    $('.aw-feature-toggle').on('change', function() {
-        var $toggle = $(this);
-        var feature = $toggle.data('feature');
-        var enabled = $toggle.is(':checked');
-        var $statusText = $toggle.closest('td').find('.aw-toggle-status');
+    // Reset all plugin data — type-to-confirm modal
+    var RESET_KEYWORD = 'RESET';
+    var $resetModal = $('#aw-reset-data-modal');
+    var $resetInput = $('#aw-reset-confirm-input');
+    var $resetConfirm = $('#aw-reset-confirm');
+    var resetNonce = '';
 
-        $toggle.prop('disabled', true);
+    function closeResetModal() {
+        $resetModal.hide();
+        $resetInput.val('');
+        $resetConfirm.prop('disabled', true);
+    }
+
+    // Open modal
+    $('.aw-reset-all-data').on('click', function() {
+        resetNonce = $(this).data('nonce');
+        $resetInput.val('');
+        $resetConfirm.prop('disabled', true);
+        $resetModal.show();
+        $resetInput.trigger('focus');
+    });
+
+    // Enable confirm only when the keyword is typed exactly
+    $resetInput.on('input', function() {
+        $resetConfirm.prop('disabled', $(this).val().trim() !== RESET_KEYWORD);
+    });
+
+    // Cancel / dismiss
+    $('#aw-reset-cancel, #aw-reset-modal-close').on('click', closeResetModal);
+    $resetModal.find('.aw-modal-overlay').on('click', closeResetModal);
+
+    // Confirm reset
+    $resetConfirm.on('click', function() {
+        if ($resetInput.val().trim() !== RESET_KEYWORD) {
+            return;
+        }
+
+        var $button = $(this);
+        $button.prop('disabled', true);
+        $button.find('.dashicons').addClass('aw-spin');
 
         $.ajax({
             url: ajaxurl,
             type: 'POST',
             data: {
-                action: 'agenwebsite_shipping_toggle_feature',
-                feature: feature,
-                enabled: enabled ? 1 : 0,
-                nonce: '<?php echo wp_create_nonce('aw_diagnostic_nonce'); ?>'
+                action: 'agenwebsite_shipping_reset_all_data',
+                nonce: resetNonce
             },
             success: function(response) {
                 if (response.success) {
-                    $statusText.text(enabled ? 'Aktif' : 'Nonaktif');
+                    closeResetModal();
                     showTemporaryMessage(response.data.message, 'success');
-                    if (feature === 'force_legacy_checkout') {
-                        setTimeout(function() { location.reload(); }, 1500);
-                    }
+                    setTimeout(function() {
+                        location.reload();
+                    }, 1500);
                 } else {
-                    $toggle.prop('checked', !enabled);
                     showTemporaryMessage(response.data.message || 'Terjadi kesalahan', 'error');
+                    $button.prop('disabled', false);
+                    $button.find('.dashicons').removeClass('aw-spin');
                 }
             },
             error: function() {
-                $toggle.prop('checked', !enabled);
                 showTemporaryMessage('Terjadi kesalahan saat menghubungi server', 'error');
-            },
-            complete: function() {
-                $toggle.prop('disabled', false);
+                $button.prop('disabled', false);
+                $button.find('.dashicons').removeClass('aw-spin');
             }
         });
     });
+
 });
 </script>

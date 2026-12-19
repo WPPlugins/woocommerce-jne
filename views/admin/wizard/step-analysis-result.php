@@ -1,7 +1,8 @@
 <?php
 /**
  * Analysis Result step template
- * Shows one of three outcomes based on risk_level: green, yellow, or red
+ * Shows the green "approved" outcome when the store is eligible (eligible = 1);
+ * otherwise shows one of three outcomes based on risk_level: green, yellow, or red
  *
  * @package AgenWebsite_Shipping
  * @since 2.3.0
@@ -15,18 +16,23 @@ if (!defined('ABSPATH')) {
 $smart_analysis = new AWShipping_Smart_Analysis();
 $eligibility_data = $smart_analysis->check_eligibility_api();
 
-// Get risk_level from API response, fallback to stored result, then default to 'yellow'
-$risk_level = $eligibility_data['risk_level'] ?? null;
-
-// If API didn't return risk_level, fallback to stored option
-if (empty($risk_level)) {
-    $analysis_result = get_option('aw_shipping_analysis_result', null);
-    $risk_level = $analysis_result['risk_level'] ?? 'yellow';
-}
-
 // Store additional data for use in the template
 $analysis_status = $eligibility_data['analysis_status'] ?? 'not_analyzed';
 $is_eligible = $eligibility_data['eligible'] ?? false;
+
+// Determine the outcome. If the store is eligible (eligible = 1), always show the
+// green "approved" result regardless of risk_level. Otherwise fall back to the
+// risk_level from the API response, then the stored option, defaulting to 'yellow'.
+if (!empty($is_eligible)) {
+    $risk_level = 'green';
+} else {
+    $risk_level = $eligibility_data['risk_level'] ?? null;
+
+    if (empty($risk_level)) {
+        $analysis_result = get_option('aw_shipping_analysis_result', null);
+        $risk_level = $analysis_result['risk_level'] ?? 'yellow';
+    }
+}
 
 // Get shipper settings for configuration form (when green/approved)
 $settings = get_option('aw_shipping_settings', array());
@@ -219,14 +225,20 @@ $can_reanalyze = $config['can_reanalyze'] ?? false;
 
             <!-- Actions -->
             <div class="aw-wizard-approved-actions">
-                <button type="button" class="aw-button aw-button-primary aw-button-hero" id="btn-continue-dashboard" data-redirect="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping&tab=general')); ?>">
-                    <?php esc_html_e('Selesai & Lanjut ke Dashboard', 'agenwebsite-shipping'); ?>
+                <button type="button" class="aw-button aw-button-primary aw-button-hero" id="btn-continue-dashboard" data-redirect="<?php echo esc_url(admin_url('index.php?page=aw-setup&step=cross-sell')); ?>">
+                    <?php esc_html_e('Selesai & Lanjutkan', 'agenwebsite-shipping'); ?>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                         <polyline points="12 5 19 12 12 19"></polyline>
                     </svg>
                 </button>
             </div>
+            <!-- Skip: go to step 7 without saving the shipper form (it can be filled later in Generate Resi > Informasi Pengirim) -->
+            <p style="margin:12px 0 0;text-align:center;">
+                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup&step=cross-sell')); ?>" id="btn-skip-shipper" style="font-size:14px;color:#6b7280;">
+                    <?php esc_html_e('Lewati, isi data pengirim nanti', 'agenwebsite-shipping'); ?>
+                </a>
+            </p>
 
         <?php elseif ($risk_level === 'yellow'): ?>
             <!-- Yellow: Pending Review - Same style as fulfillment-pending-review.php -->
@@ -306,7 +318,7 @@ $can_reanalyze = $config['can_reanalyze'] ?? false;
 
                 <!-- Continue to Settings Button -->
                 <div class="aw-wizard-pending-continue">
-                    <a href="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping')); ?>" class="aw-button aw-button-secondary">
+                    <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup&step=cross-sell')); ?>" class="aw-button aw-button-secondary">
                         <?php esc_html_e('Selesai & Ke Pengaturan', 'agenwebsite-shipping'); ?>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -319,7 +331,7 @@ $can_reanalyze = $config['can_reanalyze'] ?? false;
         <?php else: ?>
             <!-- Red: Manual Review - No Re-analyze -->
             <div class="aw-wizard-review-actions">
-                <a href="<?php echo esc_url(admin_url('admin.php?page=agenwebsite_shipping')); ?>" class="aw-button aw-button-primary aw-button-hero">
+                <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup&step=cross-sell')); ?>" class="aw-button aw-button-primary aw-button-hero">
                     <?php esc_html_e('Lanjutkan', 'agenwebsite-shipping'); ?>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="5" y1="12" x2="19" y2="12"></line>

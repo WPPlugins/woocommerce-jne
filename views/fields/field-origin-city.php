@@ -957,7 +957,6 @@ p.aw-upgrade-popup-tip {
     };
     
     OriginCitySelector.prototype.openWhatsApp = function() {
-        const phoneNumber = '6281517728695';
         const searchValue = this.$search.val().trim();
         const siteName = window.location.hostname;
         const siteUrl = window.location.href;
@@ -978,8 +977,8 @@ p.aw-upgrade-popup-tip {
         // Encode message for URL
         const encodedMessage = encodeURIComponent(message);
         
-        // Create WhatsApp URL
-        const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
+        // Create support URL
+        const whatsappUrl = `https://support.agenwebsite.com/?text=${encodedMessage}`;
         
         // Open WhatsApp in new tab
         window.open(whatsappUrl, '_blank');

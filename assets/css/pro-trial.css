@@ -1,0 +1,324 @@
+/* One-click PRO trial: banner, button and confirm modal. */
+.aw-pro-trial-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 12px 0 16px;
+    padding: 14px 18px;
+    border: 1px solid #ffd2b3;
+    border-left: 4px solid #ff6600;
+    border-radius: 6px;
+    background: #fff7f1;
+}
+
+.aw-pro-trial-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: #2b2b2b;
+}
+
+.aw-pro-trial-banner-text strong {
+    font-size: 14px;
+}
+
+.aw-pro-trial-downloads a {
+    font-weight: 600;
+}
+
+.aw-pro-trial-countdown {
+    border-left-color: #2b2b2b;
+    background: #f7f7f7;
+    border-color: #e2e2e2;
+}
+
+.aw-pro-trial-success {
+    border-left-color: #1e8e3e;
+    border-color: #bfe3c9;
+    background: #f1faf3;
+}
+
+.aw-pro-trial-btn,
+a.aw-pro-trial-btn {
+    display: inline-block;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 5px;
+    background: #ff6600;
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.aw-pro-trial-btn:hover,
+.aw-pro-trial-btn:focus,
+a.aw-pro-trial-btn:hover,
+a.aw-pro-trial-btn:focus {
+    background: #e65c00;
+    color: #fff;
+}
+
+.aw-pro-trial-btn[disabled] {
+    opacity: .6;
+    cursor: default;
+}
+
+.aw-upgrade-action .aw-pro-trial-btn {
+    margin-top: 8px;
+}
+
+/* "Lihat fitur lengkap" inside the trial popup. */
+.aw-pro-trial-features {
+    margin: 0 0 12px;
+}
+
+a.aw-pro-trial-features-link {
+    color: #ff6600;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.aw-pro-trial-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, .5);
+}
+
+.aw-pro-trial-modal.is-open {
+    display: flex;
+}
+
+.aw-pro-trial-modal-box {
+    width: 100%;
+    max-width: 500px;
+    padding: 24px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+}
+
+.aw-pro-trial-modal-box h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+}
+
+.aw-pro-trial-includes {
+    margin: 0 0 8px;
+    font-weight: 600;
+}
+
+.aw-pro-trial-body {
+    margin: 0 0 12px;
+    color: #666;
+    font-size: 12px;
+}
+
+/* Feature highlights: orange check marks, one benefit per line. */
+.aw-pro-trial-highlights {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.aw-pro-trial-highlights li {
+    position: relative;
+    margin: 0 0 6px;
+    padding-left: 24px;
+    color: #2b2b2b;
+    line-height: 1.45;
+}
+
+.aw-pro-trial-highlights li::before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #ff6600;
+    font-weight: 700;
+}
+
+/* ── Loading / success layer: covers the whole popup box. ── */
+.aw-pro-trial-modal-box {
+    position: relative;
+    overflow: hidden;
+}
+
+.aw-pro-trial-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    background: rgba(255, 255, 255, .96);
+}
+
+.aw-pro-trial-modal-box.is-busy .aw-pro-trial-loading,
+.aw-pro-trial-modal-box.is-done .aw-pro-trial-loading {
+    display: flex;
+    animation: aw-pro-trial-fade .15s ease-out;
+}
+
+.aw-pro-trial-spinner {
+    width: 44px;
+    height: 44px;
+    border: 4px solid #ffe0cc;
+    border-top-color: #ff6600;
+    border-radius: 50%;
+    animation: aw-pro-trial-spin .8s linear infinite;
+}
+
+.aw-pro-trial-done-icon {
+    display: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #1e8e3e;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 48px;
+}
+
+.aw-pro-trial-modal-box.is-done .aw-pro-trial-spinner {
+    display: none;
+}
+
+.aw-pro-trial-modal-box.is-done .aw-pro-trial-done-icon {
+    display: block;
+    animation: aw-pro-trial-pop .25s ease-out;
+}
+
+.aw-pro-trial-loading-text {
+    color: #2b2b2b;
+    font-size: 15px;
+}
+
+.aw-pro-trial-modal-box.is-done .aw-pro-trial-loading-text {
+    color: #1e8e3e;
+}
+
+.aw-pro-trial-loading-hint {
+    color: #777;
+    font-size: 12px;
+}
+
+/* ── Error result: replaces the offer so the failure cannot be missed. ── */
+.aw-pro-trial-result {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.aw-pro-trial-modal-box.is-failed {
+    border-top: 4px solid #d63638;
+    animation: aw-pro-trial-shake .35s ease-in-out;
+}
+
+.aw-pro-trial-modal-box.is-failed .aw-pro-trial-intro {
+    display: none;
+}
+
+.aw-pro-trial-modal-box.is-failed .aw-pro-trial-result {
+    display: flex;
+}
+
+.aw-pro-trial-result-icon {
+    width: 52px;
+    height: 52px;
+    margin: 4px 0 12px;
+    border-radius: 50%;
+    background: #fcf0f1;
+    border: 2px solid #d63638;
+    color: #d63638;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 48px;
+}
+
+.aw-pro-trial-modal-box h3.aw-pro-trial-result-title {
+    margin: 0 0 8px;
+    color: #b32d2e;
+}
+
+.aw-pro-trial-result-message {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border: 1px solid #f0b7b8;
+    border-radius: 6px;
+    background: #fcf0f1;
+    color: #8a1f1f;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.aw-pro-trial-result-actions {
+    justify-content: center;
+}
+
+@keyframes aw-pro-trial-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes aw-pro-trial-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes aw-pro-trial-pop {
+    0% { transform: scale(.5); }
+    80% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+@keyframes aw-pro-trial-shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aw-pro-trial-spinner { animation-duration: 2s; }
+    .aw-pro-trial-modal-box.is-failed,
+    .aw-pro-trial-modal-box.is-done .aw-pro-trial-done-icon { animation: none; }
+}
+
+.aw-pro-trial-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.aw-pro-trial-cancel {
+    padding: 9px 12px;
+    border: 0;
+    background: none;
+    color: #555;
+    cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .aw-pro-trial-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

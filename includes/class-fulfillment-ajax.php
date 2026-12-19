@@ -32,14 +32,20 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             'label_url' => '_aw_fulfillment_label_url',
             'payment_type' => '_aw_fulfillment_payment_type',
             'shipping_cost' => '_aw_fulfillment_shipping_cost',
+            'insurance_price' => '_aw_fulfillment_insurance_price',
             'admin_fee' => '_aw_fulfillment_admin_fee',
             'order_id_api' => '_aw_fulfillment_order_id',
             'status' => '_aw_fulfillment_status',
             'payment_url' => '_aw_fulfillment_payment_url',
+            'qr_string' => '_aw_fulfillment_qr_string',
             'payment_expires_at' => '_aw_fulfillment_payment_expires_at',
             'shipment_data' => '_aw_fulfillment_shipment_data',
             'coupon_code' => '_aw_fulfillment_coupon_code',
             'coupon_discount' => '_aw_fulfillment_coupon_discount',
+            'is_cod' => '_aw_fulfillment_is_cod',
+            // WooCommerce status before Generate Resi moved the order on; restored
+            // when the shipment is cancelled or its AWB generation fails
+            'prev_wc_status' => '_aw_fulfillment_prev_wc_status',
         );
 
         /**
@@ -53,12 +59,69 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             add_action('wp_ajax_aw_fulfillment_get_rates', array($this, 'ajax_get_rates'));
             add_action('wp_ajax_aw_fulfillment_get_pickup_times', array($this, 'ajax_get_pickup_times'));
             add_action('wp_ajax_aw_fulfillment_create_shipment', array($this, 'ajax_create_shipment'));
-            add_action('wp_ajax_aw_fulfillment_request_pickup', array($this, 'ajax_request_pickup'));
-            add_action('wp_ajax_aw_fulfillment_get_bulk_orders', array($this, 'ajax_get_bulk_orders'));
             add_action('wp_ajax_aw_fulfillment_check_payment_status', array($this, 'ajax_check_payment_status'));
+            add_action('wp_ajax_aw_fulfillment_check_awb_status', array($this, 'ajax_check_awb_status'));
             add_action('wp_ajax_aw_shipping_mark_order_completed', array($this, 'ajax_mark_order_completed'));
             add_action('wp_ajax_aw_fulfillment_validate_coupon', array($this, 'ajax_validate_coupon'));
             add_action('wp_ajax_aw_fulfillment_get_eligible_coupons', array($this, 'ajax_get_eligible_coupons'));
+            add_action('wp_ajax_aw_fulfillment_dismiss_expired', array($this, 'ajax_dismiss_expired'));
+            add_action('wp_ajax_aw_fulfillment_update_receiver', array($this, 'ajax_update_receiver'));
+            add_action('wp_ajax_aw_fulfillment_lookup_area', array($this, 'ajax_lookup_area'));
+            add_action('wp_ajax_aw_fulfillment_cancel_shipment', array($this, 'ajax_cancel_shipment'));
+        }
+
+        /**
+         * Refuse Generate Resi when the order status is not ticked in
+         * Fulfillment > Pengaturan > Syarat Generate Resi. Sends the JSON error.
+         *
+         * `status_not_eligible` is deliberately not `not_eligible`: Pengiriman
+         * Massal stops its whole queue on the latter, but this only skips one order.
+         *
+         * @param WC_Order $order
+         * @return bool True when the order may get a resi
+         */
+        private function guard_order_status($order)
+        {
+            if (aw_shipping_can_generate_resi($order)) {
+                return true;
+            }
+
+            wp_send_json_error(array(
+                'code' => 'status_not_eligible',
+                'message' => sprintf(
+                    /* translators: %s: WooCommerce order status label */
+                    __('Status pesanan "%s" tidak diizinkan untuk Generate Resi. Atur status yang diizinkan di AgenWebsite Shipping > Fulfillment > Pengaturan.', 'agenwebsite-shipping'),
+                    wc_get_order_status_name($order->get_status())
+                ),
+                'wc_status' => $order->get_status(),
+            ));
+
+            return false;
+        }
+
+        /**
+         * Refuse Generate Resi for an order shipped abroad: AWB creation is
+         * domestic only (api-core needs an Indonesian kecamatan/kelurahan), the
+         * merchant drops the parcel off and uses Input Resi Manual
+         * (AWShipping_International_Resi). Sends the JSON error before any API
+         * call. Pengiriman Massal skips the row on this code.
+         *
+         * @param WC_Order $order
+         * @return bool True when the order is domestic
+         */
+        private function guard_domestic($order)
+        {
+            if (!class_exists('AWShipping_International_Resi') || !AWShipping_International_Resi::is_international($order)) {
+                return true;
+            }
+
+            wp_send_json_error(array(
+                'code' => AWShipping_International_Resi::REFUSAL_CODE,
+                'message' => AWShipping_International_Resi::refusal_message(),
+                'country' => AWShipping_International_Resi::get_country($order),
+            ));
+
+            return false;
         }
 
         /**
@@ -73,7 +136,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 return false;
             }
 
-            if (!current_user_can('manage_woocommerce')) {
+            if (!current_user_can(aw_shipping_fulfillment_cap())) {
                 wp_send_json_error(array('message' => 'Unauthorized'));
                 return false;
             }
@@ -97,6 +160,36 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
         }
 
         /**
+         * Flatten an API error message into a single readable sentence
+         *
+         * Older API builds answer validation failures with an array of raw
+         * constraint strings; the UI can only render text.
+         *
+         * @param mixed  $message
+         * @param string $default
+         * @return string
+         */
+        private function normalize_api_message($message, $default)
+        {
+            if (is_array($message)) {
+                $parts = array();
+                array_walk_recursive($message, function ($item) use (&$parts) {
+                    if (is_scalar($item) && trim((string) $item) !== '') {
+                        $parts[] = rtrim(trim((string) $item), '.');
+                    }
+                });
+                $message = implode('. ', $parts);
+                if ($message !== '') {
+                    $message .= '.';
+                }
+            }
+
+            $message = is_scalar($message) ? trim((string) $message) : '';
+
+            return $message !== '' ? $message : $default;
+        }
+
+        /**
          * Make API request
          *
          * @param string $endpoint
@@ -112,8 +205,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
 
             $license_data = $this->get_license_data();
 
-            $body['license'] = $license_data['code'];
-            $body['product'] = $this->product;
+            $body['license'] = apply_filters('aw_shipping_integrator_license', $license_data['code']);
+            $body['product'] = apply_filters('aw_shipping_integrator_product', $this->product);
             $body['version'] = AW_SHIPPING_VERSION;
 
             $args = array(
@@ -163,7 +256,10 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 if ($api_status === 'error') {
                     return array(
                         'status' => 'error',
-                        'message' => $body['message'] ?? 'Unknown error',
+                        'message' => $this->normalize_api_message(
+                            $body['message'] ?? null,
+                            __('Terjadi kesalahan pada server. Silakan coba lagi.', 'agenwebsite-shipping')
+                        ),
                         'error_code' => $body['error_code'] ?? null,
                         'data' => $body['data'] ?? null,
                     );
@@ -178,7 +274,10 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
 
             return array(
                 'status' => 'error',
-                'message' => $body['message'] ?? 'Gagal terhubung dengan server',
+                'message' => $this->normalize_api_message(
+                    $body['message'] ?? null,
+                    __('Gagal terhubung dengan server. Silakan coba lagi.', 'agenwebsite-shipping')
+                ),
                 'error_code' => $body['error_code'] ?? null,
                 'data' => $body['data'] ?? null,
             );
@@ -288,83 +387,22 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 return;
             }
 
+            // Shipped abroad: before the receiver lookup (no postcode search either)
+            if (!$this->guard_domestic($order)) {
+                return;
+            }
+
+            if (!$this->guard_order_status($order)) {
+                return;
+            }
+
             // Get store settings
             $settings = get_option('aw_shipping_settings', array());
             $origin = isset($settings['origin']) ? $settings['origin'] : array();
             $awb_settings = isset($settings['awb']) ? $settings['awb'] : array();
             $shipper_settings = isset($awb_settings['shipper']) ? $awb_settings['shipper'] : array();
 
-            // Build receiver info from order - use shipping fields with billing fallbacks
-            $receiver_name = trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name());
-            if (empty($receiver_name)) {
-                $receiver_name = trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name());
-            }
-
-            // Get receiver address - use shipping with billing fallback
-            $receiver_address = $order->get_shipping_address_1();
-            if (empty($receiver_address)) {
-                $receiver_address = $order->get_billing_address_1();
-            }
-
-            // Get receiver city (raw) - use shipping with billing fallback
-            $receiver_city_raw = $order->get_shipping_city();
-            if (empty($receiver_city_raw)) {
-                $receiver_city_raw = $order->get_billing_city();
-            }
-
-            // Get receiver state/province - use shipping with billing fallback
-            $receiver_state = $order->get_shipping_state();
-            if (empty($receiver_state)) {
-                $receiver_state = $order->get_billing_state();
-            }
-
-            // Get receiver postcode - use shipping with billing fallback
-            $receiver_postcode = $order->get_shipping_postcode();
-            if (empty($receiver_postcode)) {
-                $receiver_postcode = $order->get_billing_postcode();
-            }
-
-            // Parse city field - Indonesian format may contain "City, District, Subdistrict"
-            $receiver_city = $receiver_city_raw;
-            $district = '';
-            $subdistrict = '';
-
-            if (!empty($receiver_city_raw) && strpos($receiver_city_raw, ',') !== false) {
-                // City is in combined format: "City, District, Subdistrict"
-                $city_parts = array_map('trim', explode(',', $receiver_city_raw));
-                $receiver_city = isset($city_parts[0]) ? $city_parts[0] : $receiver_city_raw;
-                $district = isset($city_parts[1]) ? $city_parts[1] : '';
-                $subdistrict = isset($city_parts[2]) ? $city_parts[2] : $district;
-            } else {
-                // Fallback: Try to get district/subdistrict from address_2
-                $address_2 = $order->get_shipping_address_2();
-                if (empty($address_2)) {
-                    $address_2 = $order->get_billing_address_2();
-                }
-
-                if (!empty($address_2)) {
-                    if (strpos($address_2, ',') !== false) {
-                        $address_2_parts = array_map('trim', explode(',', $address_2));
-                        $district = isset($address_2_parts[0]) ? $address_2_parts[0] : '';
-                        $subdistrict = isset($address_2_parts[1]) ? $address_2_parts[1] : $district;
-                    } else {
-                        $district = trim($address_2);
-                        $subdistrict = $district;
-                    }
-                }
-            }
-
-            $receiver = array(
-                'name' => $receiver_name,
-                'address' => $receiver_address,
-                'province' => $this->get_province_name($receiver_state),
-                'city' => $receiver_city,
-                'district' => $district,
-                'subdistrict' => $subdistrict,
-                'postcode' => $receiver_postcode,
-                'phone' => $this->format_phone($order->get_billing_phone()),
-                'email' => $order->get_billing_email()
-            );
+            $receiver = $this->get_receiver_data($order);
 
             // Parse shipper city (combined format: "City, District, Subdistrict")
             $shipper_city_combined = !empty($shipper_settings['city']) ? $shipper_settings['city'] : '';
@@ -386,53 +424,36 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'email' => !empty($shipper_settings['email']) ? $shipper_settings['email'] : get_option('admin_email')
             );
 
-            // Build items array with details
+            // Build items array with details. Weight follows what checkout shipped:
+            // bundle contents packed in their container and virtual products weigh 0,
+            // products without weight use Berat Default (AWShipping_Fulfillment_Package).
+            $package = AWShipping_Fulfillment_Package::build($order);
             $items = array();
             $items_count = 0;
-            $total_weight = 0;
             $total_value = 0;
 
-            foreach ($order->get_items() as $item) {
-                $product = $item->get_product();
-                $qty = $item->get_quantity();
-                $items_count += $qty;
-                $total_value += $item->get_total();
+            foreach ($package['items'] as $row) {
+                $items_count += $row['quantity'];
+                $total_value += $row['line_total'];
 
-                if ($product) {
-                    $weight = $this->to_kg($product->get_weight()) ?: 1;
-                    $total_weight += $weight * $qty;
-
-                    $items[] = array(
-                        'sku' => $product->get_sku() ?: 'ITEM-' . $product->get_id(),
-                        'name' => $product->get_name(),
-                        'price' => wc_price($qty > 0 ? $item->get_total() / $qty : 0),
-                        'price_raw' => $qty > 0 ? $item->get_total() / $qty : 0,
-                        'quantity' => (int) $qty,
-                        'weight' => round($weight, 2),
-                        'length' => (float) ($product->get_length() ?: 10),
-                        'width' => (float) ($product->get_width() ?: 10),
-                        'height' => (float) ($product->get_height() ?: 5)
-                    );
-                } else {
-                    $total_weight += 1 * $qty;
-                    $items[] = array(
-                        'sku' => 'ITEM-' . $item->get_id(),
-                        'name' => $item->get_name(),
-                        'price' => wc_price($item->get_total() / $qty),
-                        'price_raw' => $item->get_total() / $qty,
-                        'quantity' => (int) $qty,
-                        'weight' => 1,
-                        'length' => 10,
-                        'width' => 10,
-                        'height' => 5
-                    );
-                }
+                $items[] = array(
+                    'sku' => $row['sku'],
+                    'name' => $row['product_name'],
+                    'price' => wc_price($row['unit_price']),
+                    'price_raw' => $row['unit_price'],
+                    'quantity' => (int) $row['quantity'],
+                    'weight' => round($row['unit_weight'], 2),
+                    'weight_total' => round($row['weight_total'], 2),
+                    'length' => (float) $row['length'],
+                    'width' => (float) $row['width'],
+                    'height' => (float) $row['height'],
+                    'ships' => $row['ships'],
+                    'shipping_status' => $row['status'],
+                    'weight_note' => $row['note'],
+                );
             }
 
-            // Ensure minimum weight
-            if ($total_weight < 1) {
-                $total_weight = 1;
-            }
+            $total_weight = $package['total_weight'];
 
             // Get customer selected shipping method from checkout
             $customer_shipping = array();
@@ -442,6 +463,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     // Extract courier/service from meta data
                     $courier_info = '';
                     $service_info = '';
+                    $service_id_info = '';
 
                     $meta_data = $shipping_item->get_meta_data();
                     foreach ($meta_data as $meta) {
@@ -454,7 +476,19 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                             if (in_array($data['key'], array('_aw_service', 'service', 'aw_service'))) {
                                 $service_info = $data['value'];
                             }
+                            // Checkout service identifier (e.g. gosend_instantgojek) - baked into
+                            // the rate meta by AWShipping_Main::calculate_shipping(). The fulfillment
+                            // UI maps it to the matching rate_code so the customer's pick is
+                            // pre-selected (see serviceRateCodeMap in fulfillment-orders.js).
+                            if (in_array($data['key'], array('service_id', '_aw_service_id', 'aw_service_id'))) {
+                                $service_id_info = $data['value'];
+                            }
                         }
+                    }
+
+                    // Older orders may only carry the plain 'service' meta
+                    if ($service_id_info === '' && is_scalar($service_info)) {
+                        $service_id_info = $service_info;
                     }
 
                     $customer_shipping = array(
@@ -465,6 +499,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                         'instance_id' => $shipping_item->get_instance_id(),
                         'courier' => $courier_info,
                         'service' => $service_info,
+                        'service_id' => is_scalar($service_id_info) ? strtolower(trim((string) $service_id_info)) : '',
                     );
                     break; // Usually only one shipping method per order
                 }
@@ -473,8 +508,12 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             // Check coordinate availability for instant shipping
             $coordinates = $this->get_order_coordinates($order);
 
+            // Insurance the customer already paid for at checkout (separate feature)
+            $customer_insurance_paid = $order->get_meta('_agenwebsite_has_insurance', true) === 'yes';
+            $customer_insurance_amount = floatval($order->get_meta('_agenwebsite_insurance_total', true));
+
             // Return order preview data
-            wp_send_json_success(array(
+            $preview_data = array(
                 'order_id' => $order_id,
                 'order_number' => $order->get_order_number(),
                 'order_total' => wc_price($order->get_total()),
@@ -483,50 +522,77 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'receiver' => $receiver,
                 'items' => $items,
                 'items_count' => $items_count,
+                // Shipment weight (kg, at least min_weight) and the plain item sum behind it
                 'total_weight' => round($total_weight, 2),
+                'items_weight' => round($package['items_weight'], 2),
+                'min_weight' => $package['min_weight'],
+                'default_weight' => $package['default_weight'],
                 'total_value' => $total_value,
                 'customer_shipping' => $customer_shipping,
+                'customer_insurance_paid' => $customer_insurance_paid,
+                'customer_insurance_amount' => $customer_insurance_amount,
                 'has_coordinates' => !empty($coordinates['receiver_latlng']),
-            ));
+                // The modal's COD / NON-COD default (integrators with features.cod_toggle)
+                'payment_method' => (string) $order->get_payment_method(),
+                'payment_method_title' => wp_strip_all_tags((string) $order->get_payment_method_title()),
+                'is_cod' => aw_shipping_order_is_cod($order),
+            );
+
+            /**
+             * Companion plugins may add keys to the modal's preview payload
+             * (e.g. AgenWebsite Multi Warehouse adds `awmw`). Read by the
+             * `aw_fulfillment:preview_rendered` JS event listeners.
+             *
+             * @param array    $preview_data
+             * @param WC_Order $order
+             */
+            wp_send_json_success(apply_filters('aw_shipping_order_preview_data', $preview_data, $order));
         }
 
         /**
-         * Convert weight to kg
+         * Items of the rate request and the create-order payload.
          *
-         * @param mixed $weight
-         * @return float
+         * Weights come from AWShipping_Fulfillment_Package: what WooCommerce
+         * shipped at checkout. Items that did not ship (bundle contents packed in
+         * their container, virtual products) stay in the list for the package
+         * description and declared value, with weight and dimensions 0, so
+         * api-core's sum of weight x quantity matches checkout (decree.co.id
+         * #761: a 1 kg bundle with three weightless children went out as 4 kg).
+         *
+         * @param WC_Order $order
+         * @param bool     $for_create Create-order flavour: item name and whole-rupiah
+         *                             prices (as the create payload always sent them).
+         * @return array
          */
-        private function to_kg($weight)
+        private function build_api_items($order, $for_create)
         {
-            if (empty($weight)) {
-                return 0;
+            $package = AWShipping_Fulfillment_Package::build($order);
+            $items = array();
+
+            foreach ($package['items'] as $row) {
+                $items[] = array(
+                    'sku' => (string) $row['sku'],
+                    'name' => (string) ($for_create ? $row['name'] : $row['product_name']),
+                    'price' => $for_create ? intval($row['unit_price']) : (float) $row['unit_price'],
+                    'quantity' => (int) $row['quantity'],
+                    'weight' => (float) round($row['unit_weight'], 3),
+                    'length' => (float) $row['length'],
+                    'width' => (float) $row['width'],
+                    'height' => (float) $row['height'],
+                );
             }
 
-            $weight = floatval($weight);
-            $unit = get_option('woocommerce_weight_unit', 'kg');
-
-            switch ($unit) {
-                case 'g':
-                    return $weight / 1000;
-                case 'lbs':
-                    return $weight * 0.453592;
-                case 'oz':
-                    return $weight * 0.0283495;
-                case 'kg':
-                default:
-                    return $weight;
-            }
+            return $items;
         }
 
         /**
-         * Get province name from state code
+         * Indonesian province names keyed by WooCommerce state code
          *
-         * @param string $state_code
-         * @return string
+         * @return array
          */
-        private function get_province_name($state_code)
+        private function get_provinces()
         {
-            $provinces = array(
+            return array(
                 'AC' => 'Aceh',
                 'SU' => 'Sumatera Utara',
                 'SB' => 'Sumatera Barat',
@@ -562,8 +628,339 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'PA' => 'Papua',
                 'PB' => 'Papua Barat',
             );
+        }
+
+        /**
+         * Get province name from state code
+         *
+         * @param string $state_code
+         * @return string
+         */
+        private function get_province_name($state_code)
+        {
+            $provinces = $this->get_provinces();
 
             return isset($provinces[$state_code]) ? $provinces[$state_code] : $state_code;
+        }
+
+        /**
+         * Resolve a free-text province back to its WooCommerce state code
+         *
+         * Matches a code or a name (ours, then WooCommerce's own ID states)
+         * case-insensitively. Unknown text is returned as-is, which
+         * get_province_name() then passes straight through.
+         *
+         * @param string $province
+         * @return string
+         */
+        private function resolve_state_code($province)
+        {
+            $province = trim((string) $province);
+            if ($province === '') {
+                return '';
+            }
+
+            $lists = array($this->get_provinces());
+            if (function_exists('WC') && WC()->countries) {
+                $wc_states = WC()->countries->get_states('ID');
+                if (is_array($wc_states)) {
+                    $lists[] = $wc_states;
+                }
+            }
+
+            foreach ($lists as $states) {
+                foreach ($states as $code => $name) {
+                    if (strcasecmp($province, (string) $code) === 0 || strcasecmp($province, html_entity_decode((string) $name)) === 0) {
+                        return (string) $code;
+                    }
+                }
+            }
+
+            return $province;
+        }
+
+        /**
+         * Receiver (Penerima) of an order - the single source for the modal
+         * preview, the rate request and the create-order payload
+         *
+         * Shipping fields with billing fallbacks. The city may carry the
+         * combined "City, District, Subdistrict" format. Without it the kecamatan
+         * comes from AWShipping_Receiver_Area: address_2 only when it names a
+         * kecamatan/kelurahan of the postcode, else the postcode itself when it
+         * belongs to one kecamatan, else nothing (`district` empty, `area_source`
+         * '') and Generate Resi refuses until the merchant picks one. Free-text
+         * address_2 is street detail, so it is appended to the address. The phone
+         * prefers the shipping phone, which is where the modal's Penerima editor
+         * saves it.
+         *
+         * @param WC_Order $order
+         * @return array name, address, province, city, district, subdistrict, postcode, phone, email,
+         *               area_source ('city'|'address_2'|'postcode'|''), area_candidates (list of {district, subdistrict})
+         */
+        private function get_receiver_data($order)
+        {
+            $name = trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name());
+            if (empty($name)) {
+                $name = trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name());
+            }
+
+            // Address line 2 from the same address as line 1
+            $address = $order->get_shipping_address_1();
+            $address_2 = $order->get_shipping_address_2();
+            if (empty($address)) {
+                $address = $order->get_billing_address_1();
+                $address_2 = $order->get_billing_address_2();
+            }
+            $address = trim((string) $address);
+            $address_2 = trim((string) $address_2);
+
+            $city_raw = $order->get_shipping_city();
+            if (empty($city_raw)) {
+                $city_raw = $order->get_billing_city();
+            }
+
+            $state = $order->get_shipping_state();
+            if (empty($state)) {
+                $state = $order->get_billing_state();
+            }
+
+            $postcode = $order->get_shipping_postcode();
+            if (empty($postcode)) {
+                $postcode = $order->get_billing_postcode();
+            }
+
+            $phone = $order->get_shipping_phone();
+            if (empty($phone)) {
+                $phone = $order->get_billing_phone();
+            }
+
+            // Parse city field - Indonesian format may contain "City, District, Subdistrict"
+            $city = (string) $city_raw;
+            $district = '';
+            $subdistrict = '';
+            $area_source = '';
+            $area_candidates = array();
+            $address_2_used = false;
+
+            if (!empty($city_raw) && strpos($city_raw, ',') !== false) {
+                $city_parts = array_map('trim', explode(',', $city_raw));
+                $city = isset($city_parts[0]) ? $city_parts[0] : $city_raw;
+                $district = isset($city_parts[1]) ? $city_parts[1] : '';
+                $subdistrict = isset($city_parts[2]) && $city_parts[2] !== '' ? $city_parts[2] : $district;
+                if ($district !== '') {
+                    $area_source = 'city';
+                }
+            }
+
+            // No kecamatan in the city field (checkout without the area picker, or a
+            // typed city). Never guess it from free-text address_2 (amapolalabel.com
+            // #21403: "Perumahan" went out as the kecamatan and Everpro answered
+            // "destination is not found").
+            if ($district === '') {
+                $area = AWShipping_Receiver_Area::resolve($city, $address_2, $postcode);
+                $district = $area['district'];
+                $subdistrict = $area['subdistrict'];
+                $area_source = $area['source'];
+                $area_candidates = $area['candidates'];
+                $address_2_used = $area['address_2_used'];
+            }
+
+            // address_2 that is not the area is street detail (perumahan, blok, unit)
+            if ($address_2 !== '' && !$address_2_used && stripos($address, $address_2) === false) {
+                $address = $address !== '' ? $address . ', ' . $address_2 : $address_2;
+            }
+
+            return array(
+                'name' => $name,
+                'address' => $address,
+                'province' => $this->get_province_name($state),
+                'city' => $city,
+                'district' => $district,
+                'subdistrict' => $subdistrict,
+                'postcode' => $postcode,
+                'phone' => $this->format_phone($phone),
+                'email' => $order->get_billing_email(),
+                'area_source' => $area_source,
+                'area_candidates' => $area_candidates,
+            );
+        }
+
+        /**
+         * Error for a receiver without a kecamatan: the courier cannot route it.
+         *
+         * @return string
+         */
+        private function receiver_area_missing_message()
+        {
+            return __('Kecamatan penerima belum diisi. Klik Ubah di kotak Penerima, pilih Kecamatan dan Kelurahan, lalu Simpan sebelum membuat resi.', 'agenwebsite-shipping');
+        }
+
+        /**
+         * AJAX: Update the receiver (Penerima) from the Generate Resi modal
+         *
+         * Writes the edits into the WooCommerce order itself - shipping name,
+         * address, city, postcode, state and phone, plus the billing email
+         * (WooCommerce has no shipping email) - so everything read through
+         * get_receiver_data() picks them up. The modal re-quotes afterwards.
+         */
+        public function ajax_update_receiver()
+        {
+            if (!$this->verify_request()) return;
+
+            $order_id = isset($_POST['order_id']) ? intval($_POST['order_id']) : 0;
+
+            if (!$order_id) {
+                wp_send_json_error(array('message' => 'Order ID required'));
+                return;
+            }
+
+            $order = wc_get_order($order_id);
+            if (!$order) {
+                wp_send_json_error(array('message' => 'Order not found'));
+                return;
+            }
+
+            // Same guards as the preview: the receiver is frozen once a shipment exists
+            $existing_tracking = $order->get_meta($this->meta_keys['tracking_number'], true);
+            $fulfillment_status = $order->get_meta($this->meta_keys['status'], true);
+            if (!empty($existing_tracking) || $fulfillment_status === 'WAITING_AWB') {
+                wp_send_json_error(array('message' => __('Data penerima tidak dapat diubah karena shipment sudah dibuat.', 'agenwebsite-shipping')));
+                return;
+            }
+
+            $fields = array();
+            foreach (array('name', 'address', 'city', 'district', 'subdistrict', 'postcode', 'province', 'phone', 'email') as $key) {
+                $fields[$key] = isset($_POST[$key]) ? trim(sanitize_text_field(wp_unslash($_POST[$key]))) : '';
+            }
+
+            // Commas are the separator of the combined city format - keep them out of the parts
+            foreach (array('city', 'district', 'subdistrict') as $key) {
+                $fields[$key] = trim(preg_replace('/\s+/', ' ', str_replace(',', ' ', $fields[$key])));
+            }
+
+            if ($fields['name'] === '' || $fields['address'] === '' || $fields['city'] === ''
+                || $fields['postcode'] === '' || $fields['province'] === '' || $fields['phone'] === '') {
+                wp_send_json_error(array('message' => __('Nama, alamat, kota, kode pos, provinsi, dan telepon wajib diisi.', 'agenwebsite-shipping')));
+                return;
+            }
+
+            if (!preg_match('/^\d{5}$/', $fields['postcode'])) {
+                wp_send_json_error(array('message' => __('Kode pos harus 5 digit angka.', 'agenwebsite-shipping')));
+                return;
+            }
+
+            $phone_digits = preg_replace('/\D/', '', $fields['phone']);
+            if (strlen($phone_digits) < 8 || strlen($phone_digits) > 15) {
+                wp_send_json_error(array('message' => __('Nomor telepon tidak valid (8-15 digit).', 'agenwebsite-shipping')));
+                return;
+            }
+
+            if ($fields['email'] !== '' && !is_email($fields['email'])) {
+                wp_send_json_error(array('message' => __('Format email tidak valid.', 'agenwebsite-shipping')));
+                return;
+            }
+
+            // A lone Kelurahan is really the Kecamatan level
+            if ($fields['district'] === '' && $fields['subdistrict'] !== '') {
+                $fields['district'] = $fields['subdistrict'];
+                $fields['subdistrict'] = '';
+            }
+
+            // The courier routes on the kecamatan; a receiver without one cannot get a resi
+            if ($fields['district'] === '') {
+                wp_send_json_error(array(
+                    'code' => 'receiver_area_missing',
+                    'field' => 'district',
+                    'message' => __('Kecamatan wajib diisi. Pilih dari daftar kecamatan kode pos ini, atau ketik nama kecamatannya.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            $city_combined = $fields['city'];
+            if ($fields['district'] !== '') {
+                $city_combined .= ', ' . $fields['district'];
+                if ($fields['subdistrict'] !== '' && strcasecmp($fields['subdistrict'], $fields['district']) !== 0) {
+                    $city_combined .= ', ' . $fields['subdistrict'];
+                }
+            }
+
+            $name_parts = preg_split('/\s+/', $fields['name'], 2);
+
+            $before = $this->get_receiver_data($order);
+
+            $order->set_shipping_first_name($name_parts[0]);
+            $order->set_shipping_last_name(isset($name_parts[1]) ? $name_parts[1] : '');
+            $order->set_shipping_address_1($fields['address']);
+            $order->set_shipping_city($city_combined);
+            $order->set_shipping_postcode($fields['postcode']);
+            $order->set_shipping_state($this->resolve_state_code($fields['province']));
+            $order->set_shipping_phone($fields['phone']);
+            if (!$order->get_shipping_country()) {
+                $order->set_shipping_country($order->get_billing_country() ? $order->get_billing_country() : 'ID');
+            }
+            // An emptied email keeps the buyer's billing email
+            if ($fields['email'] !== '' && $fields['email'] !== $order->get_billing_email()) {
+                $order->set_billing_email($fields['email']);
+            }
+
+            $after = $this->get_receiver_data($order);
+
+            $labels = array(
+                'name' => __('Nama', 'agenwebsite-shipping'),
+                'address' => __('Alamat', 'agenwebsite-shipping'),
+                'city' => __('Kota', 'agenwebsite-shipping'),
+                'district' => __('Kecamatan', 'agenwebsite-shipping'),
+                'subdistrict' => __('Kelurahan', 'agenwebsite-shipping'),
+                'postcode' => __('Kode Pos', 'agenwebsite-shipping'),
+                'province' => __('Provinsi', 'agenwebsite-shipping'),
+                'phone' => __('Telepon', 'agenwebsite-shipping'),
+                'email' => __('Email', 'agenwebsite-shipping'),
+            );
+            $changes = array();
+            foreach ($labels as $key => $label) {
+                $old = (string) $before[$key];
+                $new = (string) $after[$key];
+                if ($old !== $new) {
+                    $changes[] = sprintf('%s: %s → %s', $label, $old !== '' ? $old : '-', $new !== '' ? $new : '-');
+                }
+            }
+
+            if (!empty($changes)) {
+                $order->save();
+                $order->add_order_note(
+                    __('Data penerima diperbarui dari Buat Resi:', 'agenwebsite-shipping') . "\n" . implode("\n", $changes),
+                    0,
+                    true
+                );
+            }
+
+            wp_send_json_success(array(
+                'receiver' => $after,
+                'changed' => !empty($changes),
+            ));
+        }
+
+        /**
+         * AJAX: Kecamatan / kelurahan of a postcode, for the Penerima editor's
+         * pick lists. Same cached lookup as get_receiver_data().
+         */
+        public function ajax_lookup_area()
+        {
+            if (!$this->verify_request()) return;
+
+            $postcode = isset($_POST['postcode']) ? preg_replace('/\D/', '', sanitize_text_field(wp_unslash($_POST['postcode']))) : '';
+            if (strlen($postcode) !== 5) {
+                wp_send_json_error(array('message' => __('Kode pos harus 5 digit angka.', 'agenwebsite-shipping')));
+                return;
+            }
+
+            $city = isset($_POST['city']) ? sanitize_text_field(wp_unslash($_POST['city'])) : '';
+            $area = AWShipping_Receiver_Area::resolve($city, '', $postcode);
+
+            wp_send_json_success(array(
+                'postcode' => $postcode,
+                'areas' => $area['candidates'],
+            ));
         }
 
         /**
@@ -586,19 +983,39 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 return;
             }
 
+            if (!$this->guard_domestic($order)) {
+                return;
+            }
+
             $shipment_type = isset($_POST['shipment_type']) ? sanitize_text_field($_POST['shipment_type']) : 'PICKUP';
             if (!in_array($shipment_type, array('PICKUP', 'DROP'), true)) {
                 $shipment_type = 'PICKUP';
             }
 
-            $rate_data = $this->build_rate_request_data($order, $shipment_type);
+            $insurance = !empty($_POST['insurance']);
+
+            $rate_data = $this->build_rate_request_data($order, $shipment_type, $insurance);
 
             // Call API for rates
             $response = $this->api_request('/shipment/rates', $rate_data);
 
             if ($response['status'] === 'success') {
+                $rates = $response['data'] ?? array();
+
+                // How well each rate matches the customer's checkout pick (0-3). The
+                // Generate Resi modal pre-selects on it, Pengiriman Massal ranks on it.
+                if (is_array($rates)) {
+                    $customer = AWShipping_Rate_Matcher::get_customer_selection($order);
+                    foreach ($rates as $index => $rate) {
+                        if (is_array($rate)) {
+                            $rates[$index]['aw_match_score'] = AWShipping_Rate_Matcher::score($rate, $customer['courier'], $customer['service_id']);
+                        }
+                    }
+                }
+
+                $rates = apply_filters('aw_shipping_get_rates_response', $rates, $order);
                 wp_send_json_success(array(
-                    'rates' => $response['data'] ?? array(),
+                    'rates' => $rates,
                 ));
             } else {
                 wp_send_json_error(array(
@@ -649,74 +1066,18 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
          * Build rate request data from order
          *
          * @param WC_Order $order
+         * @param string   $shipment_type
+         * @param bool     $insurance Whether to request shipping insurance pricing
          * @return array
          */
-        private function build_rate_request_data($order, $shipment_type = 'PICKUP')
+        private function build_rate_request_data($order, $shipment_type = 'PICKUP', $insurance = false)
         {
             $settings = get_option('aw_shipping_settings', array());
             $origin = isset($settings['origin']) ? $settings['origin'] : array();
             $awb_settings = isset($settings['awb']) ? $settings['awb'] : array();
             $shipper_settings = isset($awb_settings['shipper']) ? $awb_settings['shipper'] : array();
 
-            // Build receiver info from order - use shipping fields with billing fallbacks
-            $receiver_name = trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name());
-            if (empty($receiver_name)) {
-                $receiver_name = trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name());
-            }
-
-            // Get receiver address - use shipping with billing fallback
-            $receiver_address = $order->get_shipping_address_1();
-            if (empty($receiver_address)) {
-                $receiver_address = $order->get_billing_address_1();
-            }
-
-            // Get receiver city (raw) - use shipping with billing fallback
-            $receiver_city_raw = $order->get_shipping_city();
-            if (empty($receiver_city_raw)) {
-                $receiver_city_raw = $order->get_billing_city();
-            }
-
-            // Get receiver state/province - use shipping with billing fallback
-            $receiver_state = $order->get_shipping_state();
-            if (empty($receiver_state)) {
-                $receiver_state = $order->get_billing_state();
-            }
-
-            // Get receiver postcode - use shipping with billing fallback
-            $receiver_postcode = $order->get_shipping_postcode();
-            if (empty($receiver_postcode)) {
-                $receiver_postcode = $order->get_billing_postcode();
-            }
-
-            // Parse city field - Indonesian format may contain "City, District, Subdistrict"
-            $receiver_city = $receiver_city_raw;
-            $district = '';
-            $subdistrict = '';
-
-            if (!empty($receiver_city_raw) && strpos($receiver_city_raw, ',') !== false) {
-                // City is in combined format: "City, District, Subdistrict"
-                $city_parts = array_map('trim', explode(',', $receiver_city_raw));
-                $receiver_city = isset($city_parts[0]) ? $city_parts[0] : $receiver_city_raw;
-                $district = isset($city_parts[1]) ? $city_parts[1] : '';
-                $subdistrict = isset($city_parts[2]) ? $city_parts[2] : $district;
-            } else {
-                // Fallback: Try to get district/subdistrict from address_2
-                $address_2 = $order->get_shipping_address_2();
-                if (empty($address_2)) {
-                    $address_2 = $order->get_billing_address_2();
-                }
-
-                if (!empty($address_2)) {
-                    if (strpos($address_2, ',') !== false) {
-                        $address_2_parts = array_map('trim', explode(',', $address_2));
-                        $district = isset($address_2_parts[0]) ? $address_2_parts[0] : '';
-                        $subdistrict = isset($address_2_parts[1]) ? $address_2_parts[1] : $district;
-                    } else {
-                        $district = trim($address_2);
-                        $subdistrict = $district;
-                    }
-                }
-            }
+            $receiver = $this->get_receiver_data($order);
 
             // Parse shipper city (combined format: "City, District, Subdistrict")
             $shipper_city_combined = !empty($shipper_settings['city']) ? $shipper_settings['city'] : '';
@@ -725,52 +1086,13 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $shipper_district = isset($shipper_city_parts[1]) && !empty($shipper_city_parts[1]) ? $shipper_city_parts[1] : $shipper_city;
             $shipper_subdistrict = isset($shipper_city_parts[2]) && !empty($shipper_city_parts[2]) ? $shipper_city_parts[2] : (isset($origin['subdistrict_name']) ? $origin['subdistrict_name'] : $shipper_district);
 
-            // Build items array with details
-            $items = array();
-            $total_weight = 0;
-            $total_value = 0;
-
-            foreach ($order->get_items() as $item) {
-                $product = $item->get_product();
-                $qty = $item->get_quantity();
-                $total_value += $item->get_total();
-
-                if ($product) {
-                    $weight = $this->to_kg($product->get_weight()) ?: 1;
-                    $total_weight += $weight * $qty;
-
-                    $items[] = array(
-                        'sku' => (string) ($product->get_sku() ?: 'ITEM-' . $product->get_id()),
-                        'name' => (string) $product->get_name(),
-                        'price' => (float) ($qty > 0 ? $item->get_total() / $qty : 0),
-                        'quantity' => (int) $qty,
-                        'weight' => (float) round($weight, 2),
-                        'length' => (float) ($product->get_length() ?: 10),
-                        'width' => (float) ($product->get_width() ?: 10),
-                        'height' => (float) ($product->get_height() ?: 5),
-                    );
-                } else {
-                    $total_weight += 1 * $qty;
-                    $items[] = array(
-                        'sku' => (string) ('ITEM-' . $item->get_id()),
-                        'name' => (string) $item->get_name(),
-                        'price' => (float) ($item->get_total() / $qty),
-                        'quantity' => (int) $qty,
-                        'weight' => (float) 1,
-                        'length' => (float) 10,
-                        'width' => (float) 10,
-                        'height' => (float) 5,
-                    );
-                }
-            }
-
-            // Ensure minimum weight
-            if ($total_weight < 1) {
-                $total_weight = 1;
-            }
+            // Build items array with details. api-core weighs the parcel as the sum of
+            // weight x quantity (at least 1 kg): items that did not ship at checkout
+            // (bundle contents, virtual products) stay listed with weight 0.
+            $items = $this->build_api_items($order, false);
 
             // Receiver email - use billing email or generate placeholder
-            $receiver_email = $order->get_billing_email();
+            $receiver_email = $receiver['email'];
             if (empty($receiver_email)) {
                 $receiver_email = 'customer-' . $order->get_id() . '@placeholder.local';
             }
@@ -779,18 +1101,18 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $shipper_email = !empty($shipper_settings['email']) ? $shipper_settings['email'] : get_option('admin_email');
 
             $data = array(
-                'integrator' => 'agenwebsite',
-                'environment' => 'production',
+                'integrator' => apply_filters('aw_shipping_integrator', 'agenwebsite'),
+                'environment' => apply_filters('aw_shipping_integrator_environment', 'production'),
                 'order_id' => (string) $order->get_id(),
                 'receiver' => array(
-                    'name' => (string) $receiver_name,
-                    'address' => (string) $receiver_address,
-                    'province' => (string) $this->get_province_name($receiver_state),
-                    'city' => (string) $receiver_city,
-                    'district' => (string) $district,
-                    'subdistrict' => (string) $subdistrict,
-                    'postcode' => (string) $receiver_postcode,
-                    'phone' => (string) $this->format_phone($order->get_billing_phone()),
+                    'name' => (string) $receiver['name'],
+                    'address' => (string) $receiver['address'],
+                    'province' => (string) $receiver['province'],
+                    'city' => (string) $receiver['city'],
+                    'district' => (string) $receiver['district'],
+                    'subdistrict' => (string) $receiver['subdistrict'],
+                    'postcode' => (string) $receiver['postcode'],
+                    'phone' => (string) $receiver['phone'],
                     'email' => (string) $receiver_email,
                 ),
                 'shipper' => array(
@@ -806,7 +1128,8 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 ),
                 'items' => $items,
                 'shipment_type' => $shipment_type,
-                'credentials' => new \stdClass(), // Empty object as required by API
+                'is_use_insurance' => (bool) $insurance,
+                'credentials' => apply_filters('aw_shipping_integrator_credentials', new \stdClass()),
             );
 
             $coordinates = $this->get_order_coordinates($order);
@@ -817,7 +1140,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 $data['shipper']['latlng'] = $coordinates['shipper_latlng'];
             }
 
-            return $data;
+            return apply_filters('aw_shipping_rate_request_body', $data, $order);
         }
 
         /**
@@ -830,6 +1153,18 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $courier = isset($_POST['courier']) ? sanitize_text_field($_POST['courier']) : '';
             $rate_code = isset($_POST['rate_code']) ? sanitize_text_field($_POST['rate_code']) : '';
             $signed_key = isset($_POST['signed_key']) ? sanitize_text_field($_POST['signed_key']) : '';
+
+            // Paxel Instant has no pickup slots: the driver is searched as soon as
+            // the resi exists. One slot only, today from now to now + 2 h, no day
+            // to pick. Neither Everpro's list nor the next-day fallback below
+            // applies (an Instant order was booked for the next morning, 17 Nov).
+            if (self::is_paxel_instant_rate_code($rate_code)) {
+                wp_send_json_success(array(
+                    'pickup_times' => self::get_instant_pickup_times(),
+                    'is_instant' => true,
+                ));
+                return;
+            }
 
             // Get settings for environment
             $settings = get_option('aw_shipping_settings', array());
@@ -1005,6 +1340,63 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
         }
 
         /**
+         * Whether a fulfillment rate code is Paxel Instant (GoSend via Paxel). The
+         * Paxel Official lane and Everpro both use PAXEL_INSTANT.
+         *
+         * @param string $rate_code
+         * @return bool
+         */
+        public static function is_paxel_instant_rate_code($rate_code)
+        {
+            return strtoupper(trim((string) $rate_code)) === 'PAXEL_INSTANT';
+        }
+
+        /**
+         * The single Paxel Instant pickup slot: today (WIB), from now to now + 2 h,
+         * in the same shape as format_pickup_times(). The minute is rounded down.
+         * After 22:00 the end falls on the next calendar day; the slot is still
+         * "today", since the driver search starts right away.
+         *
+         * @param int|null $now Unix timestamp, for tests. Defaults to now.
+         * @return array
+         */
+        public static function get_instant_pickup_times($now = null)
+        {
+            $zone = new DateTimeZone('Asia/Jakarta');
+            $start = new DateTime('@' . (null === $now ? time() : (int) $now));
+            $start->setTimezone($zone);
+            $start->setTime((int) $start->format('H'), (int) $start->format('i'), 0);
+            $end = clone $start;
+            $end->modify('+2 hours');
+
+            $range = $start->format('H:i') . ' - ' . $end->format('H:i');
+
+            return array(
+                array(
+                    'logistic_name' => 'Paxel',
+                    'rate_code' => 'PAXEL_INSTANT',
+                    'dates' => array(
+                        array(
+                            'date' => $start->format('Y-m-d'),
+                            'day_name' => __('Hari ini', 'agenwebsite-shipping'),
+                            'date_formatted' => $start->format('d M Y'),
+                            'time_slots' => array(
+                                array(
+                                    'start_at' => $start->format('Y-m-d\TH:i:sP'),
+                                    'end_at' => $end->format('Y-m-d\TH:i:sP'),
+                                    /* translators: %s: time range, e.g. 13:05 - 15:05 */
+                                    'time_range' => sprintf(__('Hari ini, %s', 'agenwebsite-shipping'), $range),
+                                    'is_cutoff' => false,
+                                    'available' => true,
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            );
+        }
+
+        /**
          * Get Indonesian day name
          *
          * @param string $english_day
@@ -1067,6 +1459,12 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
         {
             if (!$this->verify_request()) return;
 
+            // Shipped abroad: refused before the eligibility API call
+            $posted_order = wc_get_order(isset($_POST['order_id']) ? intval($_POST['order_id']) : 0);
+            if ($posted_order && !$this->guard_domestic($posted_order)) {
+                return;
+            }
+
             // Check eligibility first
             $eligibility = $this->check_eligibility('create_shipment');
             if ($eligibility !== true) {
@@ -1084,9 +1482,30 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $order_id = isset($_POST['order_id']) ? intval($_POST['order_id']) : 0;
             $rate = isset($_POST['rate']) ? json_decode(stripslashes($_POST['rate']), true) : null;
             $shipment_type = isset($_POST['shipment_type']) ? sanitize_text_field($_POST['shipment_type']) : 'PICKUP';
+            if (!in_array($shipment_type, array('PICKUP', 'DROP'), true)) {
+                $shipment_type = 'PICKUP';
+            }
+
+            // Remember the last configured shipment type (Pickup / Drop Off) so the
+            // create-AWB modal defaults to it next time.
+            update_option('aw_shipping_last_shipment_type', $shipment_type, false);
+
             $pickup_time = isset($_POST['pickup_time']) ? sanitize_text_field($_POST['pickup_time']) : '';
             $payment_type = isset($_POST['payment_type']) ? sanitize_text_field($_POST['payment_type']) : 'balance';
             $coupon_code = isset($_POST['coupon_code']) ? sanitize_text_field($_POST['coupon_code']) : '';
+            $insurance = !empty($_POST['insurance']);
+
+            $features = apply_filters('aw_shipping_integrator_features', array(
+                'cod_toggle' => false,
+                'payment_section' => true,
+                'cancel_waiting_awb' => false,
+            ));
+
+            // Only an integrator that collects COD itself (features.cod_toggle, e.g.
+            // Everpro) can book a COD resi. An AgenWebsite resi is always NON-COD,
+            // whatever the order's payment gateway.
+            $is_cod = !empty($features['cod_toggle']) && !empty($_POST['is_cod']);
+            $cod_price = isset($_POST['cod_price']) ? floatval($_POST['cod_price']) : 0;
 
             // Get rate_code and signed_key from POST (may be passed separately from JS)
             $rate_code = isset($_POST['rate_code']) ? sanitize_text_field($_POST['rate_code']) : '';
@@ -1105,29 +1524,90 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 $rate['signed_key'] = $signed_key;
             }
 
+            // Paxel Instant: picking the slot is optional and there is only one
+            // (today, from now). Always send its start, so a missing choice, a modal
+            // left open for an hour or an older cached script never asks for a later
+            // pickup. api-core books Instant at now + 5 min whatever it receives.
+            $booked_code = $rate['rate_code'] ?? $rate['service_code'] ?? $rate_code;
+            if ($shipment_type === 'PICKUP' && self::is_paxel_instant_rate_code($booked_code)) {
+                $instant_times = self::get_instant_pickup_times();
+                $pickup_time = $instant_times[0]['dates'][0]['time_slots'][0]['start_at'];
+            }
+
             $order = wc_get_order($order_id);
             if (!$order) {
                 wp_send_json_error(array('message' => 'Order not found'));
                 return;
             }
 
+            // Duplicate guard: never book a second shipment for an order that already
+            // has one (double-click, or a Pengiriman Massal batch that includes an order
+            // processed in another tab). Same conditions as the preview; an expired
+            // Pay Now order was already cleared by the preview, so it passes.
+            $existing_tracking = $order->get_meta($this->meta_keys['tracking_number'], true);
+            $existing_status = $order->get_meta($this->meta_keys['status'], true);
+            if (!empty($existing_tracking)
+                || $existing_status === 'WAITING_AWB'
+                || (strtoupper((string) $existing_status) === 'PENDING_PAYMENT' && !$this->is_payment_expired($order))) {
+                wp_send_json_error(array(
+                    'code' => 'already_processed',
+                    'message' => __('Shipment untuk pesanan ini sudah dibuat sebelumnya.', 'agenwebsite-shipping'),
+                    'airwaybill' => $existing_tracking,
+                    'fulfillment_status' => $existing_status,
+                ));
+                return;
+            }
+
+            // Same status gate as the preview (the order may have changed status
+            // since the modal opened, or the request did not come from the modal)
+            if (!$this->guard_order_status($order)) {
+                return;
+            }
+
+            // No kecamatan (none in the city field, address_2 is not one, and the
+            // postcode does not settle it): never send a guess to the courier. The
+            // merchant picks it in the Penerima editor first. Pengiriman Massal
+            // skips just this order on this code.
+            $receiver = $this->get_receiver_data($order);
+            if ($receiver['district'] === '') {
+                wp_send_json_error(array(
+                    'code' => 'receiver_area_missing',
+                    'message' => $this->receiver_area_missing_message(),
+                ));
+                return;
+            }
+
             // Check if instant shipping is eligible (flag passed from frontend)
-            $shipment_data = $this->build_shipment_data($order, $rate, $shipment_type, $pickup_time, $payment_type);
+            $shipment_data = $this->build_shipment_data($order, $rate, $shipment_type, $pickup_time, $payment_type, $insurance);
 
             // Add coupon code to shipment data if provided
             if (!empty($coupon_code)) {
                 $shipment_data['coupon_code'] = $coupon_code;
             }
 
-            // Save shipment data to order meta for packing slip
+            // COD as booked. 'cod' is a legacy key api-core ignores; keep it in step
+            // with is_cod so the request log does not read "cod: false" on a COD resi.
+            $shipment_data['is_cod'] = $is_cod;
+            $shipment_data['cod'] = $is_cod;
+            // An integrator's cod_price wins over the posted one: Everpro quotes with
+            // the order total, and any other value invalidates the rate's signed_key.
+            if ($is_cod && $cod_price > 0 && empty($shipment_data['cod_price'])) {
+                $shipment_data['cod_price'] = $cod_price;
+            }
+
+            // Save shipment data to order meta for packing slip. The request time lets the
+            // AWB callback tell a create-order reply still in flight from one that was lost
+            // (AWShipping_AWB_Callback::match_callback_order).
             $order->update_meta_data($this->meta_keys['shipment_data'], json_encode($shipment_data));
+            $order->update_meta_data('_aw_fulfillment_requested_at', time());
             $order->save();
 
             // Create order via API
             $response = $this->api_request('/shipment/create-order', $shipment_data);
 
-            // Handle pending_payment status (Pay Now flow - requires Duitku payment)
-            if ($response['status'] === 'pending_payment') {
+            // Handle pending_payment status (Pay Now flow - requires Duitku payment).
+            // Skip this block when the integrator has disabled the payment section (e.g. everpro).
+            if ($response['status'] === 'pending_payment' && !empty($features['payment_section'])) {
                 $order_data = $response['data'];
 
                 // Save meta data for pending payment order
@@ -1136,9 +1616,13 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 $order->update_meta_data($this->meta_keys['courier'], $rate['courier'] ?? $rate['courier_name'] ?? '');
                 $order->update_meta_data($this->meta_keys['service_code'], $rate['service_code'] ?? $rate['service'] ?? '');
                 $order->update_meta_data($this->meta_keys['payment_type'], 'pay_now');
+                $order->update_meta_data($this->meta_keys['is_cod'], $is_cod ? 'yes' : 'no');
                 $order->update_meta_data($this->meta_keys['shipping_cost'], $rate['price'] ?? $rate['cost'] ?? 0);
+                $order->update_meta_data($this->meta_keys['insurance_price'], $order_data['insurance_price'] ?? 0);
+                $order->update_meta_data($this->meta_keys['admin_fee'], $order_data['admin_fee'] ?? 0);
                 $order->update_meta_data($this->meta_keys['status'], 'PENDING_PAYMENT');
                 $order->update_meta_data($this->meta_keys['payment_url'], $order_data['payment_url'] ?? '');
+                $order->update_meta_data($this->meta_keys['qr_string'], $order_data['qr_string'] ?? '');
                 $order->update_meta_data($this->meta_keys['payment_expires_at'], $order_data['payment_expires_at'] ?? '');
                 $order->save();
 
@@ -1150,13 +1634,19 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     )
                 );
 
+                // The API accepted the shipment order (payment still pending) - see the
+                // success branch below for the same action.
+                do_action('aw_shipping_shipment_order_created', $order, $response, $rate);
+
                 wp_send_json_success(array(
                     'message' => __('Silakan selesaikan pembayaran untuk membuat AWB', 'agenwebsite-shipping'),
                     'order_id' => $order_data['order_id'] ?? '',
                     'reference_id' => $order_data['reference_id'] ?? '',
                     'payment_url' => $order_data['payment_url'] ?? '',
+                    'qr_string' => $order_data['qr_string'] ?? '',
                     'payment_expires_at' => $order_data['payment_expires_at'] ?? '',
                     'shipping_cost' => $order_data['shipping_cost'] ?? 0,
+                    'insurance_price' => $order_data['insurance_price'] ?? 0,
                     'admin_fee' => $order_data['admin_fee'] ?? 0,
                     'total_amount' => $order_data['total_amount'] ?? 0,
                     'status' => 'PENDING_PAYMENT',
@@ -1196,7 +1686,12 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $order->update_meta_data($this->meta_keys['courier'], $rate['courier'] ?? $rate['courier_name'] ?? '');
             $order->update_meta_data($this->meta_keys['service_code'], $rate['service_code'] ?? $rate['service'] ?? '');
             $order->update_meta_data($this->meta_keys['payment_type'], $payment_type);
+            // COD / NON-COD as booked, read by the packing slip
+            $order->update_meta_data($this->meta_keys['is_cod'], $is_cod ? 'yes' : 'no');
             $order->update_meta_data($this->meta_keys['shipping_cost'], $rate['price'] ?? $rate['cost'] ?? 0);
+            if (isset($order_data['insurance_price'])) {
+                $order->update_meta_data($this->meta_keys['insurance_price'], $order_data['insurance_price']);
+            }
 
             // Save coupon meta if applied
             if (!empty($order_data['coupon_code'])) {
@@ -1213,6 +1708,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 // Also update customer-facing tracking meta (from class-tracking.php)
                 $order->update_meta_data('_woocommerce_agenwebsite_tracking_number', $order_data['airwaybill']);
                 $order->update_meta_data('_woocommerce_agenwebsite_tracking_courier', $rate['courier'] ?? $rate['courier_name'] ?? '');
+                $order->update_meta_data($this->meta_keys['prev_wc_status'], $order->get_status());
 
                 $order->save();
 
@@ -1231,8 +1727,10 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 );
                 $response_message = 'Order berhasil dibuat dengan AWB: ' . $order_data['airwaybill'];
             } else {
-                // AWB not ready - set status to waiting
+                // AWB not ready - set status to waiting. Remember the current WC
+                // status so a cancel / AWB failure can put the order back.
                 $order->update_meta_data($this->meta_keys['status'], 'WAITING_AWB');
+                $order->update_meta_data($this->meta_keys['prev_wc_status'], $order->get_status());
                 $order->save();
 
                 // Update WC order status to 'waiting_awb' if status exists and order is processing
@@ -1254,12 +1752,33 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             // Add order note
             $order->add_order_note($order_note);
 
+            /**
+             * Fires once the API has ACCEPTED a shipment order, on both the
+             * AWB/waiting-AWB path (here) and the Pay Now pending-payment path
+             * above. Never fires on a rejected create. Companion plugins persist
+             * request-scoped choices here (e.g. multi-warehouse's shipper override).
+             *
+             * @param WC_Order $order
+             * @param array    $response API response
+             * @param array    $rate     Selected rate
+             */
+            do_action('aw_shipping_shipment_order_created', $order, $response, $rate);
+
+            // Allow integrator plugins to save their own meta (e.g. everpro's _everpro_* keys)
+            do_action('aw_shipping_create_shipment_result', $order, $response, $rate);
+
             wp_send_json_success(array(
                 'message' => $response_message,
                 'order_id' => $order_data['order_id'] ?? '',
                 'reference_id' => $order_data['reference_id'] ?? '',
                 'airwaybill' => $order_data['airwaybill'] ?? null,
                 'status' => $final_status,
+                // What the balance was actually charged (Pengiriman Massal animates it)
+                'shipping_cost' => $order_data['shipping_cost'] ?? null,
+                'admin_fee' => $order_data['admin_fee'] ?? null,
+                'insurance_price' => $order_data['insurance_price'] ?? null,
+                'total_deducted' => $order_data['total_deducted'] ?? null,
+                'balance_after' => $order_data['balance_after'] ?? null,
             ));
         }
 
@@ -1271,9 +1790,10 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
          * @param string $shipment_type
          * @param string $pickup_time
          * @param string $payment_type
+         * @param bool   $insurance Whether shipping insurance was requested
          * @return array
          */
-        private function build_shipment_data($order, $rate, $shipment_type, $pickup_time, $payment_type)
+        private function build_shipment_data($order, $rate, $shipment_type, $pickup_time, $payment_type, $insurance = false)
         {
             $settings = get_option('aw_shipping_settings', array());
             $origin = isset($settings['origin']) ? $settings['origin'] : array();
@@ -1292,112 +1812,18 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $shipper_postcode = !empty($shipper_settings['postcode']) ? strval($shipper_settings['postcode']) : (isset($origin['postal_code']) ? strval($origin['postal_code']) : '');
             $shipper_email = !empty($shipper_settings['email']) ? $shipper_settings['email'] : (isset($origin['email']) ? $origin['email'] : get_option('admin_email'));
 
-            // Get receiver information from order - use shipping fields with billing fallbacks
-            $receiver_name = trim($order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name());
-            if (empty($receiver_name)) {
-                $receiver_name = trim($order->get_billing_first_name() . ' ' . $order->get_billing_last_name());
-            }
+            $receiver = $this->get_receiver_data($order);
 
-            // Get receiver address - use shipping with billing fallback
-            $receiver_address = $order->get_shipping_address_1();
-            if (empty($receiver_address)) {
-                $receiver_address = $order->get_billing_address_1();
-            }
-
-            // Get receiver city (raw) - use shipping with billing fallback
-            $receiver_city_raw = $order->get_shipping_city();
-            if (empty($receiver_city_raw)) {
-                $receiver_city_raw = $order->get_billing_city();
-            }
-
-            // Get receiver state/province - use shipping with billing fallback
-            $receiver_state = $order->get_shipping_state();
-            if (empty($receiver_state)) {
-                $receiver_state = $order->get_billing_state();
-            }
-
-            // Get receiver postcode - use shipping with billing fallback
-            $receiver_postcode = $order->get_shipping_postcode();
-            if (empty($receiver_postcode)) {
-                $receiver_postcode = $order->get_billing_postcode();
-            }
-
-            // Parse city field - Indonesian format may contain "City, District, Subdistrict"
-            $receiver_city = $receiver_city_raw;
-            $receiver_district = '';
-            $receiver_subdistrict = '';
-
-            if (!empty($receiver_city_raw) && strpos($receiver_city_raw, ',') !== false) {
-                // City is in combined format: "City, District, Subdistrict"
-                $city_parts = array_map('trim', explode(',', $receiver_city_raw));
-                $receiver_city = isset($city_parts[0]) ? $city_parts[0] : $receiver_city_raw;
-                $receiver_district = isset($city_parts[1]) ? $city_parts[1] : '';
-                $receiver_subdistrict = isset($city_parts[2]) ? $city_parts[2] : $receiver_district;
-            } else {
-                // Fallback: Try to get district/subdistrict from address_2
-                $address_2 = $order->get_shipping_address_2();
-                if (empty($address_2)) {
-                    $address_2 = $order->get_billing_address_2();
-                }
-
-                if (!empty($address_2)) {
-                    if (strpos($address_2, ',') !== false) {
-                        $address_2_parts = array_map('trim', explode(',', $address_2));
-                        $receiver_district = isset($address_2_parts[0]) ? $address_2_parts[0] : '';
-                        $receiver_subdistrict = isset($address_2_parts[1]) ? $address_2_parts[1] : $receiver_district;
-                    } else {
-                        $receiver_district = trim($address_2);
-                        $receiver_subdistrict = $receiver_district;
-                    }
-                }
-            }
-
-            // Get province name from state code
-            $receiver_province = $this->get_province_name($receiver_state);
-
-            // Calculate items with required fields
-            $items = array();
-            $total_weight = 0;
-            $total_value = 0;
-
-            foreach ($order->get_items() as $item) {
-                $qty = $item->get_quantity();
-                $total_value += $item->get_total();
-
-                $product = $item->get_product();
-                $weight = ($product && $product->get_weight()) ? $this->to_kg($product->get_weight()) : 1;
-                $total_weight += $weight * $qty;
-
-                // Get product dimensions with fallbacks
-                $length = ($product && $product->get_length()) ? floatval($product->get_length()) : 10;
-                $width = ($product && $product->get_width()) ? floatval($product->get_width()) : 10;
-                $height = ($product && $product->get_height()) ? floatval($product->get_height()) : 5;
-
-                // Get SKU with fallback
-                $sku = ($product && $product->get_sku()) ? $product->get_sku() : 'ITEM-' . ($product ? $product->get_id() : $item->get_id());
-
-                $items[] = array(
-                    'sku' => strval($sku),
-                    'name' => $item->get_name(),
-                    'quantity' => intval($qty),
-                    'weight' => round($weight, 2),
-                    'price' => intval($item->get_total() / $qty),
-                    'length' => floatval($length),
-                    'width' => floatval($width),
-                    'height' => floatval($height),
-                );
-            }
-
-            if ($total_weight < 1) {
-                $total_weight = 1;
-            }
+            // Same weights as the rate request (build_api_items()), so the resi is
+            // booked on the weight it was quoted on
+            $items = $this->build_api_items($order, true);
 
             // API expects 'PICKUP' or 'DROP'
             $api_shipment_type = $shipment_type;
 
             $data = array(
-                'integrator' => 'agenwebsite',
-                'environment' => 'production',
+                'integrator' => apply_filters('aw_shipping_integrator', 'agenwebsite'),
+                'environment' => apply_filters('aw_shipping_integrator_environment', 'production'),
                 'order_id' => (string) $order->get_id(),
                 'reference_id' => (string) $order->get_id(),
                 'shipper' => array(
@@ -1412,15 +1838,15 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     'email' => strval($shipper_email),
                 ),
                 'receiver' => array(
-                    'name' => $receiver_name,
-                    'phone' => $this->format_phone($order->get_billing_phone()),
-                    'address' => trim($receiver_address),
-                    'province' => strval($receiver_province),
-                    'city' => strval($receiver_city),
-                    'district' => strval($receiver_district),
-                    'subdistrict' => strval($receiver_subdistrict),
-                    'postcode' => strval($receiver_postcode),
-                    'email' => strval($order->get_billing_email()),
+                    'name' => $receiver['name'],
+                    'phone' => $receiver['phone'],
+                    'address' => trim($receiver['address']),
+                    'province' => strval($receiver['province']),
+                    'city' => strval($receiver['city']),
+                    'district' => strval($receiver['district']),
+                    'subdistrict' => strval($receiver['subdistrict']),
+                    'postcode' => strval($receiver['postcode']),
+                    'email' => strval($receiver['email']),
                 ),
                 'items' => $items,
                 'courier' => $rate['courier'] ?? $rate['courier_code'] ?? $rate['logistic_name'] ?? '',
@@ -1429,7 +1855,9 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'shipment_type' => $api_shipment_type,
                 'payment_type' => $payment_type,
                 'cod' => false,
+                'is_use_insurance' => (bool) $insurance,
                 'notes' => $order->get_customer_note(),
+                'credentials' => apply_filters('aw_shipping_integrator_credentials', new \stdClass()),
             );
 
             if ($shipment_type === 'PICKUP' && !empty($pickup_time)) {
@@ -1444,128 +1872,7 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 $data['shipper']['latlng'] = $coordinates['shipper_latlng'];
             }
 
-            return $data;
-        }
-
-        /**
-         * AJAX: Request pickup for multiple orders
-         */
-        public function ajax_request_pickup()
-        {
-            if (!$this->verify_request()) return;
-
-            // Get pickup data from transient or POST
-            $user_id = get_current_user_id();
-            $courier_orders = get_transient('aw_pickup_request_' . $user_id);
-
-            if (!$courier_orders && isset($_POST['orders'])) {
-                $courier_orders = json_decode(stripslashes($_POST['orders']), true);
-            }
-
-            if (empty($courier_orders)) {
-                wp_send_json_error(array('message' => 'No orders found for pickup request'));
-                return;
-            }
-
-            $pickup_date = isset($_POST['pickup_date']) ? sanitize_text_field($_POST['pickup_date']) : date('Y-m-d');
-            $pickup_time = isset($_POST['pickup_time']) ? sanitize_text_field($_POST['pickup_time']) : '09:00-12:00';
-
-            $results = array(
-                'success' => 0,
-                'failed' => 0,
-                'errors' => array(),
-            );
-
-            // Process each courier
-            foreach ($courier_orders as $courier => $orders) {
-                $tracking_numbers = array_column($orders, 'tracking');
-
-                if (empty($tracking_numbers)) continue;
-
-                // Call API for pickup request
-                $response = $this->api_request('/shipment/request-pickup', array(
-                    'courier' => $courier,
-                    'tracking_numbers' => $tracking_numbers,
-                    'pickup_date' => $pickup_date,
-                    'pickup_time' => $pickup_time,
-                ));
-
-                if ($response['status'] === 'success') {
-                    $results['success'] += count($tracking_numbers);
-
-                    // Add notes to orders
-                    foreach ($orders as $order_data) {
-                        $order = wc_get_order($order_data['order_id']);
-                        if ($order) {
-                            $order->add_order_note(sprintf(
-                                __('Pickup requested for %s. Date: %s, Time: %s', 'agenwebsite-shipping'),
-                                $order_data['tracking'],
-                                $pickup_date,
-                                $pickup_time
-                            ));
-                        }
-                    }
-                } else {
-                    $results['failed'] += count($tracking_numbers);
-                    $results['errors'][] = array(
-                        'courier' => $courier,
-                        'message' => $response['message'],
-                    );
-                }
-            }
-
-            // Clear transient
-            delete_transient('aw_pickup_request_' . $user_id);
-
-            if ($results['success'] > 0) {
-                wp_send_json_success(array(
-                    'message' => sprintf(__('Pickup requested for %d packages', 'agenwebsite-shipping'), $results['success']),
-                    'success' => $results['success'],
-                    'failed' => $results['failed'],
-                    'errors' => $results['errors'],
-                ));
-            } else {
-                wp_send_json_error(array(
-                    'message' => __('Failed to request pickup', 'agenwebsite-shipping'),
-                    'errors' => $results['errors'],
-                ));
-            }
-        }
-
-        /**
-         * AJAX: Get bulk orders from transient
-         */
-        public function ajax_get_bulk_orders()
-        {
-            if (!$this->verify_request()) return;
-
-            $user_id = get_current_user_id();
-            $order_ids = get_transient('aw_bulk_awb_orders_' . $user_id);
-
-            if (empty($order_ids)) {
-                wp_send_json_error(array('message' => 'No pending bulk orders found'));
-                return;
-            }
-
-            $orders = array();
-            foreach ($order_ids as $order_id) {
-                $order = wc_get_order($order_id);
-                if (!$order) continue;
-
-                $orders[] = array(
-                    'id' => $order_id,
-                    'number' => $order->get_order_number(),
-                    'status' => $order->get_status(),
-                    'customer' => $order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name(),
-                    'total' => $order->get_total(),
-                    'formatted_total' => wc_price($order->get_total()),
-                );
-            }
-
-            wp_send_json_success(array(
-                'orders' => $orders,
-                'count' => count($orders),
-            ));
+            return apply_filters('aw_shipping_create_shipment_body', $data, $order, $rate);
         }
 
         /**
@@ -1602,8 +1909,9 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                         // Update status from PENDING_PAYMENT to WAITING_AWB
                         $order->update_meta_data($this->meta_keys['status'], 'WAITING_AWB');
 
-                        // Clear payment URL and expiry (no longer needed)
+                        // Clear payment URL, QR string and expiry (no longer needed)
                         $order->delete_meta_data($this->meta_keys['payment_url']);
+                        $order->delete_meta_data($this->meta_keys['qr_string']);
                         $order->delete_meta_data($this->meta_keys['payment_expires_at']);
 
                         // Store paid_at timestamp if available
@@ -1634,6 +1942,95 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                     'message' => $response['message'] ?? 'Failed to check payment status',
                 ));
             }
+        }
+
+        /**
+         * AJAX: Check AWB status for a WAITING_AWB shipment
+         *
+         * Queries the API for the current shipment status. If an airwaybill is now
+         * available, applies it using the exact same logic as the webhook callback
+         * (via aw_shipping_awb_callback()->apply_awb_to_order). Otherwise reports
+         * whether the shipment is still waiting or failed.
+         */
+        public function ajax_check_awb_status()
+        {
+            if (!$this->verify_request()) return;
+
+            $order_id = isset($_POST['order_id']) ? sanitize_text_field($_POST['order_id']) : '';
+
+            if (empty($order_id)) {
+                wp_send_json_error(array('message' => 'Order ID is required'));
+                return;
+            }
+
+            $order = wc_get_order($order_id);
+            if (!$order) {
+                wp_send_json_error(array('message' => 'Order not found'));
+                return;
+            }
+
+            // Resolve the API order_id. For the agenwebsite integrator the backend stores
+            // and matches order_id as {LICENSE_PREFIX}-{wc_order_id}, e.g. "F8PPTBG5-507"
+            // (NOT the bare "507"). Use the saved meta, falling back to rebuilding it the
+            // exact same way the backend does (license first segment, uppercased, + "-" + id).
+            $api_order_id = $order->get_meta($this->meta_keys['order_id_api'], true);
+            if (empty($api_order_id)) {
+                $prefix = strtoupper(explode('-', (string) aw_shipping_license())[0]);
+                $api_order_id = $prefix . '-' . $order->get_id();
+            }
+
+            if (empty($api_order_id)) {
+                wp_send_json_error(array(
+                    'message' => __('Data pengiriman tidak ditemukan untuk pesanan ini.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            $payload = array('order_id' => $api_order_id);
+
+            // Call API to fetch shipment detail
+            $response = $this->api_request('/shipment/detail', $payload);
+
+            if ($response['status'] !== 'success') {
+                wp_send_json_error(array(
+                    'message' => $response['message'] ?? __('Gagal memeriksa status resi.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            $data        = $response['data'];
+            $ship_status = $data['status'] ?? 'unknown';
+            $airwaybill  = $data['airwaybill'] ?? null;
+
+            // AWB ready - reuse the SAME logic as the webhook callback
+            if (($ship_status === 'success' || !empty($airwaybill)) && !empty($airwaybill)) {
+                aw_shipping_awb_callback()->apply_awb_to_order($order, $airwaybill, $api_order_id);
+
+                wp_send_json_success(array(
+                    'state'      => 'shipped',
+                    'airwaybill' => $airwaybill,
+                    /* translators: %s: AWB number */
+                    'message'    => sprintf(__('Resi berhasil diperoleh: %s', 'agenwebsite-shipping'), $airwaybill),
+                ));
+                return;
+            }
+
+            // Failed - only inform the admin, leave the order untouched
+            if ($ship_status === 'failed') {
+                wp_send_json_success(array(
+                    'state'   => 'failed',
+                    'message' => !empty($data['error_message'])
+                        ? $data['error_message']
+                        : __('Pembuatan resi gagal.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            // Still waiting for the courier to issue the AWB
+            wp_send_json_success(array(
+                'state'   => 'waiting',
+                'message' => __('Resi belum tersedia, masih diproses oleh kurir.', 'agenwebsite-shipping'),
+            ));
         }
 
         /**
@@ -1703,13 +2100,16 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
                 'payment_type',
                 'shipping_cost',
                 'admin_fee',
+                'insurance_price',
                 'order_id_api',
                 'status',
                 'payment_url',
+                'qr_string',
                 'payment_expires_at',
                 'shipment_data',
                 'coupon_code',
                 'coupon_discount',
+                'is_cod',
             );
 
             foreach ($keys_to_clear as $key) {
@@ -1724,6 +2124,189 @@ if (!class_exists('AWShipping_Fulfillment_Ajax')):
             $order->add_order_note(
                 __('Previous fulfillment shipment expired (payment not completed). Cleared meta for new AWB creation.', 'agenwebsite-shipping')
             );
+        }
+
+        /**
+         * AJAX: Permanently dismiss the "Pembayaran Kedaluwarsa" state.
+         *
+         * Clears the dead shipment meta so the badge does not reappear on reload and
+         * the Shipment column falls back to the plain create-shipment state. Only
+         * ever touches a shipment that is genuinely expired - a live pending payment
+         * or a shipment that already has an AWB is rejected.
+         */
+        public function ajax_dismiss_expired()
+        {
+            if (!$this->verify_request()) return;
+
+            $order_id = isset($_POST['order_id']) ? intval($_POST['order_id']) : 0;
+            $order = $order_id ? wc_get_order($order_id) : false;
+
+            if (!$order) {
+                wp_send_json_error(array('message' => __('Pesanan tidak ditemukan', 'agenwebsite-shipping')));
+                return;
+            }
+
+            // Never discard a shipment that already produced a resi
+            $tracking_number = $order->get_meta($this->meta_keys['tracking_number'], true);
+            if (!empty($tracking_number)) {
+                wp_send_json_error(array('message' => __('Pesanan ini sudah memiliki resi', 'agenwebsite-shipping')));
+                return;
+            }
+
+            $status = strtoupper((string) $order->get_meta($this->meta_keys['status'], true));
+            $is_expired = ($status === 'EXPIRED') || $this->is_payment_expired($order);
+
+            if (!$is_expired) {
+                wp_send_json_error(array('message' => __('Pembayaran belum kedaluwarsa', 'agenwebsite-shipping')));
+                return;
+            }
+
+            $this->clear_expired_fulfillment_meta($order);
+
+            wp_send_json_success(array(
+                'order_id' => $order_id,
+                // The rebuilt column only gets a Generate Resi button on an eligible status
+                'can_generate' => aw_shipping_can_generate_resi($order),
+            ));
+        }
+
+        /**
+         * AJAX: Cancel a fulfillment shipment, either still waiting for its AWB
+         * ("Menunggu Resi") or with a resi generated but not yet picked up
+         * (aw_shipping_can_cancel_shipment()).
+         *
+         * Only for integrators that opt into `cancel_waiting_awb` (Everpro): api-core's
+         * /shipment/cancel has no AgenWebsite branch and would not refund the balance.
+         * On success the shipment meta (resi included) is cleared and the order goes
+         * back to the status it had before Generate Resi, so a new resi can be made.
+         */
+        public function ajax_cancel_shipment()
+        {
+            if (!$this->verify_request()) return;
+
+            $features = apply_filters('aw_shipping_integrator_features', array(
+                'cod_toggle' => false,
+                'payment_section' => true,
+                'cancel_waiting_awb' => false,
+            ));
+
+            if (empty($features['cancel_waiting_awb'])) {
+                wp_send_json_error(array(
+                    'code' => 'not_supported',
+                    'message' => __('Pembatalan pengiriman tidak didukung untuk integrasi ini.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            $order_id = isset($_POST['order_id']) ? intval($_POST['order_id']) : 0;
+            $order = $order_id ? wc_get_order($order_id) : false;
+
+            if (!$order) {
+                wp_send_json_error(array('message' => __('Pesanan tidak ditemukan', 'agenwebsite-shipping')));
+                return;
+            }
+
+            // "Menunggu Resi", or a generated resi the courier has not picked up yet
+            $tracking_number = (string) $order->get_meta($this->meta_keys['tracking_number'], true);
+            if (!aw_shipping_can_cancel_shipment($order)) {
+                $track_status = (string) $order->get_meta('_aw_fulfillment_tracking_status', true);
+                wp_send_json_error(array(
+                    'code' => 'not_cancellable',
+                    'message' => $tracking_number !== ''
+                        ? sprintf(
+                            /* translators: 1: tracking number, 2: courier tracking status */
+                            __('Resi %1$s tidak bisa dibatalkan dari sini (status kurir: %2$s). Hubungi support jika paket perlu dibatalkan.', 'agenwebsite-shipping'),
+                            $tracking_number,
+                            $track_status !== '' ? $track_status : '-'
+                        )
+                        : __('Pesanan ini tidak memiliki pengiriman yang bisa dibatalkan.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            // api-core looks the shipment up by order_id. The reference_id we hold is
+            // not usable for Everpro: api-core replaces it with Everpro's client_order_no.
+            $api_order_id = (string) $order->get_meta($this->meta_keys['order_id_api'], true);
+            if ($api_order_id === '') {
+                wp_send_json_error(array(
+                    'message' => __('Data pengiriman tidak ditemukan untuk pesanan ini.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            $reason = isset($_POST['reason']) ? sanitize_text_field(wp_unslash($_POST['reason'])) : '';
+            if ($reason === '') {
+                $reason = __('Dibatalkan oleh merchant', 'agenwebsite-shipping');
+            }
+            $reason = mb_substr($reason, 0, 200);
+
+            $user = wp_get_current_user();
+            $response = $this->api_request('/shipment/cancel', array(
+                'order_id' => $api_order_id,
+                'cancellation_reason' => $reason,
+                'cancelled_by' => $user && $user->exists() ? $user->display_name : 'Merchant',
+            ));
+
+            if ($response['status'] !== 'success') {
+                wp_send_json_error(array(
+                    'code' => $response['error_code'] ?? 'cancel_failed',
+                    'message' => $response['message'] ?? __('Gagal membatalkan pengiriman.', 'agenwebsite-shipping'),
+                ));
+                return;
+            }
+
+            $reference_id = (string) $order->get_meta($this->meta_keys['reference_id'], true);
+            $previous_status = (string) $order->get_meta($this->meta_keys['prev_wc_status'], true);
+
+            aw_shipping_clear_shipment_meta($order);
+
+            if ($tracking_number !== '') {
+                $order->add_order_note(sprintf(
+                    /* translators: 1: tracking number, 2: shipment reference, 3: cancellation reason */
+                    __('Resi %1$s dibatalkan (Ref: %2$s). Alasan: %3$s', 'agenwebsite-shipping'),
+                    $tracking_number,
+                    $reference_id !== '' ? $reference_id : $api_order_id,
+                    $reason
+                ));
+            } else {
+                $order->add_order_note(sprintf(
+                    /* translators: 1: shipment reference, 2: cancellation reason */
+                    __('Pengiriman dibatalkan sebelum resi terbit (Ref: %1$s). Alasan: %2$s', 'agenwebsite-shipping'),
+                    $reference_id !== '' ? $reference_id : $api_order_id,
+                    $reason
+                ));
+            }
+
+            // Generate Resi moved the order to "Menunggu Resi", then "Dikirim" once the
+            // AWB arrived: undo either (plus a custom AWB success status, if set)
+            $restore_from = array_unique(array_filter(array(
+                'waiting_awb',
+                'shipped',
+                str_replace('wc-', '', (string) (aw_shipping_options()['callback_awb_success_status'] ?? '')),
+            )));
+            aw_shipping_restore_pre_shipment_status(
+                $order,
+                $previous_status,
+                __('Status pesanan dikembalikan setelah pengiriman dibatalkan', 'agenwebsite-shipping'),
+                $restore_from
+            );
+
+            /**
+             * A shipment ("Menunggu Resi" or a resi not yet picked up) was cancelled
+             * and its meta cleared.
+             *
+             * @param WC_Order $order
+             * @param array    $response api-core /shipment/cancel response
+             */
+            do_action('aw_shipping_shipment_cancelled', $order, $response);
+
+            wp_send_json_success(array(
+                'order_id' => $order_id,
+                'message' => __('Pengiriman berhasil dibatalkan.', 'agenwebsite-shipping'),
+                'airwaybill' => $tracking_number,
+                'wc_status' => $order->get_status(),
+                'can_generate' => aw_shipping_can_generate_resi($order),
+            ));
         }
 
         /**

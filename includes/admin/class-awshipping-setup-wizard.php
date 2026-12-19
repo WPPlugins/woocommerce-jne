@@ -55,6 +55,20 @@ class AWShipping_Setup_Wizard {
             return;
         }
         
+        // admin_init also fires on admin-ajax.php and admin-post.php, which do not require
+        // a login first, so check access here rather than relying on the menu capability.
+        if (wp_doing_ajax()) {
+            return;
+        }
+
+        if (!current_user_can('manage_options')) {
+            wp_die(
+                esc_html__('Anda tidak memiliki izin untuk mengakses halaman ini.', 'agenwebsite-shipping'),
+                '',
+                array('response' => 403)
+            );
+        }
+
         $this->steps = array(
             'welcome' => array(
                 'name' => __('Selamat Datang', 'agenwebsite-shipping'),
@@ -86,11 +100,17 @@ class AWShipping_Setup_Wizard {
                 'view' => array($this, 'analysis_result_step'),
                 'handler' => '',
             ),
+            'cross-sell' => array(
+                'name' => __('Fitur Lainnya', 'agenwebsite-shipping'),
+                'view' => array($this, 'cross_sell_step'),
+                'handler' => '',
+            ),
         );
 
         $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : current(array_keys($this->steps));
         
         if (!empty($_POST['save_step']) && isset($this->steps[$this->step]['handler'])) {
+            check_admin_referer('aw-setup');
             call_user_func($this->steps[$this->step]['handler']);
         }
         
@@ -144,17 +164,22 @@ class AWShipping_Setup_Wizard {
                     'view' => array($this, 'analysis_result_step'),
                     'handler' => '',
                 ),
+                'cross-sell' => array(
+                    'name' => __('Fitur Lainnya', 'agenwebsite-shipping'),
+                    'view' => array($this, 'cross_sell_step'),
+                    'handler' => '',
+                ),
             );
         }
-        
+
         // Set current step if not already set
         if (empty($this->step)) {
             $this->step = isset($_GET['step']) ? sanitize_key($_GET['step']) : 'welcome';
         }
         
-        wp_enqueue_style('aw-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array(), AW_SHIPPING_VERSION);
-        wp_enqueue_style('aw-wizard', aw_shipping_plugin_url() . '/assets/css/wizard.css', array(), AW_SHIPPING_VERSION);
-        wp_enqueue_script('aw-wizard', aw_shipping_plugin_url() . '/assets/js/wizard.js', array('jquery'), AW_SHIPPING_VERSION, true);
+        wp_enqueue_style('aw-admin', aw_shipping_plugin_url() . '/assets/css/admin.css', array(), aw_shipping_asset_version('assets/css/admin.css'));
+        wp_enqueue_style('aw-wizard', aw_shipping_plugin_url() . '/assets/css/wizard.css', array(), aw_shipping_asset_version('assets/css/wizard.css'));
+        wp_enqueue_script('aw-wizard', aw_shipping_plugin_url() . '/assets/js/wizard.js', array('jquery'), aw_shipping_asset_version('assets/js/wizard.js'), true);
         
         wp_localize_script('aw-wizard', 'aw_wizard', array(
             'ajax_url' => admin_url('admin-ajax.php'),
@@ -183,6 +208,18 @@ class AWShipping_Setup_Wizard {
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
             <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
             <title><?php esc_html_e('AgenWebsite Shipping Setup', 'agenwebsite-shipping'); ?></title>
+            <?php
+            // WordPress defines the global `ajaxurl` in wp-admin/admin-header.php, which this
+            // standalone page never loads. Other plugins' admin scripts assume it exists:
+            // Polylang's jQuery.ajaxPrefilter reads it on every request, threw
+            // "ReferenceError: ajaxurl is not defined" and so stopped every wizard AJAX call
+            // (license activation hung on "Memverifikasi..."). Same value as core (relative
+            // URL), printed before any hook below can output a script, and never overwrites
+            // an ajaxurl that is already set.
+            wp_print_inline_script_tag(
+                'window.ajaxurl = window.ajaxurl || ' . wp_json_encode(admin_url('admin-ajax.php', 'relative')) . ';'
+            );
+            ?>
             <?php do_action('admin_enqueue_scripts'); ?>
             <?php do_action('admin_print_styles'); ?>
             <?php do_action('admin_head'); ?>
@@ -239,6 +276,7 @@ class AWShipping_Setup_Wizard {
         <div class="aw-setup-wizard-content">
             <form method="post" class="aw-setup-wizard-form">
                 <?php
+                wp_nonce_field('aw-setup');
                 if (!empty($this->steps[$this->step]['view'])) {
                     call_user_func($this->steps[$this->step]['view']);
                 }
@@ -286,7 +324,7 @@ class AWShipping_Setup_Wizard {
         }
         
         // For users with license but haven't completed wizard
-        if (isset($_GET['aw-hide-setup-notice'])) {
+        if (isset($_GET['aw-hide-setup-notice']) && isset($_GET['_wpnonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'aw_hide_setup_notice')) {
             update_option('aw_shipping_wizard_hidden', true);
             return;
         }
@@ -311,7 +349,7 @@ class AWShipping_Setup_Wizard {
                 <a href="<?php echo esc_url(admin_url('index.php?page=aw-setup')); ?>" class="aw-button aw-button-primary aw-btn aw-btn-primary">
                     <?php esc_html_e('Jalankan Setup Wizard', 'agenwebsite-shipping'); ?>
                 </a>
-                <a href="<?php echo esc_url(add_query_arg('aw-hide-setup-notice', '1')); ?>" class="aw-button">
+                <a href="<?php echo esc_url(wp_nonce_url(add_query_arg('aw-hide-setup-notice', '1'), 'aw_hide_setup_notice')); ?>" class="aw-button">
                     <?php esc_html_e('Lewati Setup', 'agenwebsite-shipping'); ?>
                 </a>
             </p>
@@ -368,6 +406,14 @@ class AWShipping_Setup_Wizard {
     }
 
     /**
+     * Cross-sell step — final screen showing other AgenWebsite plugins.
+     */
+    public function cross_sell_step() {
+        $wizard = $this;
+        include aw_shipping_plugin_path() . '/views/admin/wizard/step-cross-sell.php';
+    }
+
+    /**
      * Save license selection
      */
     public function license_selection_save() {
@@ -406,8 +452,9 @@ class AWShipping_Setup_Wizard {
         }
         
         // Validate zipcode
-        if (empty($_POST['zipcode'])) {
-            set_transient('aw_wizard_config_error', 'Kode POS wajib diisi', 60);
+        $zipcode = isset($_POST['zipcode']) ? aw_shipping_sanitize_zipcode(wp_unslash($_POST['zipcode'])) : '';
+        if (strlen($zipcode) !== 5) {
+            set_transient('aw_wizard_config_error', 'Kode POS wajib diisi 5 digit angka', 60);
             $has_error = true;
         }
         
@@ -427,12 +474,17 @@ class AWShipping_Setup_Wizard {
             $options['license'] = sanitize_text_field($_POST['license_key']);
         }
         $options['origin'] = sanitize_text_field($_POST['origin']);
-        $options['zipcode'] = sanitize_text_field($_POST['zipcode']);
+        $options['zipcode'] = $zipcode;
         $options['default_weight'] = isset($_POST['default_weight']) ? intval($_POST['default_weight']) : 1000;
+        $options['force_legacy_checkout'] = (isset($_POST['force_legacy_checkout']) && $_POST['force_legacy_checkout'] === 'yes') ? 'yes' : 'no';
         $options['courier'] = array_map('sanitize_text_field', $_POST['courier']);
-        
+
         update_option('aw_shipping_settings', $options);
-        
+
+        // Activate/undo the classic (legacy) checkout page swap per the wizard choice.
+        aw_shipping_swap_checkout_pages($options['force_legacy_checkout'] === 'yes');
+        delete_option('aw_shipping_pending_legacy_swap');
+
         // Skip license validation if already validated
         if ($skip_license_validation) {
             // License already validated, proceed to next step
@@ -470,6 +522,28 @@ class AWShipping_Setup_Wizard {
     }
 
     /**
+     * Carry the merchant's "Boleh COD" choice (Pengaturan Umum > Layanan Kurir) over
+     * when the wizard rewrites the services list; without it the row falls back to
+     * the default of AWShipping_COD_Services.
+     *
+     * @param array $row     Service row being saved.
+     * @param array $options Current aw_shipping_settings.
+     * @return array
+     */
+    private function keep_service_cod_choice($row, $options) {
+        if (empty($options['services']) || !is_array($options['services'])) {
+            return $row;
+        }
+        foreach ($options['services'] as $saved) {
+            if (is_array($saved) && isset($saved['courier_id'], $saved['cod']) && (string) $saved['courier_id'] === (string) $row['courier_id']) {
+                $row['cod'] = ((string) $saved['cod'] === '1') ? '1' : '0';
+                break;
+            }
+        }
+        return $row;
+    }
+
+    /**
      * Save services configuration
      */
     public function services_save() {
@@ -487,14 +561,14 @@ class AWShipping_Setup_Wizard {
         if (isset($_POST['services']) && is_array($_POST['services'])) {
             foreach ($_POST['services'] as $service) {
                 if (isset($service['enable']) && $service['enable'] == '1') {
-                    $services[] = array(
+                    $services[] = $this->keep_service_cod_choice(array(
                         'courier_id' => sanitize_text_field($service['courier_id']),
                         'courier' => sanitize_text_field($service['courier']),
                         'name' => sanitize_text_field($service['name']),
                         'extra_cost' => intval($service['extra_cost']),
                         'enable' => 1,
                         'is_premium' => intval($service['is_premium']),
-                    );
+                    ), $options);
                 }
             }
         }
@@ -612,8 +686,9 @@ class AWShipping_Setup_Wizard {
                     wp_send_json_error('Kota asal wajib dipilih');
                     return;
                 }
-                if (empty($data['zipcode'])) {
-                    wp_send_json_error('Kode POS wajib diisi');
+                $zipcode = aw_shipping_sanitize_zipcode($data['zipcode'] ?? '');
+                if (strlen($zipcode) !== 5) {
+                    wp_send_json_error('Kode POS wajib diisi 5 digit angka');
                     return;
                 }
                 if (empty($data['courier'])) {
@@ -625,12 +700,17 @@ class AWShipping_Setup_Wizard {
                 $options = aw_shipping_options();
                 $options['license'] = sanitize_text_field($data['license_key']);
                 $options['origin'] = sanitize_text_field($data['origin']);
-                $options['zipcode'] = sanitize_text_field($data['zipcode']);
+                $options['zipcode'] = $zipcode;
                 $options['default_weight'] = isset($data['default_weight']) ? intval($data['default_weight']) : 1000;
+                $options['force_legacy_checkout'] = (isset($data['force_legacy_checkout']) && $data['force_legacy_checkout'] === 'yes') ? 'yes' : 'no';
                 $options['courier'] = array_map('sanitize_text_field', $data['courier']);
-                
+
                 update_option('aw_shipping_settings', $options);
-                
+
+                // Activate/undo the classic (legacy) checkout page swap per the wizard choice.
+                aw_shipping_swap_checkout_pages($options['force_legacy_checkout'] === 'yes');
+                delete_option('aw_shipping_pending_legacy_swap');
+
                 // Validate license
                 $validation = aw_shipping_validate_license($options);
                 
@@ -681,14 +761,14 @@ class AWShipping_Setup_Wizard {
                 
                 foreach ($data['services'] as $service) {
                     if (isset($service['enable']) && $service['enable'] == '1') {
-                        $services[] = array(
+                        $services[] = $this->keep_service_cod_choice(array(
                             'courier_id' => sanitize_text_field($service['courier_id']),
                             'courier' => sanitize_text_field($service['courier']),
                             'name' => sanitize_text_field($service['name']),
                             'extra_cost' => intval($service['extra_cost']),
                             'enable' => 1,
                             'is_premium' => intval($service['is_premium']),
-                        );
+                        ), $options);
                     }
                 }
                 

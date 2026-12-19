@@ -1,0 +1,188 @@
+/* "Resi pertama" activation checklist (AWShipping_Activation). */
+.aw-activation {
+    margin: 12px 0 16px;
+    padding: 14px 18px;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #ff6600;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.aw-activation.is-complete {
+    border-left-color: #1e8e3e;
+}
+
+.aw-activation-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.aw-activation-title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.aw-activation-title strong {
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.aw-activation-title span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.aw-activation-bar {
+    flex: 0 0 160px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #f1f5f9;
+}
+
+.aw-activation-bar span {
+    display: block;
+    height: 100%;
+    background: #ff6600;
+}
+
+.aw-activation.is-complete .aw-activation-bar span {
+    background: #1e8e3e;
+}
+
+.aw-activation-dismiss {
+    padding: 4px;
+    border: 0;
+    background: none;
+    color: #64748b;
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.aw-activation-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.aw-activation-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #f8fafc;
+}
+
+.aw-activation-icon {
+    box-sizing: border-box;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #cbd5e1;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+.aw-activation-step.is-done .aw-activation-icon {
+    border-color: #1e8e3e;
+    background: #1e8e3e;
+}
+
+.aw-activation-step.is-done .aw-activation-icon::before {
+    content: "\2713";
+}
+
+.aw-activation-step.is-skip .aw-activation-icon {
+    border-color: #94a3b8;
+    background: #94a3b8;
+}
+
+.aw-activation-step.is-skip .aw-activation-icon::before {
+    content: "\2013";
+}
+
+.aw-activation-step.is-unknown .aw-activation-icon {
+    border-color: #f59e0b;
+    color: #b45309;
+}
+
+.aw-activation-step.is-unknown .aw-activation-icon::before {
+    content: "?";
+}
+
+.aw-activation-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.aw-activation-step-title {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.aw-activation-step-detail {
+    font-size: 12px;
+    color: #475569;
+}
+
+.aw-activation-step-extra {
+    font-size: 12px;
+    color: #b45309;
+}
+
+.aw-activation-link {
+    flex: 0 0 auto;
+    align-self: center;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.aw-activation-trial {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+.aw-activation-trial .aw-upgrade-note {
+    margin: 0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+@media (max-width: 782px) {
+    .aw-activation-head {
+        flex-wrap: wrap;
+    }
+
+    .aw-activation-bar {
+        flex-basis: 100%;
+        order: 3;
+    }
+
+    .aw-activation-steps {
+        grid-template-columns: 1fr;
+    }
+}

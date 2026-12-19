@@ -86,24 +86,74 @@ if (!class_exists('AWShipping_Tracking')) :
                 return $post_id;
             }
 
-            // AWB from fulfillment system is read-only — don't overwrite
+            // A fulfillment order whose real AWB already exists is read-only — never
+            // overwrite an API-generated resi. But while it is still waiting for the AWB
+            // (PENDING_PAYMENT / WAITING_AWB, no tracking number yet) the merchant may
+            // record a resi manually here.
             $is_fulfillment = !empty($order->get_meta('_aw_fulfillment_reference_id', true));
-            if ($is_fulfillment) {
+            $has_awb        = !empty($order->get_meta('_aw_fulfillment_tracking_number', true));
+            if ($is_fulfillment && $has_awb) {
                 return $post_id;
             }
 
-            // Save tracking number using HPOS-compatible methods
-            $input = sanitize_text_field($_POST['agenwebsite_awb_number']);
+            // Resolve the courier. A "__custom__" selection means the merchant typed a
+            // free-text courier name that AgenWebsite cannot track (marketplace express,
+            // local courier, etc.) — flag the order as untrackable so the tracking UIs
+            // and the polling cron skip it.
+            $selected_courier = isset($_POST['tracking_courier_name']) ? sanitize_text_field($_POST['tracking_courier_name']) : '';
+            if ($selected_courier === '__custom__') {
+                $courier_value  = isset($_POST['tracking_courier_custom']) ? sanitize_text_field($_POST['tracking_courier_custom']) : '';
+                $is_untrackable = ($courier_value !== '');
+            } else {
+                $courier_value  = $selected_courier;
+                $is_untrackable = false;
+            }
+
+            // Save tracking number + courier using HPOS-compatible methods
+            $input = isset($_POST['agenwebsite_awb_number']) ? sanitize_text_field($_POST['agenwebsite_awb_number']) : '';
             $order->update_meta_data($this->tracking_meta, $input);
+            $order->update_meta_data($this->tracking_courier_meta, $courier_value);
 
-            // Save tracking courier using HPOS-compatible methods
-            $inputTrackingCourier = sanitize_text_field($_POST['tracking_courier_name']);
-            $order->update_meta_data($this->tracking_courier_meta, $inputTrackingCourier);
+            if ($is_untrackable) {
+                $order->update_meta_data('_aw_fulfillment_untrackable', 'yes');
+            } else {
+                $order->delete_meta_data('_aw_fulfillment_untrackable');
+            }
 
-            // Sync to fulfillment meta so the Resi column and Packing Slip work
+            if ($is_fulfillment) {
+                // Manual AWB for an order still waiting on the automated flow. Record the
+                // resi + courier directly into the fulfillment meta and flag it manual so a
+                // late webhook won't clobber it (see apply_awb_to_order's guard). We do NOT
+                // call update_status here — WooCommerce applies the order-status field later
+                // in the same save (priority 40), so it would just override us.
+                if (!empty($input)) {
+                    $order->update_meta_data('_aw_fulfillment_tracking_number', $input);
+                    $order->update_meta_data('_aw_fulfillment_courier', $courier_value);
+                    $order->update_meta_data('_aw_fulfillment_status', 'shipped');
+                    $order->update_meta_data('_aw_fulfillment_manual_awb', 'yes');
+
+                    // Clear stale pay-now artifacts now that the order is fulfilled manually.
+                    $order->delete_meta_data('_aw_fulfillment_payment_url');
+                    $order->delete_meta_data('_aw_fulfillment_qr_string');
+                    $order->delete_meta_data('_aw_fulfillment_payment_expires_at');
+
+                    $order->add_order_note(sprintf(
+                        /* translators: %s: AWB number */
+                        __('Resi diinput manual: %s', 'agenwebsite-shipping'),
+                        $input
+                    ));
+                }
+
+                // No resi entered — leave the fulfillment/payment meta untouched.
+                $order->save();
+                return true;
+            }
+
+            // Non-fulfillment order: sync to fulfillment meta so the Resi column and
+            // Packing Slip work.
             if (!empty($input)) {
                 $order->update_meta_data('_aw_fulfillment_tracking_number', $input);
-                $order->update_meta_data('_aw_fulfillment_courier', $inputTrackingCourier);
+                $order->update_meta_data('_aw_fulfillment_courier', $courier_value);
                 $order->update_meta_data('_aw_fulfillment_status', 'shipped');
             } else {
                 $order->delete_meta_data('_aw_fulfillment_tracking_number');
@@ -151,8 +201,12 @@ if (!class_exists('AWShipping_Tracking')) :
             $shipping_method = @array_shift($order_shipping_methods);
             $courier = $shipping_method ? $shipping_method->get_meta('courier') : '';
 
-            // Get tracking meta using HPOS-compatible methods
+            // Get tracking meta using HPOS-compatible methods. Fall back to the courier
+            // chosen during AWB creation (fulfillment), then the order's shipping method.
             $selected_courier = $order->get_meta($this->tracking_courier_meta);
+            if (empty($selected_courier)) {
+                $selected_courier = $order->get_meta('_aw_fulfillment_courier');
+            }
             $selected_courier = !empty($selected_courier) ? $selected_courier : $courier;
 
             $options = aw_shipping_options();
@@ -165,9 +219,12 @@ if (!class_exists('AWShipping_Tracking')) :
             // Get tracking number using HPOS-compatible methods
             $value_tracking = $order->get_meta($this->tracking_meta);
 
-            // Disable fields if AWB came from the fulfillment system
+            // Lock the fields only once a real AWB exists. While a fulfillment order is
+            // still waiting for its AWB (PENDING_PAYMENT / WAITING_AWB, no tracking number
+            // yet) the merchant can record a resi manually here.
             $is_fulfillment = !empty($order->get_meta('_aw_fulfillment_reference_id', true));
-            $disabled = $is_fulfillment ? ' disabled' : '';
+            $has_awb        = !empty($order->get_meta('_aw_fulfillment_tracking_number', true));
+            $disabled       = ($is_fulfillment && $has_awb) ? ' disabled' : '';
 
             // Start Wrapper
             echo '<div class="agenwebsite-shipping_wrapper">' . "\n";
@@ -182,20 +239,55 @@ if (!class_exists('AWShipping_Tracking')) :
 
             echo '</div></div>' . "\n";
 
+            // Detect whether the saved courier is a free-text custom (untrackable) value:
+            // either explicitly flagged, or a value that is not a known master courier id.
+            $master_ids = array();
+            foreach ($master_courier as $mc) {
+                $master_ids[] = $mc['id'];
+            }
+            $is_untrackable       = ($order->get_meta('_aw_fulfillment_untrackable', true) === 'yes');
+            $is_custom_courier    = $is_untrackable || (!empty($selected_courier) && !in_array($selected_courier, $master_ids, true));
+            $custom_courier_value = $is_custom_courier ? $selected_courier : '';
+
             echo '<div class="form-wrap"><div class="form-field">' . "\n";
             // Create meta box content
-            echo '<label for="tracking_courier_name">Kurir</label>' . "\n";
+            echo '<label for="tracking_courier_name">' . esc_html__('Kurir', 'agenwebsite-shipping') . '</label>' . "\n";
             echo '<select name="tracking_courier_name" id="tracking_courier_name" style="width: 100%"' . $disabled . '>';
+            // A resi from Input Resi Manual (order shipped abroad) may be on a courier the
+            // store has not enabled for domestic rates: keep it listed, or saving the
+            // order would silently switch it to the first courier.
+            $keep_courier = (class_exists('AWShipping_International_Resi') && AWShipping_International_Resi::is_international($order)) ? (string) $selected_courier : '';
             foreach ($master_courier as $courier) {
-                if (!in_array($courier['id'], $list_courier)) continue;
-                echo '<option value="' . $courier['id'] . '" ' . selected($courier['id'], $selected_courier, true) . '>' . $courier['title'] . '</option>';
+                if (!in_array($courier['id'], $list_courier) && ($keep_courier === '' || $courier['id'] !== $keep_courier)) continue;
+                $sel = (!$is_custom_courier) ? selected($courier['id'], $selected_courier, false) : '';
+                echo '<option value="' . esc_attr($courier['id']) . '" ' . $sel . '>' . esc_html($courier['title']) . '</option>';
             }
+            // Free-text "custom" courier for shipments AgenWebsite cannot track.
+            echo '<option value="__custom__" ' . selected($is_custom_courier, true, false) . '>' . esc_html__('Custom / Lainnya', 'agenwebsite-shipping') . '</option>';
             echo '</select>';
 
+            // Custom courier name — revealed only when "Custom / Lainnya" is selected.
+            echo '<div id="tracking_courier_custom_wrap" style="margin-top:8px;display:' . ($is_custom_courier ? 'block' : 'none') . ';">';
+            echo '<input type="text" name="tracking_courier_custom" id="tracking_courier_custom" style="width:100%;" value="' . esc_attr($custom_courier_value) . '" placeholder="' . esc_attr__('Nama kurir (mis. Ninja Xpress)', 'agenwebsite-shipping') . '"' . $disabled . ' />';
+            echo '</div>';
 
             echo '</div></div>' . "\n";
+            ?>
+            <script>
+            jQuery(function ($) {
+                var $sel = $('#tracking_courier_name');
+                var $wrap = $('#tracking_courier_custom_wrap');
+                function awToggleCustomCourier() {
+                    if ($sel.val() === '__custom__') { $wrap.show(); } else { $wrap.hide(); }
+                }
+                $sel.on('change', awToggleCustomCourier);
+                awToggleCustomCourier();
+            });
+            </script>
+            <?php
 
-            if (!empty($value_tracking)) {
+            // No live tracking for custom / untrackable couriers.
+            if (!empty($value_tracking) && !$is_untrackable) {
                 $track_nonce = wp_create_nonce('aw_shipping_nonce');
                 echo '<div class="form-wrap" style="margin-top: 8px;">';
                 echo '<button type="button" class="button button-primary" id="aw-metabox-track-btn" data-order-id="' . esc_attr($order->get_id()) . '" data-nonce="' . esc_attr($track_nonce) . '" style="width: 100%;">';
@@ -204,11 +296,12 @@ if (!class_exists('AWShipping_Tracking')) :
                 echo '</div>' . "\n";
             }
 
-            do_action('woocommerce_agenwebsite_tracking_meta_box');
+            // Companion blocks (e.g. the Sengketa Pengiriman card). The order argument is additive.
+            do_action('woocommerce_agenwebsite_tracking_meta_box', $order);
             // End Wrapper
             echo '</div>' . "\n";
 
-            if (!empty($value_tracking)) {
+            if (!empty($value_tracking) && !$is_untrackable) {
                 include aw_shipping_plugin_path() . '/views/modals/tracking-modal.php';
                 ?>
                 <script>
@@ -297,9 +390,14 @@ if (!class_exists('AWShipping_Tracking')) :
 
         public function enqueue_scripts()
         {
+            // No tracking button is rendered when the Tracking tab is locked.
+            if (aw_shipping_is_tab_restricted('tracking')) {
+                return;
+            }
+
             if (is_view_order_page()) {
-                wp_enqueue_style('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-tracking.css', array('select2'), AW_SHIPPING_VERSION, 'all');
-                wp_enqueue_script('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-tracking.js', array('jquery', 'select2'), AW_SHIPPING_VERSION, true);
+                wp_enqueue_style('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/css/agenwebsite-shipping-tracking.css', array('select2'), aw_shipping_asset_version('assets/css/agenwebsite-shipping-tracking.css'), 'all');
+                wp_enqueue_script('aw-shipping-tracking', aw_shipping_plugin_url() . '/assets/js/agenwebsite-shipping-tracking.js', array('jquery', 'select2'), aw_shipping_asset_version('assets/js/agenwebsite-shipping-tracking.js'), true);
 
                 $localize = [
                     'ajax_url' => admin_url('admin-ajax.php'),
@@ -329,9 +427,8 @@ if (!class_exists('AWShipping_Tracking')) :
             // check if tracking number is empty
             if (!$tracking_number) return;
 
-            // Check license validation
-            $validation = aw_shipping_validate_get_license();
-            $is_free = (is_array($validation) && $validation['type'] == 'free');
+            // Tracking tab is locked on free (and when no license is stored at all).
+            $is_free = aw_shipping_is_tab_restricted('tracking');
 
             if ($is_free) {
                 echo '<div class="aw-frontend-premium-notice">';
@@ -351,11 +448,15 @@ if (!class_exists('AWShipping_Tracking')) :
             $tracking_name = $order->get_shipping_method();
             $order_shipping_methods = $order->get_shipping_methods();
             $shipping_method = @array_shift($order_shipping_methods);
-            $courier = $shipping_method->get_meta('courier');
+            $courier = $shipping_method ? $shipping_method->get_meta('courier') : '';
 
             // Get selected courier using HPOS-compatible method
             $selected_courier = $order->get_meta($this->tracking_courier_meta);
             $selected_courier = !empty($selected_courier) ? $selected_courier : $courier;
+
+            // Custom / untrackable couriers have no live-tracking API — show the resi and
+            // courier text but suppress the "Lacak" button (it would only error out).
+            $is_untrackable = ($order->get_meta('_aw_fulfillment_untrackable', true) === 'yes');
 
             $shortcode = array(
                 '[agenwebsite_tracking_title]' => $tracking_name,
@@ -363,7 +464,12 @@ if (!class_exists('AWShipping_Tracking')) :
             );
             echo '<div class="tracking-order-">';
             echo wpautop(str_replace(array_keys($shortcode), array_values($shortcode), $message));
-            if ($show_tracking) {
+            // Shipped abroad (Input Resi Manual): the courier's own tracking page, in
+            // case live tracking does not know the international number
+            if ($show_tracking && class_exists('AWShipping_International_Resi')) {
+                AWShipping_International_Resi::render_buyer_link($order);
+            }
+            if ($show_tracking && !$is_untrackable) {
                 $button = $tracking_option['tracking_button'] ?? 'Lacak Pesanan';
                 $result = '';
                 $class = 'view-order-tracking';
@@ -372,6 +478,8 @@ if (!class_exists('AWShipping_Tracking')) :
                 wc_get_template('tracking/agenwebsite-tracking.php', array(
                     'class' => $class,
                     'order_id' => $orderid,
+                    // Proof of ownership for the tracking AJAX call (guest orders).
+                    'order_key' => $order->get_order_key(),
                     'noresi' => $tracking_number,
                     'courier' => $selected_courier,
                     'button' => $button,
@@ -383,7 +491,7 @@ if (!class_exists('AWShipping_Tracking')) :
                 echo $output;
             }
 
-            if ($to_email) {
+            if ($to_email && !$is_untrackable) {
                 $button = $tracking_option['lang_tracking_button'] ?? __('Lacak Resi', 'agenwebsite-shipping');
                 ob_start();
                 wc_get_template('tracking/agenwebsite-tracking-button.php', array(

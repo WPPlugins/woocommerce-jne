@@ -401,6 +401,49 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
         }
 
         /**
+         * Weight used by "Hitung per Kg" for a tariff
+         *
+         * A tariff limited to products charges per kg of those products only, so other
+         * items in the same cart don't inflate its price. Tariffs without products use
+         * the whole package weight.
+         *
+         * @param array $tariff
+         * @param array $contents Package contents ($package['contents'])
+         * @param float $package_weight Weight of the whole package (kg)
+         * @return float
+         */
+        public function get_tariff_weight($tariff, $contents, $package_weight)
+        {
+            if (empty($tariff['products']) || empty($contents) || !is_array($contents)) {
+                return $package_weight;
+            }
+
+            $tariff_products = array_map('intval', (array) $tariff['products']);
+            $matched = array();
+
+            foreach ($contents as $key => $item) {
+                $product_id = $item['product_id'];
+                // For variations, use the parent product ID (same as the cart product match)
+                if (!empty($item['variation_id'])) {
+                    $variation = wc_get_product($item['variation_id']);
+                    if ($variation) {
+                        $product_id = $variation->get_parent_id();
+                    }
+                }
+
+                if (in_array((int) $product_id, $tariff_products, true)) {
+                    $matched[$key] = $item;
+                }
+            }
+
+            if (empty($matched)) {
+                return $package_weight;
+            }
+
+            return aw_shipping_calculate_weight($matched);
+        }
+
+        /**
          * Calculate shipping cost from custom tariff
          *
          * @param array $tariff
@@ -428,13 +471,14 @@ if (!class_exists('AWShipping_Custom_Tariff')) :
             }
             
             foreach ($tariff['shipping_cost'] as $service) {
-                // Allow cost to be 0 (for pickup in store, etc.)
-                // Use is_numeric() to allow 0 but reject empty strings/null
-                if (empty($service['name']) || !is_numeric($service['cost'])) {
+                if (empty($service['name'])) {
                     continue;
                 }
-                
-                $base_cost = floatval($service['cost']);
+
+                // An empty/missing cost defaults to 0 (pickup in store, free delivery, etc.),
+                // so tariffs saved without a cost still show up at checkout.
+                $cost = $service['cost'] ?? '';
+                $base_cost = is_numeric($cost) ? floatval($cost) : 0;
                 
                 // Apply weight multiplier
                 $final_cost = $base_cost * $weight_multiplier;

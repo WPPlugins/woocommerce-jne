@@ -76,6 +76,12 @@ if (!class_exists('AWShipping_Insurance')) :
          */
         public function is_insurance_enabled()
         {
+            // Asuransi is locked on free licenses; a value saved during a trial or a
+            // paid period must not keep charging the fee.
+            if (!aw_shipping_feature_allowed('insurance')) {
+                return false;
+            }
+
             $options = aw_shipping_options();
             return ($options['insurance_enable'] ?? "no") === 'yes';
         }
@@ -211,6 +217,24 @@ if (!class_exists('AWShipping_Insurance')) :
         }
 
         /**
+         * Customer-facing insurance label.
+         *
+         * Language settings (Ubah Bahasa tab) take priority over the Asuransi settings tab.
+         *
+         * @return string
+         */
+        private function get_insurance_label()
+        {
+            $options = aw_shipping_options();
+
+            if (!empty($options['lang_insurance_label'])) {
+                return $options['lang_insurance_label'];
+            }
+
+            return !empty($options['insurance_checkout_label']) ? $options['insurance_checkout_label'] : __('Asuransi Pengiriman', 'agenwebsite-shipping');
+        }
+
+        /**
          * Display insurance option at checkout
          */
         public function display_checkout_insurance()
@@ -283,6 +307,11 @@ if (!class_exists('AWShipping_Insurance')) :
          */
         public function update_insurance_selection($posted_data)
         {
+            if (!$this->is_insurance_enabled()) {
+                $this->set_insurance_selection(false);
+                return;
+            }
+
             // If forced, always set to true
             if ($this->is_forced_insurance()) {
                 $this->set_insurance_selection(true);
@@ -305,6 +334,12 @@ if (!class_exists('AWShipping_Insurance')) :
             // Verify nonce
             if (!isset($_POST['nonce']) || !wp_verify_nonce($_POST['nonce'], 'aw_checkout_insurance_nonce')) {
                 wp_send_json_error(array('message' => 'Security check failed'));
+                return;
+            }
+
+            if (!$this->is_insurance_enabled()) {
+                $this->set_insurance_selection(false);
+                wp_send_json_error(array('message' => 'Insurance is not available'));
                 return;
             }
 
@@ -363,8 +398,7 @@ if (!class_exists('AWShipping_Insurance')) :
             }
 
             $options = aw_shipping_options();
-            // Language settings (Ubah Bahasa tab) take priority over Asuransi settings tab
-            $fee_label = !empty($options['lang_insurance_label']) ? $options['lang_insurance_label'] : ($options['insurance_checkout_label'] ?? 'Asuransi Pengiriman');
+            $fee_label = $this->get_insurance_label();
             $required_label = $options['lang_insurance_required'] ?? __('Wajib', 'agenwebsite-shipping');
 
             // Add type indicator for forced insurance
@@ -384,6 +418,12 @@ if (!class_exists('AWShipping_Insurance')) :
          */
         public function save_insurance_to_order_meta($order, $data)
         {
+            // No fee was charged when insurance is off or locked for the license, so
+            // don't record it either (Generate Resi reads _agenwebsite_has_insurance).
+            if (!$this->is_insurance_enabled()) {
+                return;
+            }
+
             // Only persist insurance for orders that use AgenWebsite shipping.
             if (!$this->order_uses_agenwebsite_shipping($order)) {
                 return;
@@ -437,7 +477,7 @@ if (!class_exists('AWShipping_Insurance')) :
             $optional_label = $options['lang_insurance_optional'] ?? __('Opsional', 'agenwebsite-shipping');
             ?>
             <div class="agenwebsite-insurance-order-details">
-                <h2><?php _e('Asuransi Pengiriman', 'agenwebsite-shipping'); ?></h2>
+                <h2><?php echo esc_html($this->get_insurance_label()); ?></h2>
                 <table class="woocommerce-table woocommerce-table--insurance-details shop_table">
                     <tbody>
                         <tr>
@@ -503,7 +543,7 @@ if (!class_exists('AWShipping_Insurance')) :
             $type_label = $insurance_type === 'forced' ? $required_label : $optional_label;
 
             if ($plain_text) {
-                echo "\n" . __('Asuransi Pengiriman', 'agenwebsite-shipping') . "\n";
+                echo "\n" . $this->get_insurance_label() . "\n";
                 echo "----------------------------------------\n";
                 echo sprintf(__('Status: %s', 'agenwebsite-shipping'), $type_label) . "\n";
                 if ($subtotal_base) {
@@ -514,7 +554,7 @@ if (!class_exists('AWShipping_Insurance')) :
             } else {
                 ?>
                 <div style="margin-bottom: 40px;">
-                    <h2 style="color: #2e7d32; font-size: 18px; margin-bottom: 15px;"><?php _e('Asuransi Pengiriman', 'agenwebsite-shipping'); ?></h2>
+                    <h2 style="color: #2e7d32; font-size: 18px; margin-bottom: 15px;"><?php echo esc_html($this->get_insurance_label()); ?></h2>
                     <table cellspacing="0" cellpadding="6" style="width: 100%; border: 1px solid #e8f5e9; background: #fafafa;" border="1">
                         <tr>
                             <th style="text-align: left; border: 1px solid #e8f5e9; padding: 10px; background: #e8f5e9; color: #2e7d32; width: 40%;">

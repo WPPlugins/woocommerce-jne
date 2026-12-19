@@ -6,6 +6,7 @@ jQuery(function ($) {
     $('#agenwebsite-tracking-button').on('click', function (e) {
         e.preventDefault();
         var order_id = $('#agenwebsite-tracking-number').val();
+        var order_key = $('#agenwebsite-tracking-order-key').val() || '';
 
         $('#agenwebsite-tracking-result').css('opacity', '0.5');
 
@@ -15,6 +16,7 @@ jQuery(function ($) {
             data: {
                 action: 'agenwebsite_shipping_tracking',
                 order_id: order_id,
+                order_key: order_key,
                 _wpnonce: aw_shipping._wpnonce
             },
             beforeSend: function () {

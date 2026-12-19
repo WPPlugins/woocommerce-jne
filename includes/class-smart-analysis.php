@@ -80,8 +80,9 @@ if (!class_exists('AWShipping_Smart_Analysis')):
                 'timeout' => 60,
                 'headers' => array(
                     'Content-Type' => 'application/json',
-                    'plugin_version' => '2.3.0',
-                    'site_url' => get_site_url(),
+                    // Hyphenated like AWShipping_Api: nginx drops header names with underscores.
+                    'plugin-version' => AW_SHIPPING_VERSION,
+                    'site-url' => get_site_url(),
                 ),
                 'body' => wp_json_encode($body),
             ));

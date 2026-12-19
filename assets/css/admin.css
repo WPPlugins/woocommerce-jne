@@ -2,6 +2,17 @@
     max-width: 1100px;
 }
 
+/* Banners and top nav above the settings area share its 1100px column, so on screens over
+   1600px (where #agenwebsite-status floats top-right) they never run under the status box. */
+.aw-bundle-offer,
+.aw-renewal,
+.aw-pro-trial-banner,
+.aw-activation,
+.aw-top-nav {
+    max-width: 1100px;
+    box-sizing: border-box;
+}
+
 .agenwebsite-head:after {
     content: " ";
     clear: both;
@@ -33,19 +44,79 @@
 }
 
 #agenwebsite-status {
-    width: 400px;
+    width: 300px;
     position: absolute;
     right: 20px;
     top: 50px;
     z-index: 999;
 }
 
-#agenwebsite-status .load_status {
-    text-align: center;
+/* Compact div-based status box */
+.aw-status-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    font-size: 12px;
 }
 
-#agenwebsite-status thead th {
-    font-weight: bold;
+.aw-status-body {
+    padding: 4px 12px;
+}
+
+#agenwebsite-status .load_status {
+    text-align: center;
+    padding: 10px 0;
+    color: #64748b;
+}
+
+.aw-status-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.aw-status-message img {
+    width: 16px;
+    height: 16px;
+}
+
+.aw-status-message span {
+    color: #1e293b;
+}
+
+.aw-status-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.aw-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid #f5f7fa;
+    line-height: 1.35;
+}
+
+.aw-status-row:last-child {
+    border-bottom: none;
+}
+
+.aw-status-label {
+    color: #64748b;
+    text-transform: capitalize;
+}
+
+.aw-status-value {
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
 }
 
 #agenwebsite-status mark.no {
@@ -2376,12 +2447,6 @@
     text-decoration: none;
 }
 
-/* Status Info Row Adjustments */
-.aw-status-info-row td {
-    padding-top: 8px !important;
-    border-top: 1px solid rgba(249, 115, 22, 0.2);
-}
-
 /* Responsive Design */
 @media (max-width: 768px) {
     .aw-license-form-container {
@@ -2454,11 +2519,16 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 .aw-status-title {
     font-weight: bold;
-    font-size: 13px;
+    font-size: 12px;
+    color: #1e293b;
 }
 
 /* Ultra Thin Toggle Button */
@@ -2546,14 +2616,14 @@
 }
 
 /* Compact Modification Services Style */
-.aw-modification-compact td {
+.aw-modification-compact {
     background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
     border-top: 2px solid #0ea5e9;
     position: relative;
     overflow: hidden;
 }
 
-.aw-modification-compact td::before {
+.aw-modification-compact::before {
     content: '';
     position: absolute;
     top: 0;
@@ -2572,10 +2642,10 @@
 .modification-inline {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     justify-content: center;
     flex-wrap: wrap;
-    padding: 5px 0;
+    padding: 4px 6px;
 }
 
 .modification-inline .mod-icon {
@@ -2589,11 +2659,11 @@
 }
 
 .modification-inline .mod-text {
-    font-size: 14px;
+    font-size: 11px;
     color: #0369a1;
     font-weight: 500;
     max-width: 600px;
-    line-height: 1.5;
+    line-height: 1.4;
 }
 
 .modification-inline .mod-price {
@@ -2610,11 +2680,12 @@
 .modification-inline .mod-link {
     background: #0ea5e9;
     color: #fff;
-    padding: 8px 20px;
-    border-radius: 20px;
+    padding: 5px 12px;
+    border-radius: 16px;
     text-decoration: none;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 11px;
+    white-space: nowrap;
     transition: all 0.3s ease;
     box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
 }
@@ -2916,67 +2987,9 @@
     font-style: italic;
 }
 
-/* License Deactivation Modal (Additional styles) */
-.aw-license-modal .aw-modal-container {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: white;
-    border-radius: 16px;
-    max-width: 600px;
-    width: 90%;
-    padding: 0;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-}
-
-.aw-license-modal .aw-modal-header {
-    padding: 24px;
-    border-bottom: 1px solid #e5e7eb;
-    position: relative;
-}
-
-.aw-license-modal .aw-modal-header h3 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: #1e293b;
-}
-
-.aw-license-modal .aw-modal-close {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    background: none;
-    border: none;
-    color: #6b7280;
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
-    transition: all 0.2s ease;
-}
-
-.aw-license-modal .aw-modal-close:hover {
-    background: #f3f4f6;
-    color: #374151;
-}
-
-.aw-license-modal .aw-modal-body {
-    padding: 24px;
-}
-
-.aw-license-modal .aw-modal-footer {
-    padding: 20px 24px;
-    border-top: 1px solid #e5e7eb;
-    display: flex;
-    gap: 12px;
-    justify-content: flex-end;
-}
-
 /* Responsive for Display Mode Modal */
 @media (max-width: 640px) {
-    .aw-feature-modal .aw-modal-container,
-    .aw-license-modal .aw-modal-container {
+    .aw-feature-modal .aw-modal-container {
         padding: 24px;
         width: 95%;
     }
@@ -3074,6 +3087,7 @@
     border-left: 4px solid #2271b1;
     padding: 15px;
     border-radius: 4px;
+    margin: 0 0 20px;
 }
 
 .aw-info-box > .dashicons {
@@ -3567,4 +3581,464 @@
     color: #787c82;
     font-size: 13px;
     margin: 0;
+}
+
+/* ==========================================================================
+   License Tab (main tab) — status card + deactivate
+   ========================================================================== */
+.aw-license-tab {
+    margin: 0;
+}
+
+.aw-license-tab-card {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-top: none;
+    padding: 24px;
+}
+
+.aw-license-tab-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.aw-license-tab-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.aw-license-tab-heading > .dashicons {
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+    color: #015C80;
+    flex-shrink: 0;
+}
+
+.aw-license-tab-heading h2 {
+    margin: 0 0 4px 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.25;
+}
+
+.aw-license-tab-heading p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.aw-license-tab-header .aw-license-status {
+    font-size: 12px;
+    padding: 4px 10px;
+}
+
+.aw-license-tab-body {
+    padding: 0;
+}
+
+.aw-license-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+    margin-bottom: 20px;
+}
+
+.aw-license-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px;
+    background: #f9fafb;
+    border: 1px solid #f3f4f6;
+    border-radius: 6px;
+}
+
+.aw-license-detail-item .aw-detail-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #6b7280;
+}
+
+.aw-license-detail-item .aw-detail-value {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1f2937;
+    word-break: break-word;
+}
+
+.aw-license-detail-item .aw-detail-value.aw-detail-mono {
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+}
+
+.aw-license-tab-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.aw-license-tab-actions .aw-license-form {
+    margin: 0;
+}
+
+.aw-license-tab-actions .aw-deactivate-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+}
+
+.aw-license-tab-actions .aw-account-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    text-decoration: none;
+    color: #2563eb;
+}
+
+.aw-license-tab-actions .aw-account-link .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.aw-license-tab-note {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #6b7280;
+}
+
+.aw-license-activate-form {
+    margin: 14px 0;
+    max-width: 460px;
+}
+
+@media (max-width: 640px) {
+    .aw-license-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   License Deactivation Confirmation Modal
+   (markup in class-settings.php, triggered from the License tab)
+   ========================================================================== */
+.aw-license-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.aw-license-modal .aw-modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(2px);
+}
+
+.aw-license-modal .aw-modal-container {
+    position: relative;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    max-width: 480px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: hidden;
+    animation: modalSlideUp 0.3s ease-out;
+    border: 1px solid #e5e7eb;
+}
+
+@keyframes modalSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.aw-license-modal .aw-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-bottom: 1px solid #f59e0b;
+}
+
+.aw-license-modal .aw-modal-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.aw-license-modal .aw-modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #92400e;
+    flex: 1;
+    line-height: 1.3;
+}
+
+.aw-license-modal .aw-modal-close {
+    background: none;
+    border: none;
+    color: #92400e;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 3px;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aw-license-modal .aw-modal-close:hover {
+    background: rgba(146, 64, 14, 0.1);
+}
+
+.aw-license-modal .aw-modal-close .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.aw-license-modal .aw-modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    max-height: 60vh;
+}
+
+.aw-license-modal .aw-warning-content {
+    text-align: left;
+}
+
+.aw-license-modal .aw-warning-title {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1f2937;
+    line-height: 1.4;
+}
+
+.aw-license-modal .aw-warning-description {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #6b7280;
+    line-height: 1.5;
+}
+
+.aw-license-modal .aw-reactivation-note {
+    background: #f0f9ff;
+    border: 1px solid #e0f2fe;
+    border-radius: 6px;
+    padding: 10px;
+    margin-top: 16px;
+}
+
+.aw-license-modal .aw-reactivation-note p {
+    margin: 0;
+    font-size: 12px;
+    color: #0369a1;
+    line-height: 1.4;
+}
+
+.aw-license-modal .aw-reactivation-note strong {
+    color: #075985;
+}
+
+.aw-license-modal .aw-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 16px 20px;
+    background: #f9fafb;
+    border-top: 1px solid #e5e7eb;
+}
+
+.aw-license-modal .aw-modal-footer .aw-button {
+    padding: 6px 14px;
+    font-size: 12px;
+    min-height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.aw-license-modal .aw-modal-footer .dashicons {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+}
+
+.wp-core-ui select.disabled, .wp-core-ui select:disabled {
+    background: none;
+}
+
+@media (max-width: 520px) {
+    .aw-license-modal .aw-modal-container {
+        margin: 10px;
+        max-width: none;
+    }
+
+    .aw-license-modal .aw-modal-header {
+        padding: 14px 16px;
+    }
+
+    .aw-license-modal .aw-modal-header h3 {
+        font-size: 15px;
+    }
+
+    .aw-license-modal .aw-modal-body {
+        padding: 16px;
+    }
+
+    .aw-license-modal .aw-modal-footer {
+        padding: 14px 16px;
+        flex-direction: column;
+    }
+
+    .aw-license-modal .aw-modal-footer .aw-button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Checkbox-pill lists in settings: Jadwal Operasional (multiselect_days) and
+   Syarat Generate Resi (checkbox_list) */
+.aw-multiselect-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 5px 0;
+}
+.aw-day-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fff;
+}
+.aw-day-checkbox:hover {
+    border-color: #007cba;
+    background: #f0f8ff;
+}
+.aw-day-checkbox input:checked + .aw-day-label {
+    color: #007cba;
+    font-weight: 600;
+}
+.aw-day-checkbox:has(input:checked) {
+    border-color: #007cba;
+    background: #e6f3ff;
+}
+.aw-day-label {
+    font-size: 13px;
+    user-select: none;
+}
+
+/* Compact Everpro Integration requirement banner & lock in Pengaturan COD (follows .aw-upgrade-banner design system) */
+.aw-upgrade-banner.aw-cod-everpro-banner {
+    max-width: 1100px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-sizing: border-box;
+    box-shadow: 0 2px 6px rgba(255, 102, 0, 0.12);
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-content {
+    padding: 0;
+    gap: 14px;
+    flex-wrap: nowrap;
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-icon .dashicons {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    text-shadow: none;
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-text h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 3px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-cod-everpro-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #b45309;
+    background: #fff;
+    border: 1px solid #f59e0b;
+    border-radius: 12px;
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-text p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #50575e;
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-btn {
+    padding: 8px 14px;
+    font-size: 12px;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-btn .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+}
+
+@media (max-width: 782px) {
+    .aw-upgrade-banner.aw-cod-everpro-banner .aw-upgrade-content {
+        flex-wrap: wrap;
+    }
+}
+
+.overlay-disabled-section.overlay-disabled-everpro::after {
+    content: "🔒 Wajib Everpro Integration";
 }

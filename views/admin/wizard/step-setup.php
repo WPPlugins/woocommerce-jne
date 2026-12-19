@@ -43,6 +43,7 @@ $zipcode = $current_options['zipcode'] ?? '10110';
 $default_weight = $current_options['default_weight'] ?? 1;
 $existing_license_code = $current_options['license'] ?? '';
 $selected_couriers = $current_options['courier'] ?? array();
+$force_legacy_checkout = aw_shipping_checkout_field_value('force_legacy_checkout');
 ?>
 
 <div class="aw-wizard-step aw-wizard-setup">
@@ -78,7 +79,7 @@ $selected_couriers = $current_options['courier'] ?? array();
         <div class="aw-wizard-section">
             <h3><?php esc_html_e('✅ Langkah 1: Aktivasi Lisensi', 'agenwebsite-shipping'); ?></h3>
             
-            <?php if ($license_type === 'free') : ?>
+            <?php if ($license_type === 'free' || $license_type === 'trial') : ?>
                 <div class="aw-wizard-info-box">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
@@ -86,6 +87,7 @@ $selected_couriers = $current_options['courier'] ?? array();
                     <div>
                         <h4><?php esc_html_e('Lisensi Gratis', 'agenwebsite-shipping'); ?></h4>
                         <p><?php esc_html_e('Dapatkan lisensi gratis dengan mendaftar di AgenWebsite. Klik tombol di bawah, isi form pendaftaran, dan cek email untuk mendapatkan kode lisensi.', 'agenwebsite-shipping'); ?></p>
+                        <p><strong><?php esc_html_e('Mau coba PRO? Setelah lisensi Free aktif, trial PRO 14 hari cukup 1 klik dari halaman pengaturan plugin. Tanpa kartu, tanpa tagihan otomatis.', 'agenwebsite-shipping'); ?></strong></p>
                         
                         <div class="aw-wizard-help" style="margin-bottom:16px;">
                             <p><strong><?php esc_html_e('Cara mendapatkan lisensi:', 'agenwebsite-shipping'); ?></strong></p>
@@ -105,37 +107,6 @@ $selected_couriers = $current_options['courier'] ?? array();
                                 <line x1="10" y1="14" x2="21" y2="3"></line>
                             </svg>
                         </a>
-                    </div>
-                </div>
-            <?php elseif ($license_type === 'trial') : ?>
-                <div class="aw-wizard-info-box success">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                    <div>
-                        <h4><?php esc_html_e('Trial 14 Hari', 'agenwebsite-shipping'); ?></h4>
-                        <p><?php esc_html_e('Nikmati semua fitur premium selama 14 hari. Dapatkan kode trial Anda sekarang!', 'agenwebsite-shipping'); ?></p>
-
-                        <div class="aw-wizard-help" style="margin-bottom:16px;">
-                            <p><strong><?php esc_html_e('Cara mendapatkan lisensi:', 'agenwebsite-shipping'); ?></strong></p>
-                            <ol>
-                                <li><?php esc_html_e('Klik link dibawah dan pilih paket di area pricing.', 'agenwebsite-shipping'); ?></li>
-                                <li><?php esc_html_e('Klik tombol untuk melanjutkan pendaftaran/checkout di website AgenWebsite.', 'agenwebsite-shipping'); ?></li>
-                                <li><?php esc_html_e('Setelah selesai, salin kode lisensi dari halaman akun.', 'agenwebsite-shipping'); ?> <a href="https://agenwebsite.com/account?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-howto-account" target="_blank"><?php esc_html_e('Buka halaman akun', 'agenwebsite-shipping'); ?></a></li>
-                                <li><?php esc_html_e('Kembali ke wizard ini dan masukkan kode lisensi.', 'agenwebsite-shipping'); ?></li>
-                            </ol>
-                        </div>
-
-                        <a href="https://www.agenwebsite.com/products/agenwebsite-shipping/?utm_source=wp-admin&utm_medium=plugin&utm_campaign=aw-shipping&utm_content=wizard-trial" target="_blank" class="aw-button aw-button-secondary">
-                            <?php esc_html_e('Dapatkan Lisensi Trial', 'agenwebsite-shipping'); ?>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                <polyline points="15 3 21 3 21 9"></polyline>
-                                <line x1="10" y1="14" x2="21" y2="3"></line>
-                            </svg>
-                        </a>
-
                     </div>
                 </div>
             <?php elseif ($license_type === 'paid') : ?>
@@ -301,8 +272,23 @@ $selected_couriers = $current_options['courier'] ?? array();
                     <?php esc_html_e('Berat yang akan digunakan jika produk tidak memiliki data berat.', 'agenwebsite-shipping'); ?>
                 </p>
             </div>
+
+            <div class="aw-wizard-form-group">
+                <label for="force_legacy_checkout" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="hidden" name="force_legacy_checkout" value="no">
+                    <input type="checkbox"
+                           id="force_legacy_checkout"
+                           name="force_legacy_checkout"
+                           value="yes"
+                           <?php checked($force_legacy_checkout, 'yes'); ?>>
+                    <?php esc_html_e('Paksa Checkout Klasik (Legacy)', 'agenwebsite-shipping'); ?>
+                </label>
+                <p class="description">
+                    <?php esc_html_e('Ubah halaman Checkout & Cart dari WooCommerce Blocks ke versi klasik (shortcode) saat wizard disimpan. Direkomendasikan agar checkout sederhana berfungsi.', 'agenwebsite-shipping'); ?>
+                </p>
+            </div>
         </div>
-        
+
         <hr class="aw-wizard-separator">
         
         <!-- Courier Selection Section -->
